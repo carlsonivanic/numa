@@ -845,6 +845,18 @@
 
                 <!-- Right Side Actions -->
                 <div class="flex items-center space-x-4">
+                    <!-- Command palette triggers (Cmd/Ctrl+K) -->
+                    <button type="button" id="palette-trigger" data-palette-trigger data-testid="palette-trigger"
+                            aria-label="Buka pencarian" aria-haspopup="dialog"
+                            class="hidden md:flex items-center gap-2 w-56 h-9 px-3 rounded-lg border border-gray-200 bg-gray-50 text-sm text-gray-500 hover:bg-gray-100 transition-colors">
+                        <svg aria-hidden="true" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+                        <span>Cari…</span>
+                        <kbd data-palette-hint class="ml-auto text-xs text-gray-400 font-sans">Ctrl K</kbd>
+                    </button>
+                    <button type="button" id="palette-trigger-mobile" data-palette-trigger aria-label="Buka pencarian" aria-haspopup="dialog"
+                            class="md:hidden p-2 rounded-lg hover:bg-gray-100 text-gray-600">
+                        <svg aria-hidden="true" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+                    </button>
                     <!-- Quick Transaction FAB -->
                     <button sec:authorize="hasAuthority('TRANSACTION_CREATE')"
                             id="quick-transaction-fab"
@@ -917,6 +929,60 @@
             }
         })();
     </script>
+
+    <!-- Command palette (Cmd/Ctrl+K). Logic: commandPalette in alpine-components.js; data: GET /search/palette -->
+    <div x-data="commandPalette" @keydown.window="onKey($event)">
+        <div x-show="open" x-cloak class="fixed inset-0 z-[60]">
+            <div class="fixed inset-0 bg-gray-900/50" @click="close()"></div>
+            <div role="dialog" aria-modal="true" aria-label="Pencarian" id="palette-dialog"
+                 class="relative mx-auto mt-[8vh] sm:mt-[15vh] w-[calc(100%-1.5rem)] max-w-xl bg-white rounded-xl shadow-2xl overflow-hidden">
+                <div class="flex items-center gap-3 px-4 h-12 border-b border-gray-200">
+                    <svg aria-hidden="true" class="w-5 h-5 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+                    <input x-ref="input" x-model="query" @input="onInput()" type="text" id="palette-input"
+                           role="combobox" aria-autocomplete="list" aria-controls="palette-list"
+                           :aria-expanded="hasResults" :aria-activedescendant="activeId"
+                           autocomplete="off" autocapitalize="off" spellcheck="false"
+                           placeholder="Cari halaman, transaksi, akun, klien…"
+                           class="flex-1 min-w-0 h-full bg-transparent text-sm text-gray-900 placeholder-gray-400 border-0 focus:outline-none focus:ring-0">
+                    <svg x-show="loading" x-cloak aria-hidden="true" class="w-4 h-4 shrink-0 animate-spin text-primary-600" viewBox="0 0 24 24" fill="none">
+                        <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" class="opacity-25"/>
+                        <path d="M21 12a9 9 0 00-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div id="palette-list" role="listbox" aria-label="Hasil pencarian" class="max-h-[60vh] overflow-y-auto py-1">
+                    <template x-for="section in sections" :key="section.key">
+                        <div role="group" :aria-label="section.label">
+                            <div aria-hidden="true" class="px-4 pt-2 pb-1 text-xs font-medium text-gray-500" x-text="section.label"></div>
+                            <template x-for="item in section.items" :key="item.idx">
+                                <a :id="'palette-opt-' + item.idx" role="option" :href="item.url" :aria-selected="item.idx === active"
+                                   :class="item.idx === active ? 'bg-primary-50 text-primary-900' : 'text-gray-700'"
+                                   @click="onItemClick($event, item)" @mousemove="setActive(item.idx)"
+                                   class="flex items-center gap-3 h-10 px-4 text-sm">
+                                    <svg aria-hidden="true" class="w-5 h-5 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" :d="iconPath(item.type)"/>
+                                    </svg>
+                                    <span class="shrink-0 max-w-[65%] truncate">
+                                        <template x-for="seg in item.segments">
+                                            <span :class="seg.hit ? 'font-semibold text-gray-900' : ''" x-text="seg.text"></span>
+                                        </template>
+                                    </span>
+                                    <span class="min-w-0 flex-1 truncate text-xs text-gray-400" x-text="item.subtitle"></span>
+                                </a>
+                            </template>
+                        </div>
+                    </template>
+                    <div x-show="showEmpty" x-cloak class="px-4 py-8 text-center">
+                        <p class="text-sm text-gray-700" x-text="emptyText"></p>
+                        <p class="mt-1 text-xs text-gray-400">Coba kata lain atau kode akun</p>
+                    </div>
+                    <div x-show="failed" x-cloak class="px-4 py-8 text-center text-sm text-gray-500">Pencarian gagal. Coba lagi.</div>
+                </div>
+                <div class="hidden sm:flex items-center h-9 px-4 border-t border-gray-100 text-xs text-gray-400">
+                    ↑↓ pilih · Enter buka · Esc tutup
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Page-specific scripts placeholder -->
     <th:block th:if="${scripts}">

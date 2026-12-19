@@ -29,6 +29,7 @@ function registerAlpineComponents() {
     registerBasicStates()
     registerNavigationStates()
     registerFormComponents()
+    registerCommandPalette()
 }
 
 // Shared shape for the CSP-safe search comboboxes (account/client/vendor pickers).
@@ -767,6 +768,275 @@ function registerFormComponents() {
             }))
         }
     }))
+}
+
+// Global command palette (Cmd/Ctrl+K). Markup: one modal in layouts/main.html; server: GET /search/palette.
+// Highlighting is done by splitting titles into {text, hit} segments rendered with x-text, never x-html.
+function registerCommandPalette() {
+    const RECENT_KEY = 'balaka-search-recent'
+    const RECENT_MAX = 8
+    const DEBOUNCE_MS = 120
+    // Heroicons outline path per result type.
+    const ICONS = {
+        PAGE: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
+        ACTION: 'M13 10V3L4 14h7v7l9-11h-7z',
+        ACCOUNT: 'M7 20l4-16m2 16l4-16M6 9h14M4 15h14',
+        TRANSACTION: 'M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4',
+        INVOICE: 'M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z',
+        BILL: 'M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z',
+        CLIENT: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z',
+        VENDOR: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4',
+        PRODUCT: 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4',
+        EMPLOYEE: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z',
+        ASSET: 'M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z',
+        PROJECT: 'M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z',
+        TEMPLATE: 'M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z'
+    }
+
+    function readRecents() {
+        try {
+            const list = JSON.parse(localStorage.getItem(RECENT_KEY)) || []
+            // Only same-origin paths: localStorage is user-editable and the url is opened on Enter.
+            return Array.isArray(list)
+                ? list.filter(r => r && typeof r.url === 'string' && r.url.startsWith('/') && !r.url.startsWith('//'))
+                : []
+        } catch (e) {
+            return []
+        }
+    }
+
+    function escapeRegExp(text) {
+        return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    }
+
+    // Split a title into [{text, hit}] so matched tokens can be bolded with x-text only.
+    function segmentsOf(title, matched) {
+        const tokens = (matched || []).filter(t => t).sort((a, b) => b.length - a.length).map(escapeRegExp)
+        if (tokens.length === 0) return [{ text: title, hit: false }]
+        const parts = title.split(new RegExp('(' + tokens.join('|') + ')', 'i'))
+        return parts.filter(p => p !== '').map(p => ({ text: p, hit: new RegExp('^(' + tokens.join('|') + ')$', 'i').test(p) }))
+    }
+
+    Alpine.data('commandPalette', () => {
+        let previousFocus = null
+        let timer = null
+        let actions = []
+        let pendingGo = null
+        return {
+            open: false,
+            query: '',
+            loading: false,
+            failed: false,
+            sections: [],
+            active: 0,
+            seq: 0,
+            init() {
+                // Triggers live outside this component (top bar), so they are found by attribute.
+                document.addEventListener('click', e => {
+                    if (e.target.closest && e.target.closest('[data-palette-trigger]')) this.show()
+                })
+                const mac = /Mac|iPhone|iPad/.test(navigator.platform || '')
+                document.querySelectorAll('[data-palette-hint]').forEach(el => { el.textContent = mac ? '⌘K' : 'Ctrl K' })
+            },
+            get flat() {
+                return this.sections.flatMap(s => s.items)
+            },
+            get hasResults() {
+                return this.sections.length > 0
+            },
+            get isBlank() {
+                return this.query.trim() === ''
+            },
+            get showEmpty() {
+                return !this.isBlank && !this.loading && !this.failed && this.sections.length === 0
+            },
+            get activeId() {
+                return this.flat.length > 0 ? 'palette-opt-' + this.active : ''
+            },
+            get emptyText() {
+                return 'Tidak ada hasil untuk “' + this.query.trim() + '”'
+            },
+            iconPath(type) {
+                return ICONS[type] || ICONS.PAGE
+            },
+            show() {
+                if (this.open) return
+                previousFocus = document.activeElement
+                this.open = true
+                this.query = ''
+                this.failed = false
+                this.showIdle()
+                this.fetchActions()
+                this.$nextTick(() => this.$refs.input.focus())
+            },
+            close() {
+                if (!this.open) return
+                this.open = false
+                this.seq++
+                clearTimeout(timer)
+                pendingGo = null
+                this.loading = false
+                if (previousFocus && previousFocus.focus) previousFocus.focus()
+                previousFocus = null
+            },
+            toggle() {
+                if (this.open) this.close()
+                else this.show()
+            },
+            onKey(e) {
+                const key = e.key
+                if ((e.ctrlKey || e.metaKey) && !e.altKey && key.toLowerCase() === 'k') {
+                    e.preventDefault()
+                    this.toggle()
+                    return
+                }
+                if (!this.open) {
+                    const t = e.target
+                    const typing = t && (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || t.isContentEditable)
+                    if (key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing) {
+                        e.preventDefault()
+                        this.show()
+                    }
+                    return
+                }
+                if (key === 'Escape') {
+                    e.preventDefault()
+                    this.close()
+                } else if (key === 'ArrowDown' || key === 'ArrowUp') {
+                    e.preventDefault()
+                    const n = this.flat.length
+                    if (n > 0) {
+                        this.active = (this.active + (key === 'ArrowDown' ? 1 : n - 1)) % n
+                        this.scrollActive()
+                    }
+                } else if (key === 'Enter') {
+                    e.preventDefault()
+                    if (this.loading) {
+                        // Results on screen are stale: open the first hit of the pending search instead.
+                        pendingGo = { newTab: e.ctrlKey || e.metaKey }
+                        return
+                    }
+                    const item = this.flat[this.active]
+                    if (item) this.go(item, e.ctrlKey || e.metaKey)
+                } else if (key === 'Tab') {
+                    // Keep focus in the input while the dialog is open.
+                    e.preventDefault()
+                }
+            },
+            setActive(idx) {
+                this.active = idx
+            },
+            scrollActive() {
+                this.$nextTick(() => {
+                    const el = document.getElementById('palette-opt-' + this.active)
+                    if (el) el.scrollIntoView({ block: 'nearest' })
+                })
+            },
+            onInput() {
+                clearTimeout(timer)
+                if (this.isBlank) {
+                    this.seq++
+                    pendingGo = null
+                    this.loading = false
+                    this.failed = false
+                    this.showIdle()
+                    return
+                }
+                this.loading = true
+                timer = setTimeout(() => this.search(), DEBOUNCE_MS)
+            },
+            search() {
+                const seq = ++this.seq
+                const q = this.query.trim()
+                this.fetchGroups(q)
+                    .then(groups => {
+                        if (seq !== this.seq) return
+                        this.failed = false
+                        this.loading = false
+                        this.setSections(groups.map(g => ({ key: g.type, label: g.label, items: g.items })), true)
+                        if (pendingGo && this.flat.length > 0) {
+                            const go = pendingGo
+                            pendingGo = null
+                            this.go(this.flat[0], go.newTab)
+                        }
+                    })
+                    .catch(err => {
+                        if (seq !== this.seq) return
+                        this.loading = false
+                        this.failed = true
+                        pendingGo = null
+                        this.setSections([], true)
+                        console.error('Search failed:', err)
+                    })
+            },
+            fetchGroups(q) {
+                return fetch('/search/palette?q=' + encodeURIComponent(q), { headers: { 'Accept': 'application/json' } })
+                    .then(r => {
+                        if (!r.ok) throw new Error('HTTP ' + r.status)
+                        return r.json()
+                    })
+                    .then(data => data.groups || [])
+            },
+            fetchActions() {
+                this.fetchGroups('')
+                    .then(groups => {
+                        actions = groups.flatMap(g => g.items)
+                        if (this.open && this.isBlank) this.showIdle()
+                    })
+                    .catch(err => console.error('Search quick actions failed:', err))
+            },
+            // Empty query: recents + quick actions.
+            showIdle() {
+                const sections = []
+                const recents = readRecents()
+                if (recents.length > 0) sections.push({ key: 'recent', label: 'Terakhir dibuka', items: recents })
+                if (actions.length > 0) sections.push({ key: 'actions', label: 'Aksi cepat', items: actions })
+                this.setSections(sections, false)
+            },
+            setSections(sections, highlight) {
+                let idx = 0
+                const matchedOf = i => (highlight ? i.matched : [])
+                this.sections = sections.filter(s => s.items.length > 0).map(s => ({
+                    key: s.key,
+                    label: s.label,
+                    items: s.items.map(i => ({
+                        type: i.type,
+                        id: i.id,
+                        title: i.title,
+                        subtitle: i.subtitle || '',
+                        url: i.url,
+                        segments: segmentsOf(i.title, matchedOf(i)),
+                        idx: idx++
+                    }))
+                }))
+                this.active = 0
+            },
+            remember(item) {
+                if (item.type === 'ACTION') return
+                const entry = { type: item.type, id: item.id, title: item.title, subtitle: item.subtitle, url: item.url }
+                const list = readRecents().filter(r => !(r.type === entry.type && r.id === entry.id))
+                list.unshift(entry)
+                try {
+                    localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, RECENT_MAX)))
+                } catch (e) {
+                    console.error('Cannot store recent search items:', e)
+                }
+            },
+            go(item, newTab) {
+                this.remember(item)
+                if (newTab) {
+                    window.open(item.url, '_blank', 'noopener')
+                    this.close()
+                } else {
+                    window.location.assign(item.url)
+                }
+            },
+            onItemClick(e, item) {
+                e.preventDefault()
+                this.go(item, e.ctrlKey || e.metaKey)
+            }
+        }
+    })
 }
 
 // Hybrid approach: register immediately if Alpine exists,
