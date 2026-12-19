@@ -4,7 +4,7 @@
 |---|---|---|
 | WP-01 Backend search engine | done | `GET /search/palette?q=` (package `com.artivisi.accountingfinance.search`: `SearchQuery`, `SearchSynonyms`, `SearchScorer`, `SearchPageRegistry`, `GlobalSearchService`, `GlobalSearchController`, `SearchResponse`). V030 = pg_trgm + 21 GIN trigram indexes. Providers are rows in one table in `GlobalSearchService`. Auth: path falls under `anyRequest().authenticated()` (anonymous gets 401), per-type VIEW authority checked in the service. Tests: SearchQueryTest, SearchScorerTest, GlobalSearchServiceTest, GlobalSearchControllerTest (29 pass). SpotBugs: no findings in the new package (needed `.search.` in the EI_EXPOSE exclusion). Deviations: see below. |
 | WP-02 Command palette UI | done | Alpine `commandPalette` (alpine-components.js), one modal in `layouts/main.html`, search-field trigger + Ctrl K/⌘K hint in the desktop top bar, magnifier in the mobile header (top bar exists, so no sidebar trigger). Highlight via `{text, hit}` segments + x-for/x-text. Tests: CommandPaletteTest (4 pass). Screenshots in `docs/smart-search/screenshots/`. |
-| WP-03 Deploy | todo | |
+| WP-03 Deploy | done | 2026-12-20: image balaka:local rebuilt (previous kept as balaka:pre-search), V030 applied on live, app restarted. Logged-in smoke not run by the orchestrator (MFA). |
 
 ## Not done yet
 
