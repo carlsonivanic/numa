@@ -18,7 +18,10 @@
             <button type="submit" id="btn-show" class="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm hover:bg-primary-700">Tampilkan</button>
         </form>
 
-        <div class="bg-white rounded-lg shadow overflow-x-auto">
+        <div th:if="${configurationProblem != null}" class="p-4 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-800"
+             data-testid="reconciliation-not-configured" th:text="${configurationProblem}">Template payroll tidak ditemukan.</div>
+
+        <div th:if="${reconciliation != null}" class="bg-white rounded-lg shadow overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200 text-sm" data-testid="reconciliation-table">
                 <thead class="bg-gray-50">
                     <tr>

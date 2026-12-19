@@ -126,7 +126,8 @@
 
                 <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4" data-testid="tax-audit-payroll">
                     <h2 class="text-base font-semibold text-gray-900 mb-2">Rekonsiliasi gaji</h2>
-                    <dl class="grid grid-cols-2 gap-2 text-sm">
+                    <p th:if="${view.payroll() == null}" class="text-sm text-amber-800" data-testid="tax-audit-payroll-not-configured">Belum dikonfigurasi: template payroll tidak ditemukan.</p>
+                    <dl th:if="${view.payroll() != null}" class="grid grid-cols-2 gap-2 text-sm">
                         <dt class="text-gray-500">Beban gaji di buku</dt><dd class="font-mono text-right" th:text="${#numbers.formatDecimal(view.payroll().ledgerSalaryExpense(), 1, 'POINT', 2, 'COMMA')}">0</dd>
                         <dt class="text-gray-500">Bruto payroll terposting</dt><dd class="font-mono text-right" th:text="${#numbers.formatDecimal(view.payroll().postedCashGross(), 1, 'POINT', 2, 'COMMA')}">0</dd>
                         <dt class="text-gray-500">PPh 21 terposting</dt><dd class="font-mono text-right" th:text="${#numbers.formatDecimal(view.payroll().postedPph21(), 1, 'POINT', 2, 'COMMA')}">0</dd>

@@ -223,7 +223,12 @@ public class PayrollController {
     @GetMapping("/reconciliation")
     public String reconciliation(@RequestParam(required = false) Integer year, Model model) {
         int selectedYear = year != null ? year : java.time.Year.now(ZoneId.systemDefault()).getValue();
-        model.addAttribute("reconciliation", payrollReconciliationService.reconcileYear(selectedYear));
+        var problem = payrollReconciliationService.salaryConfigurationProblem();
+        if (problem.isPresent()) {
+            model.addAttribute("configurationProblem", problem.get());
+        } else {
+            model.addAttribute("reconciliation", payrollReconciliationService.reconcileYear(selectedYear));
+        }
         model.addAttribute("selectedYear", selectedYear);
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_PAYROLL);
         return "payroll/reconciliation";

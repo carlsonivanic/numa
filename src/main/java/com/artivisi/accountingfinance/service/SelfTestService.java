@@ -181,21 +181,26 @@ public class SelfTestService {
         lines.add(line(SelfTestLine.REVENUE_VS_PPN_DPP, 0, bookTotal, taxTotal, null, explanations));
         lines.addAll(months);
 
-        YearReconciliation payroll = payrollReconciliationService.reconcileYear(year);
-        bookTotal = BigDecimal.ZERO;
-        taxTotal = BigDecimal.ZERO;
-        months = new ArrayList<>();
-        for (int m = 1; m <= 12; m++) {
-            PeriodReconciliation p = payroll.periods().get(m - 1);
-            BigDecimal tax = postedTaxableIncome(p);
-            String message = p.runStatus() != null && p.runStatus() != PayrollStatus.POSTED
-                    ? "Payroll " + p.period() + " berstatus " + p.runStatus() + ": belum masuk DPP PPh 21" : null;
-            months.add(line(SelfTestLine.SALARY_VS_PPH21_DPP, m, p.ledgerSalaryExpense(), tax, message, explanations));
-            bookTotal = bookTotal.add(p.ledgerSalaryExpense());
-            taxTotal = taxTotal.add(tax);
+        Optional<String> payrollProblem = payrollReconciliationService.salaryConfigurationProblem();
+        if (payrollProblem.isPresent()) {
+            lines.add(notConfigured(SelfTestLine.SALARY_VS_PPH21_DPP, payrollProblem.get(), explanations));
+        } else {
+            YearReconciliation payroll = payrollReconciliationService.reconcileYear(year);
+            bookTotal = BigDecimal.ZERO;
+            taxTotal = BigDecimal.ZERO;
+            months = new ArrayList<>();
+            for (int m = 1; m <= 12; m++) {
+                PeriodReconciliation p = payroll.periods().get(m - 1);
+                BigDecimal tax = postedTaxableIncome(p);
+                String message = p.runStatus() != null && p.runStatus() != PayrollStatus.POSTED
+                        ? "Payroll " + p.period() + " berstatus " + p.runStatus() + ": belum masuk DPP PPh 21" : null;
+                months.add(line(SelfTestLine.SALARY_VS_PPH21_DPP, m, p.ledgerSalaryExpense(), tax, message, explanations));
+                bookTotal = bookTotal.add(p.ledgerSalaryExpense());
+                taxTotal = taxTotal.add(tax);
+            }
+            lines.add(line(SelfTestLine.SALARY_VS_PPH21_DPP, 0, bookTotal, taxTotal, null, explanations));
+            lines.addAll(months);
         }
-        lines.add(line(SelfTestLine.SALARY_VS_PPH21_DPP, 0, bookTotal, taxTotal, null, explanations));
-        lines.addAll(months);
 
         for (SelfTestLine line : List.of(SelfTestLine.SERVICE_VS_PPH23_DPP, SelfTestLine.RENT_VS_PPH42_DPP,
                 SelfTestLine.NON_OPERATING_ASSET_MOVEMENT, SelfTestLine.UNITEMISED_OTHER_EXPENSE)) {

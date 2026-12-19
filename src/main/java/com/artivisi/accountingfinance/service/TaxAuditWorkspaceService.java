@@ -89,7 +89,9 @@ public class TaxAuditWorkspaceService {
         return new YearView(year, selfTestService.report(year), index.size(),
                 index.stream().filter(e -> !e.complete()).toList(), missing,
                 closeCheckService.checklistForYear(year), assetRegisterQueryService.costMovement(year),
-                payrollReconciliationService.reconcileYear(year), filings(taxFilingRepository.findByFilters(null, year)),
+                // null when no payroll template exists; the page says so instead of failing
+                payrollReconciliationService.salaryConfigurationProblem().isPresent()
+                        ? null : payrollReconciliationService.reconcileYear(year), filings(taxFilingRepository.findByFilters(null, year)),
                 taxInquiryService.findByYear(year), documentArchiveService.countForYear(year));
     }
 

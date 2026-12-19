@@ -104,7 +104,7 @@ public class PayrollReconciliationService {
      * report this as a warning text instead of throwing: a warning must not fail the posting or page it is
      * attached to, but the misconfiguration must stay visible.
      */
-    private Optional<String> salaryConfigurationProblem() {
+    public Optional<String> salaryConfigurationProblem() {
         Optional<JournalTemplate> template = findPayrollTemplate();
         String problem;
         if (template.isEmpty()) {
@@ -115,7 +115,7 @@ public class PayrollReconciliationService {
         } else {
             return Optional.empty();
         }
-        log.error("Salary-journal warning check skipped: {}", problem);
+        log.warn("Salary reconciliation unavailable: {}", problem);
         return Optional.of("Pemeriksaan beban gaji terhadap payroll tidak dapat dijalankan: " + problem
                 + ". Perbaiki template payroll agar transaksi yang mendebit akun gaji terdeteksi.");
     }
