@@ -297,6 +297,8 @@ Each exclusion must have a justification comment explaining the mitigation.
             <Class name="~.*\.security\..*"/>
             <Class name="~.*\.dto\..*"/>
             <Class name="~.*\.entity\..*"/>
+            <!-- search: immutable DTO records (List.of / Stream.toList / List.copyOf values) built per request -->
+            <Class name="~.*\.search\..*"/>
         </Or>
     </Match>
 

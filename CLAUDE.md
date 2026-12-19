@@ -79,7 +79,7 @@ Indonesian accounting application for small businesses. Spring Boot 4.1 + Thymel
 | Services | `src/main/java/.../service/` |
 | Controllers | `src/main/java/.../controller/` |
 | Templates | `src/main/resources/templates/` |
-| Migrations (Production) | `src/main/resources/db/migration/` (V001-V018, V021-V029) |
+| Migrations (Production) | `src/main/resources/db/migration/` (V001-V018, V021-V030) |
 | Test Migrations (Integration) | `src/test/resources/db/test/integration/` (V800, V900-V917) |
 | Industry Seed Packs | `industry-seed/{it-service,online-seller,coffee-shop,campus}/` (loaded via DataImportService) |
 | API Reference (developer) | `docs/developer-guide/api/*.md` |
