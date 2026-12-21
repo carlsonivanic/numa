@@ -5,7 +5,7 @@
 | WP-01 Backend inti | done | V031, entity/repo/service/scheduler, `QuotationServiceTest` 7 hijau, `InvoiceServiceTest` 45 hijau |
 | WP-02 Web UI + cetak | done | `QuotationController`, `templates/quotations/*`, menu, pencarian, detail klien, tautan di invoice, settings; `QuotationControllerFunctionalTest` 6 hijau, `InvoiceControllerFunctionalTest` 13, `CommandPaletteTest` 4, `ServiceInvoiceTest` 14, `SettingsPersistenceTest` 11 hijau; screenshot di `docs/quotation/screenshots/` |
 | WP-03 REST API + dokumentasi | done | `QuotationApiController`, DTO `Quotation{Request,Response,RejectRequest}`, `QuotationApiTest` 4 hijau (tahun 2213), `docs/developer-guide/api/23-quotations.md`, manual bagian "Surat Penawaran", CLAUDE.md |
-| WP-04 Deploy live | todo | |
+| WP-04 Deploy live | done | 2026-12-21: backup `~/apps/balaka/backups/before-quotation-20261221.dump`, rollback image `balaka:pre-quotation`, V031 applied on live, image built from clean clone at 0ce74701. Logged-in smoke on a DB copy (MFA off): create, send, print, convert to INV DRAFT, no 5xx. Print fixed after smoke: Indonesian month names and 1.000.000 format, empty phone/email hidden, NPWP falls back to `company_config.npwp`. Branch not pushed. |
 
 ## Cara menjalankan
 
