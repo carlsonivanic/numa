@@ -90,6 +90,63 @@ Faktur masuk ke laporan umur piutang segera setelah dikirim, terlepas dari statu
 
 ---
 
+## Surat Penawaran
+
+### Konsep
+
+Surat Penawaran (menu **Penawaran**) adalah penawaran harga untuk klien sebelum faktur dibuat. Penawaran **bukan dokumen akuntansi**: tidak pernah membuat jurnal atau transaksi, dan tidak masuk laporan keuangan. Setelah klien setuju, penawaran dijadikan faktur DRAFT dengan satu klik.
+
+```
+DRAFT → SENT (Terkirim) → ACCEPTED (Diterima) → dijadikan faktur
+                       ↘ REJECTED (Ditolak)
+SENT yang lewat masa berlaku → EXPIRED (Kedaluwarsa)
+```
+
+| Aksi | Bisa dari status |
+|---|---|
+| Ubah, hapus | DRAFT |
+| Kirim | DRAFT (minimal 1 baris) |
+| Terima, Tolak | SENT, EXPIRED |
+| Jadikan Faktur | SENT, ACCEPTED, EXPIRED (belum pernah dijadikan faktur) |
+| Salin untuk revisi | semua status |
+
+### Membuat Penawaran
+
+1. Buka **Penawaran** > **Penawaran Baru**.
+2. Pilih **Klien**, isi **Perihal**, **Tanggal Penawaran**, dan **Berlaku Sampai**. Masa berlaku dan Syarat & Ketentuan terisi dari default perusahaan.
+3. Tambahkan baris (produk/jasa, deskripsi, quantity, harga satuan, PPN %) seperti pada faktur.
+4. **Catatan internal** hanya untuk tim Anda dan tidak pernah dicetak.
+5. Klik **Simpan**. Nomor otomatis berformat `QUO-YYYYMM-NNNN`; nomor bisa diisi manual asalkan unik.
+
+Penawaran DRAFT masih bisa diubah atau dihapus.
+
+### Mengirim dan Mencetak PDF
+
+- Klik **Kirim** pada halaman detail untuk menandai penawaran terkirim (status SENT). Sistem tidak mengirim email; kirim PDF-nya sendiri ke klien.
+- Klik **Cetak** untuk membuka tampilan "PENAWARAN HARGA", lalu simpan sebagai PDF lewat dialog print browser (sama seperti faktur).
+
+### Menerima atau Menolak
+
+Setelah klien menjawab, buka penawaran lalu klik **Terima** atau **Tolak** (alasan penolakan boleh dikosongkan). Penawaran yang lewat masa berlaku otomatis menjadi EXPIRED (diperiksa tiap hari), tetapi tetap bisa diterima atau ditolak bila klien baru menjawab.
+
+### Menjadikan Faktur
+
+Klik **Jadikan Faktur** pada penawaran SENT, ACCEPTED, atau EXPIRED. Sistem membuat faktur **DRAFT** berisi klien, proyek, dan semua baris penawaran (tanggal faktur hari ini, jatuh tempo 30 hari, catatan "Dari penawaran QUO-..."). Penawaran menjadi ACCEPTED dan menampilkan tautan ke fakturnya; faktur menampilkan tautan "Dari penawaran". Satu penawaran hanya bisa dijadikan satu faktur. Selanjutnya kirim faktur seperti biasa (lihat [Mengirim Faktur](#mengirim-faktur)).
+
+### Salin untuk Revisi
+
+Untuk merevisi penawaran yang sudah terkirim atau ditolak, klik **Salin**. Sistem membuat penawaran DRAFT baru dengan nomor baru, tanggal hari ini, masa berlaku dihitung ulang, dan semua baris tersalin.
+
+### Default Masa Berlaku dan Syarat
+
+Atur **Masa berlaku penawaran (hari)** dan **Syarat & ketentuan default** di **Pengaturan > Perusahaan**. Nilai ini dipakai untuk penawaran baru; penawaran yang sudah ada tidak berubah.
+
+### Akses
+
+Penawaran memakai hak akses faktur: melihat `INVOICE_VIEW`, membuat dan menjadikan faktur `INVOICE_CREATE`, ubah/hapus/terima/tolak/salin `INVOICE_EDIT`, kirim `INVOICE_SEND`. Untuk integrasi lewat API, lihat [Quotations API](../developer-guide/api/23-quotations.md).
+
+---
+
 ## Tagihan Vendor (Bill)
 
 ### Konsep

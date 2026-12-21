@@ -4,7 +4,7 @@
 |---|---|---|
 | WP-01 Backend inti | done | V031, entity/repo/service/scheduler, `QuotationServiceTest` 7 hijau, `InvoiceServiceTest` 45 hijau |
 | WP-02 Web UI + cetak | todo | |
-| WP-03 REST API + dokumentasi | todo | |
+| WP-03 REST API + dokumentasi | done | `QuotationApiController`, DTO `Quotation{Request,Response,RejectRequest}`, `QuotationApiTest` 4 hijau (tahun 2213), `docs/developer-guide/api/23-quotations.md`, manual bagian "Surat Penawaran", CLAUDE.md |
 | WP-04 Deploy live | todo | |
 
 ## Cara menjalankan
@@ -46,5 +46,7 @@ int expireOverdue(LocalDate today);
 ```
 
 Error: `EntityNotFoundException` (404), `IllegalStateException` (409, pesan Indonesia), `IllegalArgumentException` (400). Entity: `isExpiredNow()`, `getTotalAmount()`, `getClientLabel()`; repository `QuotationRepository` punya `findTop5ByClientId...`, `findByInvoiceId`, `existsByQuotationNumber`.
+
+- WP-03: API by nomor (bukan UUID). Scope `invoices:read/write` + permission per aksi sesuai SPEC §0 (kirim INVOICE_SEND, convert/create INVOICE_CREATE, sisanya INVOICE_EDIT). Convert: 201 `{quotationNumber, invoiceId, invoiceNumber}`. `validUntil` opsional (default `defaultValidUntil`). Body baris memakai `InvoiceLineRequest`. PUT mengosongkan proyek (API tidak mengekspos proyek), sama dengan invoice. `QuotationService` tidak diubah. Test year 2213 didaftarkan di `05-testing.md`.
 
 ## Belum dikerjakan

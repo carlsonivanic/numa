@@ -209,6 +209,7 @@ Period-scoped data (transactions, payroll runs, fiscal periods, schedules) goes 
 | 2109 / 2110 / 2111 / 2112 | FinancialAnalysisApiTest receivables / SellerAnalysisReportTest receivables / FinancialAnalysisApiTest payables / SellerAnalysisReportTest payables |
 | 2210 | ClientApiTest (no dated data) / InvoiceApiTest |
 | 2212 | InventoryApiTest |
+| 2213 | QuotationApiTest |
 
 Fiscal periods are validated to year 2100 at most; classes past 2100 do not create fiscal periods.
 
