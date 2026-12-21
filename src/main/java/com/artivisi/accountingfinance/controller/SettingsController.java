@@ -27,6 +27,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -146,6 +147,13 @@ public class SettingsController {
 
         @Size(max = 50, message = "Industry must not exceed 50 characters")
         private String industry;
+
+        @NotNull(message = "Masa berlaku penawaran wajib diisi")
+        @Min(value = 1, message = "Masa berlaku penawaran minimal 1 hari")
+        @Max(value = 3650, message = "Masa berlaku penawaran maksimal 3650 hari")
+        private Integer quotationValidityDays;
+
+        private String quotationDefaultTerms;
 
         // Posting bridge accounts (resolved to ChartOfAccount in toEntity).
         // Label fields keep the combobox label visible across validation-failure

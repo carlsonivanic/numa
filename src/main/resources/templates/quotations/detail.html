@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout('Detail Penawaran', ~{::#page-title}, ~{::section}, ~{::script})}"
+      lang="id">
+<head>
+    <title>Detail Penawaran</title>
+</head>
+<body>
+    <h1 id="page-title">Detail Penawaran</h1>
+
+    <section class="space-y-4" data-testid="quotation-detail"
+             th:with="st=${quotation.status.name()},
+                      canConvert=${quotation.invoice == null and (quotation.status.name() == 'SENT' or quotation.status.name() == 'ACCEPTED' or quotation.status.name() == 'EXPIRED')},
+                      canDecide=${quotation.status.name() == 'SENT' or quotation.status.name() == 'EXPIRED'}">
+        <div th:if="${successMessage}" data-testid="flash-success"
+             class="p-4 rounded-lg bg-green-50 border border-green-200 text-sm font-medium text-green-800"
+             th:text="${successMessage}">Success</div>
+        <div th:if="${errorMessage}" data-testid="flash-error"
+             class="p-4 rounded-lg bg-red-50 border border-red-200 text-sm font-medium text-red-800"
+             th:text="${errorMessage}">Error</div>
+
+        <!-- Header -->
+        <div class="flex items-start justify-between gap-3">
+            <div>
+                <h2 class="text-xl font-semibold text-gray-900 font-mono" th:text="${quotation.quotationNumber}">QUO-202601-0001</h2>
+                <p class="text-sm text-gray-500 mt-1">
+                    <a th:href="@{/clients/{code}(code=${quotation.client.code})}" class="text-primary-600 hover:underline" th:text="${quotation.client.name}">Klien</a>
+                </p>
+                <p class="text-sm text-gray-500" th:if="${quotation.project}">
+                    Proyek: <a th:href="@{/projects/{code}(code=${quotation.project.code})}" class="text-primary-600 hover:underline" th:text="${quotation.project.name}">Proyek</a>
+                </p>
+            </div>
+            <span th:replace="~{quotations/status-badge :: badge(${quotation}, 'px-3 py-1 text-sm')}"></span>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex flex-wrap items-center gap-2" data-testid="quotation-actions">
+            <a th:href="@{/quotations/{n}/print(n=${quotation.quotationNumber})}" target="_blank" id="btn-print"
+               class="px-3 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">Cetak</a>
+
+            <a sec:authorize="hasAuthority('INVOICE_EDIT')" th:if="${quotation.draft}" id="btn-edit"
+               th:href="@{/quotations/{n}/edit(n=${quotation.quotationNumber})}"
+               class="px-3 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">Ubah</a>
+
+            <form sec:authorize="hasAuthority('INVOICE_SEND')" th:if="${quotation.draft}" id="form-send" method="post" class="inline"
+                  th:action="@{/quotations/{n}/send(n=${quotation.quotationNumber})}" data-confirm="Tandai penawaran ini sebagai terkirim?">
+                <button type="submit" class="px-3 py-2 text-sm bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors">Kirim</button>
+            </form>
+
+            <form sec:authorize="hasAuthority('INVOICE_EDIT')" th:if="${canDecide}" id="form-accept" method="post" class="inline"
+                  th:action="@{/quotations/{n}/accept(n=${quotation.quotationNumber})}" data-confirm="Tandai penawaran ini diterima klien?">
+                <button type="submit" class="px-3 py-2 text-sm bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition-colors">Terima</button>
+            </form>
+
+            <span sec:authorize="hasAuthority('INVOICE_EDIT')" th:if="${canDecide}" x-data="toggleState" class="inline">
+                <button type="button" id="btn-reject" @click="toggle()"
+                        class="px-3 py-2 text-sm bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors">Tolak</button>
+                <div x-show="open" x-cloak class="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4" id="reject-dialog" role="dialog" aria-modal="true" aria-labelledby="reject-title">
+                    <form th:action="@{/quotations/{n}/reject(n=${quotation.quotationNumber})}" method="post"
+                          class="bg-white rounded-lg shadow-lg p-5 w-full max-w-md space-y-3">
+                        <h3 id="reject-title" class="text-base font-medium text-gray-900">Tolak penawaran</h3>
+                        <div>
+                            <label for="reason" class="block text-sm font-medium text-gray-700 mb-1">Alasan (opsional)</label>
+                            <textarea id="reason" name="reason" rows="3"
+                                      class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-primary-500 focus:border-primary-500"></textarea>
+                        </div>
+                        <div class="flex justify-end gap-2">
+                            <button type="button" @click="close()" class="px-3 py-2 text-sm text-gray-600 hover:text-gray-900">Batal</button>
+                            <button type="submit" id="btn-reject-confirm" class="px-3 py-2 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700">Tolak Penawaran</button>
+                        </div>
+                    </form>
+                </div>
+            </span>
+
+            <form sec:authorize="hasAuthority('INVOICE_CREATE')" th:if="${canConvert}" id="form-convert" method="post" class="inline"
+                  th:action="@{/quotations/{n}/convert(n=${quotation.quotationNumber})}" data-confirm="Buat invoice Draf dari penawaran ini?">
+                <button type="submit" class="px-3 py-2 text-sm bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">Jadikan Invoice</button>
+            </form>
+
+            <form sec:authorize="hasAuthority('INVOICE_EDIT')" id="form-duplicate" method="post" class="inline"
+                  th:action="@{/quotations/{n}/duplicate(n=${quotation.quotationNumber})}">
+                <button type="submit" class="px-3 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">Salin</button>
+            </form>
+
+            <form sec:authorize="hasAuthority('INVOICE_EDIT')" th:if="${quotation.draft}" id="form-delete" method="post" class="inline"
+                  th:action="@{/quotations/{n}/delete(n=${quotation.quotationNumber})}" data-confirm="Hapus penawaran ini?">
+                <button type="submit" class="px-3 py-2 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">Hapus</button>
+            </form>
+        </div>
+
+        <!-- Info -->
+        <div class="bg-white rounded-lg shadow p-4 md:p-6">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                <div>
+                    <p class="text-gray-500">Tanggal</p>
+                    <p class="font-medium" th:text="${#temporals.format(quotation.quotationDate, 'dd MMMM yyyy')}">01 Januari 2026</p>
+                </div>
+                <div>
+                    <p class="text-gray-500">Berlaku Sampai</p>
+                    <p class="font-medium" th:classappend="${quotation.expiredNow} ? 'text-red-600' : ''" data-testid="valid-until"
+                       th:text="${#temporals.format(quotation.validUntil, 'dd MMMM yyyy')}">31 Januari 2026</p>
+                </div>
+                <div>
+                    <p class="text-gray-500">Total</p>
+                    <p class="font-semibold text-lg" th:text="'Rp ' + ${#numbers.formatDecimal(quotation.totalAmount, 1, 'COMMA', 0, 'POINT')}">Rp 0</p>
+                </div>
+                <div th:if="${quotation.sentAt}">
+                    <p class="text-gray-500">Dikirim</p>
+                    <p class="font-medium" th:text="${#temporals.format(quotation.sentAt, 'dd MMM yyyy HH:mm')}">01 Jan 2026 10:00</p>
+                </div>
+                <div th:if="${quotation.acceptedAt}">
+                    <p class="text-gray-500">Diterima</p>
+                    <p class="font-medium text-green-700" th:text="${#temporals.format(quotation.acceptedAt, 'dd MMM yyyy HH:mm')}">01 Jan 2026 10:00</p>
+                </div>
+                <div th:if="${quotation.rejectedAt}">
+                    <p class="text-gray-500">Ditolak</p>
+                    <p class="font-medium text-red-700" th:text="${#temporals.format(quotation.rejectedAt, 'dd MMM yyyy HH:mm')}">01 Jan 2026 10:00</p>
+                </div>
+                <div th:if="${quotation.invoice}">
+                    <p class="text-gray-500">Invoice</p>
+                    <p class="font-medium">
+                        <a th:href="@{/invoices/{n}(n=${quotation.invoice.invoiceNumber})}" data-testid="invoice-link"
+                           class="text-primary-600 hover:underline font-mono" th:text="${quotation.invoice.invoiceNumber}">INV-001</a>
+                    </p>
+                </div>
+                <div class="col-span-2 md:col-span-4" th:if="${quotation.subject}">
+                    <p class="text-gray-500">Perihal</p>
+                    <p class="font-medium" th:text="${quotation.subject}">Perihal</p>
+                </div>
+                <div class="col-span-2 md:col-span-4" th:if="${quotation.rejectionReason}">
+                    <p class="text-gray-500">Alasan Penolakan</p>
+                    <p class="font-medium" th:text="${quotation.rejectionReason}">Alasan</p>
+                </div>
+                <div class="col-span-2 md:col-span-4" th:if="${quotation.notes}">
+                    <p class="text-gray-500">Catatan Internal <span class="text-xs">(tidak dicetak)</span></p>
+                    <p class="font-medium whitespace-pre-line" th:text="${quotation.notes}">Catatan</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lines -->
+        <div class="bg-white rounded-lg shadow p-4 md:p-6">
+            <h3 class="text-base font-medium text-gray-900 mb-3">Item Penawaran</h3>
+            <p th:if="${quotation.lines.isEmpty()}" class="text-sm text-gray-500">Belum ada item.</p>
+            <div th:unless="${quotation.lines.isEmpty()}" class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">No</th>
+                            <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Deskripsi</th>
+                            <th class="px-3 py-2 text-right text-xs font-medium text-gray-500 uppercase">Qty</th>
+                            <th class="px-3 py-2 text-right text-xs font-medium text-gray-500 uppercase">Harga Satuan</th>
+                            <th class="px-3 py-2 text-right text-xs font-medium text-gray-500 uppercase">PPN</th>
+                            <th class="px-3 py-2 text-right text-xs font-medium text-gray-500 uppercase">Jumlah</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        <tr th:each="line, iter : ${quotation.lines}" data-testid="line-row">
+                            <td class="px-3 py-2 text-sm" th:text="${iter.count}">1</td>
+                            <td class="px-3 py-2 text-sm" th:text="${line.description}">Deskripsi</td>
+                            <td class="px-3 py-2 text-sm text-right" th:text="${#numbers.formatDecimal(line.quantity, 1, 'COMMA', 2, 'POINT')}">1</td>
+                            <td class="px-3 py-2 text-sm text-right whitespace-nowrap" th:text="'Rp ' + ${#numbers.formatDecimal(line.unitPrice, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                            <td class="px-3 py-2 text-sm text-right" th:text="${line.taxRate != null ? #numbers.formatDecimal(line.taxRate, 1, 'COMMA', 2, 'POINT') + '%' : '-'}">-</td>
+                            <td class="px-3 py-2 text-sm text-right font-medium whitespace-nowrap" th:text="'Rp ' + ${#numbers.formatDecimal(line.amount, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                        </tr>
+                    </tbody>
+                    <tfoot class="bg-gray-50">
+                        <tr>
+                            <td colspan="5" class="px-3 py-2 text-sm text-right font-medium">Subtotal</td>
+                            <td class="px-3 py-2 text-sm text-right font-medium whitespace-nowrap" th:text="'Rp ' + ${#numbers.formatDecimal(quotation.amount, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                        </tr>
+                        <tr th:if="${quotation.taxAmount.signum() > 0}">
+                            <td colspan="5" class="px-3 py-2 text-sm text-right font-medium">PPN</td>
+                            <td class="px-3 py-2 text-sm text-right font-medium whitespace-nowrap" th:text="'Rp ' + ${#numbers.formatDecimal(quotation.taxAmount, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                        </tr>
+                        <tr>
+                            <td colspan="5" class="px-3 py-2 text-right font-bold">Total</td>
+                            <td class="px-3 py-2 text-right font-bold text-lg whitespace-nowrap" th:text="'Rp ' + ${#numbers.formatDecimal(quotation.totalAmount, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <!-- Terms -->
+        <div class="bg-white rounded-lg shadow p-4 md:p-6" th:if="${quotation.terms}">
+            <h3 class="text-base font-medium text-gray-900 mb-2">Syarat &amp; Ketentuan</h3>
+            <p class="text-sm text-gray-700 whitespace-pre-line" th:text="${quotation.terms}">Syarat</p>
+        </div>
+
+        <div>
+            <a th:href="@{/quotations}" class="text-sm text-gray-600 hover:text-gray-900">&larr; Kembali ke Daftar</a>
+        </div>
+    </section>
+
+    <script th:attr="nonce=${cspNonce}">
+        document.querySelectorAll('form[data-confirm]').forEach(function(f) {
+            f.addEventListener('submit', function(e) {
+                if (!confirm(f.dataset.confirm)) {
+                    e.preventDefault();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

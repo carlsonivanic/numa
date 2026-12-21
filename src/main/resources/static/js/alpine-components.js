@@ -32,6 +32,76 @@ function registerAlpineComponents() {
     registerCommandPalette()
 }
 
+// Shared line-item state for document forms (invoice, quotation): product combobox,
+// live line amounts and totals. Pages register it with
+// Alpine.data('xxxForm', () => lineItemsState(existingLines)) in an inline script.
+function lineItemsState(existingLines) {
+    const blankLine = () => ({
+        productId: '', productLabel: '', productResults: [], pickerOpen: false,
+        description: '', quantity: 1, unitPrice: 0, taxRate: '', amount: 0
+    })
+    return {
+        lines: (existingLines || []).map(function (l) {
+            return {
+                productId: l.productId || '',
+                productLabel: l.productLabel || '',
+                productResults: [],
+                pickerOpen: false,
+                description: l.description || '',
+                quantity: l.quantity || 1,
+                unitPrice: l.unitPrice || 0,
+                taxRate: l.taxRate || '',
+                amount: l.amount || 0
+            }
+        }),
+        addLine: function () {
+            this.lines.push(blankLine())
+        },
+        searchProducts: function (line) {
+            const q = encodeURIComponent(line.productLabel || '')
+            fetch('/products/search?q=' + q, { headers: { 'Accept': 'application/json' } })
+                .then(function (r) { return r.ok ? r.json() : [] })
+                .then(function (data) { line.productResults = data })
+        },
+        selectProduct: function (line, p) {
+            line.productId = p.id
+            line.productLabel = (p.code ? p.code + ' - ' : '') + p.name
+            if (!line.description) {
+                line.description = p.name
+            }
+            if ((!line.unitPrice || Number.parseFloat(line.unitPrice) === 0) && p.sellingPrice) {
+                line.unitPrice = p.sellingPrice
+                this.calcLine(line)
+            }
+            line.productResults = []
+            line.pickerOpen = false
+        },
+        removeLine: function (index) {
+            this.lines.splice(index, 1)
+        },
+        calcLine: function (line) {
+            const qty = Number.parseFloat(line.quantity) || 0
+            const price = Number.parseFloat(line.unitPrice) || 0
+            line.amount = qty * price
+        },
+        subtotal: function () {
+            return this.lines.reduce(function (sum, l) { return sum + (Number.parseFloat(l.amount) || 0) }, 0)
+        },
+        totalTax: function () {
+            return this.lines.reduce(function (sum, l) {
+                const rate = Number.parseFloat(l.taxRate) || 0
+                return sum + ((Number.parseFloat(l.amount) || 0) * rate / 100)
+            }, 0)
+        },
+        grandTotal: function () {
+            return this.subtotal() + this.totalTax()
+        },
+        formatRp: function (val) {
+            return 'Rp ' + Math.round(val).toLocaleString('id-ID')
+        }
+    }
+}
+
 // Shared shape for the CSP-safe search comboboxes (account/client/vendor pickers).
 // Each <div x-data="..."> carries data-initial-id and data-initial-label set by
 // Thymeleaf; the server search endpoint returns at most 10 {id, code, name} rows.

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/main :: layout(${quotation.id != null} ? 'Ubah Penawaran' : 'Penawaran Baru', ~{::#page-title}, ~{::section}, ~{::script})}"
+      lang="id">
+<head>
+    <title th:text="${quotation.id != null} ? 'Ubah Penawaran' : 'Penawaran Baru'">Penawaran</title>
+</head>
+<body>
+    <h1 id="page-title" th:text="${quotation.id != null} ? 'Ubah Penawaran' : 'Penawaran Baru'">Penawaran</h1>
+
+    <section class="max-w-4xl" data-testid="quotation-form">
+        <nav class="flex items-center space-x-2 text-sm text-gray-500 mb-6">
+            <a th:href="@{/quotations}" class="hover:text-primary-600 transition-colors">Penawaran</a>
+            <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+            </svg>
+            <span class="text-gray-900" th:text="${quotation.id != null} ? 'Ubah Penawaran' : 'Penawaran Baru'">Penawaran</span>
+        </nav>
+
+        <div class="bg-white rounded-lg shadow p-4 md:p-6" x-data="quotationForm"
+             th:data-auto-valid-until="${quotation.id == null}">
+            <form th:action="${quotation.id != null} ? @{/quotations/{n}/edit(n=${quotation.quotationNumber})} : @{/quotations/new}"
+                  th:object="${quotation}" method="post" class="space-y-5">
+
+                <div th:if="${#fields.hasErrors('*')}" class="p-4 bg-red-50 border border-red-200 rounded-lg" data-testid="form-errors">
+                    <p class="text-sm text-red-600 font-medium">Terdapat kesalahan:</p>
+                    <ul class="mt-2 text-sm text-red-600 list-disc list-inside">
+                        <li th:each="err : ${#fields.errors('*')}" th:text="${err}">Error</li>
+                    </ul>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label for="quotationNumber" class="block text-sm font-medium text-gray-700 mb-1">Nomor Penawaran</label>
+                        <input type="text" id="quotationNumber" th:field="*{quotationNumber}"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500 font-mono text-sm"
+                               th:classappend="${#fields.hasErrors('quotationNumber')} ? 'border-red-500' : ''"
+                               placeholder="Otomatis jika kosong">
+                        <p class="mt-1 text-xs text-gray-500">Format otomatis: QUO-YYYYMM-NNNN</p>
+                    </div>
+
+                    <div x-data="clientPicker"
+                         th:data-initial-id="${quotation.client != null ? quotation.client.id : ''}"
+                         th:data-initial-label="${quotation.clientLabel}">
+                        <label for="clientLabel" class="block text-sm font-medium text-gray-700 mb-1">Klien *</label>
+                        <div class="relative">
+                            <input type="text" id="clientLabel" name="clientLabel" x-model="label"
+                                   @input.debounce.300ms="search()" @focus="focusPicker()" @click.away="open = false"
+                                   autocomplete="off"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500 text-sm"
+                                   th:classappend="${#fields.hasErrors('client')} ? 'border-red-500' : ''"
+                                   placeholder="Ketik kode atau nama klien..." required>
+                            <input type="hidden" name="client.id" :value="selectedId">
+                            <div x-show="open &amp;&amp; results.length > 0"
+                                 class="absolute z-10 mt-1 w-full bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-auto">
+                                <template x-for="c in results" :key="c.id">
+                                    <button type="button" @click="select(c)" data-testid="client-picker-result"
+                                            class="block w-full text-left px-3 py-2 text-sm hover:bg-primary-50">
+                                        <span class="font-medium" x-text="c.code"></span>
+                                        <span class="text-gray-500"> — </span>
+                                        <span x-text="c.name"></span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="quotationDate" class="block text-sm font-medium text-gray-700 mb-1">Tanggal Penawaran *</label>
+                        <input type="date" id="quotationDate" th:field="*{quotationDate}" @change="onDateChange($event)"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500 text-sm" required>
+                    </div>
+                    <div>
+                        <label for="validUntil" class="block text-sm font-medium text-gray-700 mb-1">Berlaku Sampai *</label>
+                        <input type="date" id="validUntil" th:field="*{validUntil}" @input="markValidUntilTouched()"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500 text-sm" required>
+                        <p class="mt-1 text-xs text-gray-500">Otomatis tanggal penawaran + masa berlaku default; bisa diubah.</p>
+                    </div>
+
+                    <div>
+                        <label for="project" class="block text-sm font-medium text-gray-700 mb-1">Proyek</label>
+                        <select id="project" th:field="*{project.id}"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500 text-sm">
+                            <option value="">-- Tanpa Proyek --</option>
+                            <option th:each="p : ${projects}" th:value="${p.id}" th:text="${p.code + ' - ' + p.name}">Project</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="subject" class="block text-sm font-medium text-gray-700 mb-1">Perihal</label>
+                        <input type="text" id="subject" th:field="*{subject}" maxlength="255"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500 text-sm"
+                               placeholder="Contoh: Penawaran pengembangan aplikasi">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="intro" class="block text-sm font-medium text-gray-700 mb-1">Paragraf Pembuka</label>
+                    <textarea id="intro" th:field="*{intro}" rows="3"
+                              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500 text-sm"></textarea>
+                </div>
+
+                <!-- Line items: same mechanism as invoice form (lineItemsState in alpine-components.js) -->
+                <div class="border-t pt-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-medium text-gray-900">Item Penawaran</h3>
+                        <button type="button" @click="addLine()" id="btn-add-line"
+                                class="px-3 py-1 text-sm bg-primary-100 text-primary-700 rounded hover:bg-primary-200">
+                            + Tambah Item
+                        </button>
+                    </div>
+                    <p x-show="lines.length === 0" class="text-sm text-gray-500 py-3 text-center bg-gray-50 rounded-lg">
+                        Belum ada item. Klik "+ Tambah Item".
+                    </p>
+
+                    <div class="space-y-3">
+                        <template x-for="(line, index) in lines" :key="index">
+                            <div class="grid grid-cols-6 md:grid-cols-12 gap-2 items-start p-3 bg-gray-50 rounded-lg" data-testid="quotation-line">
+                                <div class="col-span-6 md:col-span-3 relative">
+                                    <label :for="'quo-lineProductLabel-' + index" class="block text-xs text-gray-500 mb-1">Produk/Jasa</label>
+                                    <input type="text" :id="'quo-lineProductLabel-' + index"
+                                           x-model="line.productLabel"
+                                           @input.debounce.300ms="searchProducts(line)"
+                                           @focus="line.pickerOpen = true"
+                                           @click.away="line.pickerOpen = false"
+                                           autocomplete="off"
+                                           class="w-full px-3 py-2 border border-gray-300 rounded text-sm"
+                                           placeholder="Ketik nama produk/jasa...">
+                                    <input type="hidden" name="lineProductId" :value="line.productId">
+                                    <div x-show="line.pickerOpen &amp;&amp; line.productResults.length > 0"
+                                         class="absolute z-10 mt-1 w-full bg-white border border-gray-300 rounded shadow-lg max-h-60 overflow-auto">
+                                        <template x-for="p in line.productResults" :key="p.id">
+                                            <button type="button" @click="selectProduct(line, p)"
+                                                    class="block w-full text-left px-3 py-2 text-sm hover:bg-primary-50">
+                                                <span class="font-medium" x-text="p.code"></span>
+                                                <span class="text-gray-500"> — </span>
+                                                <span x-text="p.name"></span>
+                                            </button>
+                                        </template>
+                                    </div>
+                                </div>
+                                <div class="col-span-6 md:col-span-3">
+                                    <label :for="'quo-lineDescription-' + index" class="block text-xs text-gray-500 mb-1">Deskripsi *</label>
+                                    <input type="text" :id="'quo-lineDescription-' + index" name="lineDescription" x-model="line.description"
+                                           class="w-full px-3 py-2 border border-gray-300 rounded text-sm" required>
+                                </div>
+                                <div class="col-span-2 md:col-span-1">
+                                    <label :for="'quo-lineQuantity-' + index" class="block text-xs text-gray-500 mb-1">Qty</label>
+                                    <input type="number" :id="'quo-lineQuantity-' + index" name="lineQuantity" x-model="line.quantity"
+                                           @input="calcLine(line)"
+                                           class="w-full px-2 py-2 border border-gray-300 rounded text-sm" step="0.01" min="0">
+                                </div>
+                                <div class="col-span-4 md:col-span-2">
+                                    <label :for="'quo-lineUnitPrice-' + index" class="block text-xs text-gray-500 mb-1">Harga Satuan</label>
+                                    <input type="number" :id="'quo-lineUnitPrice-' + index" name="lineUnitPrice" x-model="line.unitPrice"
+                                           @input="calcLine(line)"
+                                           class="w-full px-2 py-2 border border-gray-300 rounded text-sm" step="1" min="0">
+                                </div>
+                                <div class="col-span-2 md:col-span-1">
+                                    <label :for="'quo-lineTaxRate-' + index" class="block text-xs text-gray-500 mb-1">PPN %</label>
+                                    <input type="number" :id="'quo-lineTaxRate-' + index" name="lineTaxRate" x-model="line.taxRate"
+                                           @input="calcLine(line)"
+                                           class="w-full px-2 py-2 border border-gray-300 rounded text-sm" step="0.01" min="0">
+                                </div>
+                                <div class="col-span-3 md:col-span-1">
+                                    <span class="block text-xs text-gray-500 mb-1">Jumlah</span>
+                                    <p class="py-2 text-sm font-medium whitespace-nowrap" x-text="formatRp(line.amount)">0</p>
+                                </div>
+                                <div class="col-span-1 flex items-end pb-1 justify-end md:justify-start">
+                                    <button type="button" @click="removeLine(index)"
+                                            class="p-2 text-red-500 hover:text-red-700" title="Hapus" aria-label="Hapus item">
+                                        <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div class="mt-4 flex justify-end" x-show="lines.length > 0">
+                        <div class="w-64 space-y-1 text-sm">
+                            <div class="flex justify-between">
+                                <span class="text-gray-500">Subtotal</span>
+                                <span class="font-medium" x-text="formatRp(subtotal())">Rp 0</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-500">PPN</span>
+                                <span class="font-medium" x-text="formatRp(totalTax())">Rp 0</span>
+                            </div>
+                            <div class="flex justify-between border-t pt-2">
+                                <span class="font-medium text-gray-900">Total</span>
+                                <span class="font-bold text-lg" data-testid="grand-total" x-text="formatRp(grandTotal())">Rp 0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="terms" class="block text-sm font-medium text-gray-700 mb-1">Syarat &amp; Ketentuan</label>
+                    <textarea id="terms" th:field="*{terms}" rows="5"
+                              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500 text-sm"
+                              placeholder="Satu syarat per baris"></textarea>
+                </div>
+
+                <div>
+                    <label for="notes" class="block text-sm font-medium text-gray-700 mb-1">Catatan Internal</label>
+                    <textarea id="notes" th:field="*{notes}" rows="2"
+                              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500 text-sm"
+                              placeholder="Tidak dicetak di surat penawaran"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-4 border-t">
+                    <a th:href="${quotation.id != null} ? @{/quotations/{n}(n=${quotation.quotationNumber})} : @{/quotations}"
+                       class="px-4 py-2 text-gray-600 hover:text-gray-900">Batal</a>
+                    <button id="btn-simpan" type="submit"
+                            class="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
+                        Simpan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <script th:inline="javascript" th:attr="nonce=${cspNonce}">
+        document.addEventListener('alpine:init', function() {
+            var existingLines = /*[[${lines}]]*/ [];
+            var validityDays = /*[[${validityDays}]]*/ 30;
+            Alpine.data('quotationForm', function() {
+                var state = lineItemsState(existingLines);
+                state.validUntilTouched = false;
+                state.markValidUntilTouched = function() { this.validUntilTouched = true; };
+                // New quotation: keep "Berlaku sampai" = tanggal + default days until the user edits it.
+                state.onDateChange = function(ev) {
+                    if (this.validUntilTouched || ev.target.closest('[data-auto-valid-until]').dataset.autoValidUntil !== 'true' || !ev.target.value) { return; }
+                    var d = new Date(ev.target.value + 'T00:00:00Z');
+                    d.setUTCDate(d.getUTCDate() + validityDays);
+                    document.getElementById('validUntil').value = d.toISOString().slice(0, 10);
+                };
+                return state;
+            });
+        });
+    </script>
+</body>
+</html>

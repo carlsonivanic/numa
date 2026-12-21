@@ -87,6 +87,8 @@ public class CompanyConfigService {
         existing.setSigningOfficerName(updatedConfig.getSigningOfficerName());
         existing.setSigningOfficerTitle(updatedConfig.getSigningOfficerTitle());
         existing.setIndustry(updatedConfig.getIndustry());
+        existing.setQuotationValidityDays(updatedConfig.getQuotationValidityDays());
+        existing.setQuotationDefaultTerms(updatedConfig.getQuotationDefaultTerms());
         existing.setReceivableAccount(updatedConfig.getReceivableAccount());
         existing.setPayableAccount(updatedConfig.getPayableAccount());
         existing.setOutputTaxAccount(updatedConfig.getOutputTaxAccount());

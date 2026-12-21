@@ -24,6 +24,9 @@
                 <p class="text-sm text-gray-500 mt-1">
                     <a th:href="@{/clients/{code}(code=${invoice.client.code})}" class="text-primary-600 hover:underline" th:text="${invoice.client.name}">Client Name</a>
                 </p>
+                <p class="text-sm text-gray-500" th:if="${sourceQuotation != null}" data-testid="source-quotation">
+                    Dari penawaran <a th:href="@{/quotations/{n}(n=${sourceQuotation.quotationNumber})}" class="text-primary-600 hover:underline font-mono" th:text="${sourceQuotation.quotationNumber}">QUO-001</a>
+                </p>
                 <p class="text-sm text-gray-500" th:if="${invoice.project}">
                     Proyek: <a th:href="@{/projects/{code}(code=${invoice.project.code})}" class="text-primary-600 hover:underline" th:text="${invoice.project.name}">Project Name</a>
                 </p>

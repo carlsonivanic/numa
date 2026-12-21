@@ -3,7 +3,7 @@
 | WP | Status | Catatan |
 |---|---|---|
 | WP-01 Backend inti | done | V031, entity/repo/service/scheduler, `QuotationServiceTest` 7 hijau, `InvoiceServiceTest` 45 hijau |
-| WP-02 Web UI + cetak | todo | |
+| WP-02 Web UI + cetak | done | `QuotationController`, `templates/quotations/*`, menu, pencarian, detail klien, tautan di invoice, settings; `QuotationControllerFunctionalTest` 6 hijau, `InvoiceControllerFunctionalTest` 13, `CommandPaletteTest` 4, `ServiceInvoiceTest` 14, `SettingsPersistenceTest` 11 hijau; screenshot di `docs/quotation/screenshots/` |
 | WP-03 REST API + dokumentasi | done | `QuotationApiController`, DTO `Quotation{Request,Response,RejectRequest}`, `QuotationApiTest` 4 hijau (tahun 2213), `docs/developer-guide/api/23-quotations.md`, manual bagian "Surat Penawaran", CLAUDE.md |
 | WP-04 Deploy live | todo | |
 
@@ -48,5 +48,9 @@ int expireOverdue(LocalDate today);
 Error: `EntityNotFoundException` (404), `IllegalStateException` (409, pesan Indonesia), `IllegalArgumentException` (400). Entity: `isExpiredNow()`, `getTotalAmount()`, `getClientLabel()`; repository `QuotationRepository` punya `findTop5ByClientId...`, `findByInvoiceId`, `existsByQuotationNumber`.
 
 - WP-03: API by nomor (bukan UUID). Scope `invoices:read/write` + permission per aksi sesuai SPEC §0 (kirim INVOICE_SEND, convert/create INVOICE_CREATE, sisanya INVOICE_EDIT). Convert: 201 `{quotationNumber, invoiceId, invoiceNumber}`. `validUntil` opsional (default `defaultValidUntil`). Body baris memakai `InvoiceLineRequest`. PUT mengosongkan proyek (API tidak mengekspos proyek), sama dengan invoice. `QuotationService` tidak diubah. Test year 2213 didaftarkan di `05-testing.md`.
+
+- WP-02: kalkulator baris dibagi lewat `lineItemsState(existingLines)` di `alpine-components.js`; form invoice sekarang memakainya (perilaku sama, tes invoice hijau). `CompanyConfigService.update()` kini menyalin 2 field penawaran; form settings mewajibkan hari 1..3650.
+- WP-02: SENT lewat `valid_until` tampil "Kedaluwarsa" (`isExpiredNow`) di badge; Terima/Tolak tetap tersedia. Badge = fragment `quotations/status-badge`. Tolak memakai dialog (`toggleState`), konfirmasi lewat `data-confirm`.
+- WP-02: tidak mengubah `QuotationService`. `GlobalSearchService` (tipe record QUOTATION) tidak dikerjakan; hanya `SearchPageRegistry` (halaman + aksi). "Berlaku sampai" otomatis hanya di form baru sampai diedit manual.
 
 ## Belum dikerjakan

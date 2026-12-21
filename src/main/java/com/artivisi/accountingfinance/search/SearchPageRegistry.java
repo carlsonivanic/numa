@@ -41,6 +41,7 @@ final class SearchPageRegistry {
             page("nav-audit-pack", "Paket Audit", "Laporan", "/evidence/audit-pack", "REPORT_EXPORT", "audit zip bukti"),
             page("nav-proyek", "Daftar Proyek", "Proyek", "/projects", "PROJECT_VIEW", "project proyek"),
             page("nav-klien", "Klien", "Proyek", "/clients", "CLIENT_VIEW", "client pelanggan customer"),
+            page("nav-quotations", "Penawaran", "Proyek", "/quotations", "INVOICE_VIEW", "penawaran quotation surat penawaran harga"),
             page("nav-invoices", "Faktur", "Proyek", "/invoices", "INVOICE_VIEW", "invoice tagihan penjualan piutang"),
             page("nav-vendors", "Vendor", "Pembelian", "/vendors", "VENDOR_VIEW", "pemasok supplier"),
             page("nav-bills", "Tagihan", "Pembelian", "/bills", "BILL_VIEW", "bill hutang utang pembelian"),
@@ -80,6 +81,7 @@ final class SearchPageRegistry {
             // quick actions: authority = the *_CREATE authority of the form's controller
             action("act-transaction", "Transaksi baru", "/transactions/new", "TRANSACTION_CREATE", "tambah buat catat transaction"),
             action("act-journal-entry", "Jurnal umum baru", "/transactions/journal-entry/new", "TRANSACTION_CREATE", "tambah buat journal entry"),
+            action("act-quotation", "Penawaran baru", "/quotations/new", "INVOICE_CREATE", "tambah buat penawaran quotation harga"),
             action("act-invoice", "Faktur baru", "/invoices/new", "INVOICE_CREATE", "tambah buat invoice tagihan penjualan"),
             action("act-bill", "Tagihan baru", "/bills/new", "BILL_CREATE", "tambah buat bill hutang pembelian"),
             action("act-client", "Klien baru", "/clients/new", "CLIENT_CREATE", "tambah buat client pelanggan"),

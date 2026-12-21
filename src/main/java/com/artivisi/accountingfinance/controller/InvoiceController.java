@@ -68,6 +68,7 @@ public class InvoiceController {
     private static final String VIEW_FORM = "invoices/form";
 
     private final InvoiceService invoiceService;
+    private final com.artivisi.accountingfinance.service.QuotationService quotationService;
     private final InvoiceTaxLinkService invoiceTaxLinkService;
     private final SalesTaxChainService salesTaxChainService;
     private final ClientService clientService;
@@ -219,6 +220,7 @@ public class InvoiceController {
         model.addAttribute("payments", invoiceService.findPaymentsByInvoiceId(invoice.getId()));
         model.addAttribute("paymentMethods", PaymentMethod.values());
         model.addAttribute("chain", salesTaxChainService.getChain(invoice.getId()));
+        model.addAttribute("sourceQuotation", quotationService.findByInvoiceId(invoice.getId()).orElse(null));
         model.addAttribute("pph23ObjectCodes", TaxObjectCode.getByTaxType(TaxType.PPH_23));
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_INVOICES);
         return "invoices/detail";

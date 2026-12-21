@@ -31,6 +31,7 @@ public final class ViewConstants {
     public static final String PAGE_TEMPLATES = "templates";
     public static final String PAGE_REPORTS = "reports";
     public static final String PAGE_INVOICES = "invoices";
+    public static final String PAGE_QUOTATIONS = "quotations";
     public static final String PAGE_EMPLOYEES = "employees";
     public static final String PAGE_PAYROLL = "payroll";
     public static final String PAGE_SETTINGS = "settings";

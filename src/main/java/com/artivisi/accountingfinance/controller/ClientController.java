@@ -52,6 +52,7 @@ public class ClientController {
 
     private final ClientService clientService;
     private final InvoiceRepository invoiceRepository;
+    private final com.artivisi.accountingfinance.service.QuotationService quotationService;
     private final TaxTransactionDetailRepository taxTransactionDetailRepository;
 
     /**
@@ -197,6 +198,7 @@ public class ClientController {
         // Fetch invoices separately (avoids MultipleBagFetchException with projects)
         List<Invoice> invoices = invoiceRepository.findByClientId(client.getId());
         model.addAttribute("invoices", invoices);
+        model.addAttribute("quotations", quotationService.findRecentByClientId(client.getId()));
 
         if (client.getNpwp() != null && !client.getNpwp().isBlank()) {
             List<TaxTransactionDetail> taxDetails = taxTransactionDetailRepository

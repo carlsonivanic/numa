@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="'Penawaran ' + ${quotation.quotationNumber}">Penawaran</title>
+    <style th:attr="nonce=${cspNonce}">
+        @page { size: A4; margin: 15mm; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            font-size: 11pt;
+            line-height: 1.5;
+            color: #1f2937;
+            background: white;
+        }
+        .letter { max-width: 210mm; margin: 0 auto; padding: 10mm; }
+
+        /* Letterhead */
+        .letterhead {
+            display: flex;
+            align-items: flex-start;
+            gap: 5mm;
+            padding-bottom: 4mm;
+            border-bottom: 2px solid #4f46e5;
+            margin-bottom: 7mm;
+        }
+        .company-logo { max-height: 18mm; max-width: 50mm; }
+        .company-name { font-size: 15pt; font-weight: 700; color: #1f2937; }
+        .company-details { font-size: 9pt; color: #6b7280; line-height: 1.5; }
+
+        /* Title */
+        .doc-title {
+            text-align: center;
+            font-size: 15pt;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+        .doc-number { text-align: center; font-size: 10pt; color: #374151; margin: 1mm 0 6mm; }
+
+        /* Meta (date, validity) + addressee */
+        .meta-block { display: flex; justify-content: space-between; gap: 10mm; margin-bottom: 5mm; }
+        .addressee { flex: 1; }
+        .addressee .label { font-size: 10pt; color: #4b5563; }
+        .addressee .name { font-size: 11pt; font-weight: 600; }
+        .addressee .details { font-size: 10pt; color: #4b5563; }
+        .meta-table { font-size: 10pt; border-collapse: collapse; }
+        .meta-table td { padding: 0.5mm 0; vertical-align: top; }
+        .meta-table td:first-child { color: #6b7280; padding-right: 4mm; white-space: nowrap; }
+        .meta-table td:last-child { font-weight: 500; }
+
+        .subject { margin-bottom: 4mm; font-size: 11pt; }
+        .subject strong { font-weight: 600; }
+        .intro { margin-bottom: 4mm; white-space: pre-line; }
+
+        /* Items */
+        .items { width: 100%; border-collapse: collapse; margin-bottom: 3mm; }
+        .items th {
+            background: #f3f4f6;
+            font-size: 8.5pt;
+            font-weight: 600;
+            color: #4b5563;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            padding: 2.5mm 2mm;
+            text-align: left;
+            border-top: 1px solid #d1d5db;
+            border-bottom: 1px solid #d1d5db;
+        }
+        .items td { font-size: 10pt; padding: 2.2mm 2mm; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+        .items .num { text-align: right; white-space: nowrap; }
+        .items th.num { text-align: right; }
+        .items tfoot td { border-bottom: none; padding: 1.2mm 2mm; }
+        .items tfoot tr.total td {
+            font-size: 11.5pt;
+            font-weight: 700;
+            border-top: 2px solid #1f2937;
+            padding-top: 2.5mm;
+        }
+        .words { font-size: 9.5pt; font-style: italic; color: #4b5563; text-align: right; margin-bottom: 6mm; }
+
+        /* Terms + closing */
+        .terms { margin-bottom: 5mm; break-inside: avoid; }
+        .terms .title { font-weight: 600; margin-bottom: 1mm; }
+        .terms .body { font-size: 10pt; white-space: pre-line; color: #374151; }
+        .closing { margin-bottom: 4mm; }
+
+        /* Signature */
+        .signature { display: flex; justify-content: flex-end; break-inside: avoid; }
+        .signature-box { width: 65mm; text-align: center; }
+        .signature-box .greet { margin-bottom: 0.5mm; }
+        .signature-box .company { font-weight: 600; }
+        .signature-box .space { height: 22mm; }
+        .signature-box .name { font-weight: 600; text-decoration: underline; }
+        .signature-box .title { font-size: 10pt; color: #4b5563; }
+
+        .print-controls { position: fixed; top: 10px; right: 10px; display: flex; gap: 8px; z-index: 1000; }
+        .btn-print, .btn-back {
+            padding: 8px 16px; border-radius: 6px; font-size: 12px; font-weight: 500;
+            cursor: pointer; border: none; text-decoration: none;
+        }
+        .btn-print { background: #4f46e5; color: white; }
+        .btn-print:hover { background: #4338ca; }
+        .btn-back { background: #f3f4f6; color: #374151; }
+        .btn-back:hover { background: #e5e7eb; }
+
+        @media print {
+            .print-controls { display: none; }
+            .letter { padding: 0; }
+            body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+    <div class="print-controls">
+        <a th:href="@{/quotations/{n}(n=${quotation.quotationNumber})}" class="btn-back">Kembali</a>
+        <button id="btn-print" class="btn-print">Cetak Penawaran</button>
+    </div>
+    <script th:attr="nonce=${cspNonce}">
+        document.getElementById('btn-print').addEventListener('click', function() { globalThis.print(); });
+    </script>
+
+    <div class="letter" data-testid="quotation-print">
+        <!-- Kop surat -->
+        <div class="letterhead">
+            <img th:if="${company.companyLogoPath != null and !company.companyLogoPath.isEmpty()}"
+                 th:src="@{/settings/company/logo}" alt="Logo" class="company-logo">
+            <img th:unless="${company.companyLogoPath != null and !company.companyLogoPath.isEmpty()}"
+                 th:src="@{${theme.logoPath}}" alt="Logo" class="company-logo">
+            <div>
+                <div class="company-name" th:text="${company.companyName}">Nama Perusahaan</div>
+                <div class="company-details">
+                    <span th:if="${company.companyAddress}" th:text="${company.companyAddress}">Alamat</span><br th:if="${company.companyAddress}">
+                    <span th:if="${company.companyPhone}">Tel: <span th:text="${company.companyPhone}">021-xxx</span></span>
+                    <span th:if="${company.companyPhone != null and company.companyEmail != null}"> | </span>
+                    <span th:if="${company.companyEmail}">Email: <span th:text="${company.companyEmail}">email@perusahaan.com</span></span><br th:if="${company.companyPhone != null or company.companyEmail != null}">
+                    <span th:if="${company.taxId}">NPWP: <span th:text="${company.taxId}">00.000.000.0-000.000</span></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="doc-title">PENAWARAN HARGA</div>
+        <div class="doc-number" th:text="'Nomor: ' + ${quotation.quotationNumber}">Nomor: QUO-202601-0001</div>
+
+        <div class="meta-block">
+            <div class="addressee">
+                <div class="label">Kepada Yth.</div>
+                <div class="name" th:text="${quotation.client.name}">Nama Klien</div>
+                <div class="details">
+                    <span th:if="${quotation.client.contactPerson}" th:text="'u.p. ' + ${quotation.client.contactPerson}">u.p. Contact</span><br th:if="${quotation.client.contactPerson}">
+                    <span th:if="${quotation.client.address}" th:text="${quotation.client.address}">Alamat klien</span>
+                </div>
+            </div>
+            <table class="meta-table">
+                <tr><td>Tanggal</td><td th:text="': ' + ${#temporals.format(quotation.quotationDate, 'dd MMMM yyyy')}">: 1 Januari 2026</td></tr>
+                <tr><td>Berlaku sampai</td><td th:text="': ' + ${#temporals.format(quotation.validUntil, 'dd MMMM yyyy')}">: 31 Januari 2026</td></tr>
+                <tr th:if="${quotation.project}"><td>Proyek</td><td th:text="': ' + ${quotation.project.name}">: Proyek</td></tr>
+            </table>
+        </div>
+
+        <div class="subject" th:if="${quotation.subject != null and !quotation.subject.isBlank()}">
+            Perihal: <strong th:text="${quotation.subject}">Perihal</strong>
+        </div>
+
+        <p class="intro" th:if="${quotation.intro != null and !quotation.intro.isBlank()}" th:text="${quotation.intro}">Dengan hormat, ...</p>
+
+        <table class="items">
+            <thead>
+                <tr>
+                    <th style="width: 7%">No</th>
+                    <th>Deskripsi</th>
+                    <th class="num" style="width: 9%">Qty</th>
+                    <th class="num" style="width: 17%">Harga Satuan</th>
+                    <th class="num" style="width: 9%">Pajak</th>
+                    <th class="num" style="width: 18%">Jumlah</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="line, iter : ${quotation.lines}">
+                    <td th:text="${iter.count}">1</td>
+                    <td th:text="${line.description}">Deskripsi</td>
+                    <td class="num" th:text="${#numbers.formatDecimal(line.quantity, 1, 'COMMA', 2, 'POINT')}">1,00</td>
+                    <td class="num" th:text="'Rp ' + ${#numbers.formatDecimal(line.unitPrice, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                    <td class="num" th:text="${line.taxRate != null and line.taxRate.signum() > 0 ? #numbers.formatDecimal(line.taxRate, 1, 'COMMA', 0, 'POINT') + '%' : '-'}">-</td>
+                    <td class="num" th:text="'Rp ' + ${#numbers.formatDecimal(line.amount, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="5" class="num">Subtotal</td>
+                    <td class="num" th:text="'Rp ' + ${#numbers.formatDecimal(quotation.amount, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                </tr>
+                <tr th:if="${quotation.taxAmount.signum() > 0}">
+                    <td colspan="5" class="num">Pajak</td>
+                    <td class="num" th:text="'Rp ' + ${#numbers.formatDecimal(quotation.taxAmount, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                </tr>
+                <tr class="total">
+                    <td colspan="5" class="num">Total</td>
+                    <td class="num" th:text="'Rp ' + ${#numbers.formatDecimal(quotation.totalAmount, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
+                </tr>
+            </tfoot>
+        </table>
+        <div class="words" th:text="'Terbilang: ' + ${amountInWords}">Terbilang: ...</div>
+
+        <div class="terms" th:if="${quotation.terms != null and !quotation.terms.isBlank()}">
+            <div class="title">Syarat &amp; Ketentuan</div>
+            <div class="body" th:text="${quotation.terms}">Syarat</div>
+        </div>
+
+        <p class="closing">Demikian penawaran ini kami sampaikan. Atas perhatian dan kerja samanya kami ucapkan terima kasih.</p>
+
+        <div class="signature">
+            <div class="signature-box">
+                <div class="greet">Hormat kami,</div>
+                <div class="company" th:text="${company.companyName}">Nama Perusahaan</div>
+                <div class="space"></div>
+                <div class="name" th:if="${company.signingOfficerName != null and !company.signingOfficerName.isEmpty()}" th:text="${company.signingOfficerName}">Nama Penanda Tangan</div>
+                <div class="title" th:if="${company.signingOfficerTitle != null and !company.signingOfficerTitle.isEmpty()}" th:text="${company.signingOfficerTitle}">Direktur</div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
