@@ -295,6 +295,8 @@ public class QuotationController {
         model.addAttribute(ATTR_QUOTATION, quotation);
         model.addAttribute("company", company);
         model.addAttribute("amountInWords", AmountToWordsUtil.toWords(quotation.getTotalAmount()));
+        // Formal letter: Indonesian month names regardless of the browser locale
+        model.addAttribute("idLocale", java.util.Locale.forLanguageTag("id-ID"));
         return "quotations/print";
     }
 
