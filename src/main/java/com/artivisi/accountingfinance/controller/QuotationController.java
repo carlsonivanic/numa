@@ -100,6 +100,12 @@ public class QuotationController {
         private String intro;
         private String terms;
         private String notes;
+
+        @Size(max = 255, message = "Nama penanda tangan maksimal 255 karakter")
+        private String signerName;
+
+        @Size(max = 255, message = "Jabatan penanda tangan maksimal 255 karakter")
+        private String signerTitle;
     }
 
     private Quotation toEntity(QuotationForm form) {
@@ -294,6 +300,8 @@ public class QuotationController {
         CompanyConfig company = companyConfigService.getConfig();
         model.addAttribute(ATTR_QUOTATION, quotation);
         model.addAttribute("company", company);
+        model.addAttribute("signerName", !org.springframework.util.StringUtils.hasText(quotation.getSignerName()) ? company.getSigningOfficerName() : quotation.getSignerName());
+        model.addAttribute("signerTitle", !org.springframework.util.StringUtils.hasText(quotation.getSignerTitle()) ? company.getSigningOfficerTitle() : quotation.getSignerTitle());
         model.addAttribute("amountInWords", AmountToWordsUtil.toWords(quotation.getTotalAmount()));
         // Formal letter: Indonesian month names regardless of the browser locale
         model.addAttribute("idLocale", java.util.Locale.forLanguageTag("id-ID"));
@@ -332,6 +340,7 @@ public class QuotationController {
     }
 
     private void populateFormModel(Model model, List<QuotationLine> lines) {
+        model.addAttribute("company", companyConfigService.getConfig());
         model.addAttribute(ATTR_PROJECTS, projectService.findActiveProjects());
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_QUOTATIONS);
         model.addAttribute(ATTR_LINES, lines);

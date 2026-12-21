@@ -603,12 +603,12 @@
         </div>
 
         <!-- Signature Section -->
-        <div class="signature-section" th:if="${company.signingOfficerName != null and !company.signingOfficerName.isEmpty()}">
+        <div class="signature-section" th:if="${!#strings.isEmpty(signerName)}">
             <div class="signature-box">
                 <div class="signature-location" th:text="${city != null ? city + ', ' : ''} + ${#temporals.format(#temporals.createNow(), 'dd MMMM yyyy')}">Jakarta, 01 Januari 2025</div>
                 <div class="signature-space"></div>
-                <div class="signature-name" th:text="${company.signingOfficerName}">Nama Penanda Tangan</div>
-                <div class="signature-title" th:text="${company.signingOfficerTitle}">Direktur</div>
+                <div class="signature-name" th:text="${signerName}">Nama Penanda Tangan</div>
+                <div class="signature-title" th:text="${signerTitle}">Direktur</div>
             </div>
         </div>
 

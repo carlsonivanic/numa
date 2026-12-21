@@ -150,6 +150,8 @@ public class QuotationService {
         existing.setIntro(updated.getIntro());
         existing.setTerms(updated.getTerms());
         existing.setNotes(updated.getNotes());
+        existing.setSignerName(updated.getSignerName());
+        existing.setSignerTitle(updated.getSignerTitle());
         validateDates(existing);
 
         existing.getLines().clear();
@@ -217,6 +219,8 @@ public class QuotationService {
         invoice.setInvoiceDate(today);
         invoice.setDueDate(today.plusDays(INVOICE_DUE_DAYS));
         invoice.setNotes("Dari penawaran " + q.getQuotationNumber());
+        invoice.setSignerName(q.getSignerName());
+        invoice.setSignerTitle(q.getSignerTitle());
 
         List<InvoiceLine> lines = q.getLines().stream().map(src -> {
             InvoiceLine l = new InvoiceLine();
@@ -253,6 +257,8 @@ public class QuotationService {
         copy.setIntro(src.getIntro());
         copy.setTerms(src.getTerms());
         copy.setNotes(src.getNotes());
+        copy.setSignerName(src.getSignerName());
+        copy.setSignerTitle(src.getSignerTitle());
         List<QuotationLine> lines = src.getLines().stream().map(s -> {
             QuotationLine l = new QuotationLine();
             l.setProduct(s.getProduct());

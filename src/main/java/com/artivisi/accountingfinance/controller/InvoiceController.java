@@ -110,6 +110,12 @@ public class InvoiceController {
         private BigDecimal amount;
 
         private String notes;
+
+        @Size(max = 255, message = "Nama penanda tangan maksimal 255 karakter")
+        private String signerName;
+
+        @Size(max = 255, message = "Jabatan penanda tangan maksimal 255 karakter")
+        private String signerTitle;
     }
 
     private Invoice toEntity(InvoiceForm form) {
@@ -449,6 +455,8 @@ public class InvoiceController {
 
         model.addAttribute(ATTR_INVOICE, invoice);
         model.addAttribute("company", company);
+        model.addAttribute("signerName", !org.springframework.util.StringUtils.hasText(invoice.getSignerName()) ? company.getSigningOfficerName() : invoice.getSignerName());
+        model.addAttribute("signerTitle", !org.springframework.util.StringUtils.hasText(invoice.getSignerTitle()) ? company.getSigningOfficerTitle() : invoice.getSignerTitle());
         model.addAttribute("bankAccount", bankAccount);
         model.addAttribute("amountInWords", AmountToWordsUtil.toWords(invoice.getTotalAmount()));
 
@@ -486,6 +494,7 @@ public class InvoiceController {
     }
 
     private void populateFormModel(Model model, List<InvoiceLine> lines) {
+        model.addAttribute("company", companyConfigService.getConfig());
         // Client and product pickers fetch options on-demand through their search
         // endpoints, so the form no longer preloads the full lists (dropdowns stay small).
         model.addAttribute(ATTR_PROJECTS, projectService.findActiveProjects());

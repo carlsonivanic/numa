@@ -94,6 +94,15 @@ public class Invoice extends TimestampedEntity {
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
 
+    /** Signer printed on the document; blank = company default. */
+    @jakarta.validation.constraints.Size(max = 255)
+    @Column(name = "signer_name", length = 255)
+    private String signerName;
+
+    @jakarta.validation.constraints.Size(max = 255)
+    @Column(name = "signer_title", length = 255)
+    private String signerTitle;
+
     @OneToMany(mappedBy = "invoice", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("lineOrder ASC")
     private List<InvoiceLine> lines = new ArrayList<>();

@@ -216,8 +216,8 @@
                 <div class="greet">Hormat kami,</div>
                 <div class="company" th:text="${company.companyName}">Nama Perusahaan</div>
                 <div class="space"></div>
-                <div class="name" th:if="${company.signingOfficerName != null and !company.signingOfficerName.isEmpty()}" th:text="${company.signingOfficerName}">Nama Penanda Tangan</div>
-                <div class="title" th:if="${company.signingOfficerTitle != null and !company.signingOfficerTitle.isEmpty()}" th:text="${company.signingOfficerTitle}">Direktur</div>
+                <div class="name" th:if="${!#strings.isEmpty(signerName)}" th:text="${signerName}">Nama Penanda Tangan</div>
+                <div class="title" th:if="${!#strings.isEmpty(signerTitle)}" th:text="${signerTitle}">Direktur</div>
             </div>
         </div>
     </div>

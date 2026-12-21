@@ -202,6 +202,22 @@
                               placeholder="Satu syarat per baris"></textarea>
                 </div>
 
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="signerName" class="block text-sm font-medium text-gray-700 mb-1">Penanda Tangan</label>
+                        <input type="text" id="signerName" th:field="*{signerName}" maxlength="255"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500 text-sm"
+                               th:placeholder="${company != null and !#strings.isEmpty(company.signingOfficerName)} ? ${company.signingOfficerName} : 'Nama penanda tangan'">
+                    </div>
+                    <div>
+                        <label for="signerTitle" class="block text-sm font-medium text-gray-700 mb-1">Jabatan</label>
+                        <input type="text" id="signerTitle" th:field="*{signerTitle}" maxlength="255"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500 text-sm"
+                               th:placeholder="${company != null and !#strings.isEmpty(company.signingOfficerTitle)} ? ${company.signingOfficerTitle} : 'Jabatan'">
+                    </div>
+                    <p class="sm:col-span-2 -mt-2 text-xs text-gray-500">Kosongkan untuk memakai penanda tangan default di Pengaturan &gt; Perusahaan.</p>
+                </div>
+
                 <div>
                     <label for="notes" class="block text-sm font-medium text-gray-700 mb-1">Catatan Internal</label>
                     <textarea id="notes" th:field="*{notes}" rows="2"

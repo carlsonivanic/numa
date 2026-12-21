@@ -70,6 +70,15 @@ public class Quotation extends TimestampedEntity {
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
 
+    /** Signer printed on the document; blank = company default. */
+    @jakarta.validation.constraints.Size(max = 255)
+    @Column(name = "signer_name", length = 255)
+    private String signerName;
+
+    @jakarta.validation.constraints.Size(max = 255)
+    @Column(name = "signer_title", length = 255)
+    private String signerTitle;
+
     @Column(name = "amount", nullable = false, precision = 19, scale = 2)
     private BigDecimal amount = BigDecimal.ZERO;
 

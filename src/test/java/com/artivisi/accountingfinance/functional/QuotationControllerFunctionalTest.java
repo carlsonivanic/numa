@@ -92,6 +92,8 @@ class QuotationControllerFunctionalTest extends PlaywrightTestBase {
         page.fill("#subject", "Pengembangan aplikasi");
         page.fill("#terms", "Pembayaran 50% di muka\nGaransi 30 hari");
         page.fill("#notes", INTERNAL_NOTE);
+        page.fill("#signerName", "Siti Rahma");
+        page.fill("#signerTitle", "Manajer Penjualan");
 
         page.click("#btn-add-line");
         page.fill("#quo-lineDescription-0", "Analisis kebutuhan");
@@ -130,6 +132,8 @@ class QuotationControllerFunctionalTest extends PlaywrightTestBase {
         assertNotNull(saved.getInvoice());
         Invoice invoice = invoiceRepository.findById(saved.getInvoice().getId()).orElseThrow();
         assertEquals(InvoiceStatus.DRAFT, invoice.getStatus());
+        assertEquals("Siti Rahma", invoice.getSignerName());
+        assertEquals("Manajer Penjualan", invoice.getSignerTitle());
         assertEquals(0, new BigDecimal("5220000").compareTo(invoice.getTotalAmount()));
 
         // back on the quotation: ACCEPTED, link to the invoice, no second convert
@@ -189,6 +193,16 @@ class QuotationControllerFunctionalTest extends PlaywrightTestBase {
         String text = page.locator("body").innerText();
         assertFalse(text.contains(INTERNAL_NOTE), "internal note must never print");
         assertFalse(text.contains("Terkirim"), "no status on the letter");
+
+        // per-document signer overrides the company default
+        Quotation custom = quotationService.newDraftWithDefaults(client.getId());
+        custom.setSignerName("Siti Rahma");
+        custom.setSignerTitle("Manajer Penjualan");
+        custom = quotationService.create(custom, List.of(line("Jasa instalasi", "1", "500000", null)));
+        navigateTo("/quotations/" + custom.getQuotationNumber() + "/print");
+        waitForPageLoad();
+        assertThat(page.locator(".signature-box .name")).hasText("Siti Rahma");
+        assertThat(page.locator(".signature-box .title")).hasText("Manajer Penjualan");
     }
 
     @Test

@@ -176,6 +176,8 @@ public class InvoiceService {
         existing.setInvoiceDate(updatedInvoice.getInvoiceDate());
         existing.setDueDate(updatedInvoice.getDueDate());
         existing.setNotes(updatedInvoice.getNotes());
+        existing.setSignerName(updatedInvoice.getSignerName());
+        existing.setSignerTitle(updatedInvoice.getSignerTitle());
 
         // Handle line items
         existing.getLines().clear();
