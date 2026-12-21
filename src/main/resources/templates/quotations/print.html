@@ -136,7 +136,7 @@
                     <span th:if="${!#strings.isEmpty(company.companyPhone)}">Tel: <span th:text="${company.companyPhone}">021-xxx</span></span>
                     <span th:if="${!#strings.isEmpty(company.companyPhone) and !#strings.isEmpty(company.companyEmail)}"> | </span>
                     <span th:if="${!#strings.isEmpty(company.companyEmail)}">Email: <span th:text="${company.companyEmail}">email@perusahaan.com</span></span><br th:if="${!#strings.isEmpty(company.companyPhone) or !#strings.isEmpty(company.companyEmail)}">
-                    <span th:with="npwp=${!#strings.isEmpty(company.taxId) ? company.taxId : company.npwp}" th:if="${!#strings.isEmpty(npwp)}">NPWP: <span th:text="${npwp}">00.000.000.0-000.000</span></span>
+                    <span th:if="${!#strings.isEmpty(company.taxId) or !#strings.isEmpty(company.npwp)}">NPWP: <span th:text="${!#strings.isEmpty(company.taxId) ? company.taxId : company.npwp}">00.000.000.0-000.000</span></span>
                 </div>
             </div>
         </div>
