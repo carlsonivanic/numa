@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 @source "../../resources/templates/**/*.html";
+@source "../../resources/static/js/searchable-select.js";
 
 @theme {
     /* Primary colors - Artivisi Blue (#2e3192) */
