@@ -94,6 +94,16 @@ public class CompanyConfig extends BaseEntity {
     @Column(name = "evidence_required_from")
     private LocalDate evidenceRequiredFrom;
 
+    /** Default validity of a new quotation, in days after its date. */
+    @Min(value = 1, message = "Masa berlaku penawaran minimal 1 hari")
+    @Max(value = 3650, message = "Masa berlaku penawaran maksimal 3650 hari")
+    @Column(name = "quotation_validity_days", nullable = false)
+    private Integer quotationValidityDays = 30;
+
+    /** Default "syarat dan ketentuan" text copied into a new quotation. */
+    @Column(name = "quotation_default_terms", columnDefinition = "TEXT")
+    private String quotationDefaultTerms;
+
     // Posting bridge accounts: resolve the document-level slots (AR/AP/PPN)
     // when invoices/bills compose their DRAFT journal via the template engine.
     @ManyToOne(fetch = FetchType.LAZY)
