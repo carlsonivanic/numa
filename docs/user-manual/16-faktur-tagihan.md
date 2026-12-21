@@ -107,7 +107,7 @@ SENT yang lewat masa berlaku → EXPIRED (Kedaluwarsa)
 | Ubah, hapus | DRAFT |
 | Kirim | DRAFT (minimal 1 baris) |
 | Terima, Tolak | SENT, EXPIRED |
-| Jadikan Faktur | SENT, ACCEPTED, EXPIRED (belum pernah dijadikan faktur) |
+| Jadikan Invoice | SENT, ACCEPTED, EXPIRED (belum pernah dijadikan faktur) |
 | Salin untuk revisi | semua status |
 
 ### Membuat Penawaran
@@ -131,7 +131,7 @@ Setelah klien menjawab, buka penawaran lalu klik **Terima** atau **Tolak** (alas
 
 ### Menjadikan Faktur
 
-Klik **Jadikan Faktur** pada penawaran SENT, ACCEPTED, atau EXPIRED. Sistem membuat faktur **DRAFT** berisi klien, proyek, dan semua baris penawaran (tanggal faktur hari ini, jatuh tempo 30 hari, catatan "Dari penawaran QUO-..."). Penawaran menjadi ACCEPTED dan menampilkan tautan ke fakturnya; faktur menampilkan tautan "Dari penawaran". Satu penawaran hanya bisa dijadikan satu faktur. Selanjutnya kirim faktur seperti biasa (lihat [Mengirim Faktur](#mengirim-faktur)).
+Klik **Jadikan Invoice** pada penawaran SENT, ACCEPTED, atau EXPIRED. Sistem membuat faktur **DRAFT** berisi klien, proyek, dan semua baris penawaran (tanggal faktur hari ini, jatuh tempo 30 hari, catatan "Dari penawaran QUO-..."). Penawaran menjadi ACCEPTED dan menampilkan tautan ke fakturnya; faktur menampilkan tautan "Dari penawaran". Satu penawaran hanya bisa dijadikan satu faktur. Selanjutnya kirim faktur seperti biasa (lihat [Mengirim Faktur](#mengirim-faktur)).
 
 ### Salin untuk Revisi
 
