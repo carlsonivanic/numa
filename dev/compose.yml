@@ -1,0 +1,52 @@
+# Numa dev stack. The database is a disposable copy. Use up.sh / reset.sh.
+name: numa-dev
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: accountingdb
+      POSTGRES_USER: accounting
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - ./data/pg:/var/lib/postgresql
+    healthcheck:
+      # TCP: the temporary server of the first init listens on the socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U accounting -d accountingdb"]
+      interval: 3s
+      retries: 30
+  app:
+    image: numa:dev
+    restart: unless-stopped
+    user: "${DEV_UID:-1000}:${DEV_GID:-1000}"
+    depends_on:
+      db: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:3180:10000"
+    environment: &appenv
+      DATABASE_URL: jdbc:postgresql://db:5432/accountingdb?sslmode=disable
+      DATABASE_USERNAME: accounting
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?}
+      APP_SETUP_ENABLED: "false"
+      APP_MFA_ENABLED: "false"
+      SPRING_PROFILES_ACTIVE: devstack
+      JAVA_OPTS: -Xmx640m -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError
+    volumes:
+      - ./data/documents:/opt/app/documents
+      - ./data/logs:/opt/app/logs
+  # One-shot: migrate, then create or reset DEV_USER (role ADMIN).
+  bootstrap:
+    image: numa:dev
+    profiles: [bootstrap]
+    user: "${DEV_UID:-1000}:${DEV_GID:-1000}"
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      <<: *appenv
+      SPRING_PROFILES_ACTIVE: bootstrap
+      APP_BOOTSTRAP_EXIT_AFTER_MIGRATE: "true"
+      APP_BOOTSTRAP_ADMIN_USERNAME: ${DEV_USER:?}
+      APP_BOOTSTRAP_ADMIN_PASSWORD: ${DEV_PASSWORD:?}
+    volumes:
+      - ./data/logs:/opt/app/logs
