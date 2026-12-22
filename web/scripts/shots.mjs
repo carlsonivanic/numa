@@ -54,7 +54,7 @@ for (const { name, ...options } of SIZES) {
     const slug = (path.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'home') + (click ? `-${click.replace(/\W+/g, '-')}` : '')
     const file = `${OUT}/${slug}-${name}.png`
     await page.screenshot({ path: file, fullPage: full && !click })
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - screen.width)
     console.log(file, overflow > 0 ? `OVERFLOW ${overflow}px` : 'ok', errors.length ? `\n  ${errors.join('\n  ')}` : '')
     if (overflow > 0 || errors.length) failed = true
   }

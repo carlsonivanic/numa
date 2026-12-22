@@ -90,6 +90,11 @@
 }
 
 @layer base {
+  /* Long text in a grid cell must truncate, not widen the page on phones. */
+  .grid > * {
+    min-width: 0;
+  }
+
   html {
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
