@@ -112,12 +112,14 @@ On phone it opens as a bottom sheet.
   <div class="n-form-grid">two fields side by side</div>
   <select class="n-select"></select> <textarea class="n-textarea"></textarea> <input type="file" class="n-file">
   <label class="n-check"><input type="checkbox"> Label</label>   <!-- or n-switch -->
-  <div class="n-money"><span>Rp</span><input name="amount" data-money></div>
+  <div class="n-money"><span>Rp</span><input class="n-input" name="amount" data-money></div>
   <div class="n-form-foot"><a class="n-btn" href="...">Cancel</a><button class="n-btn n-btn-primary">Save contract</button></div>
 </form>
 ```
 
 `data-money` shows `1.234.567` and submits the plain number under the same `name` (a hidden input takes the name; the `id` stays on the visible one). Do not combine with Alpine `x-model`.
+
+Thymeleaf refuses a bean call inside `th:data-*`: compute it in `th:with` first.
 
 ## Confirm
 

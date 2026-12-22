@@ -54,31 +54,33 @@ class SelfTestFunctionalTest extends PlaywrightTestBase {
                 "admin").transactionId();
         transactionService.post(trx, "admin");
 
-        navigateTo("/dashboard");
+        navigateTo("/fiscal-periods");
         waitForPageLoad();
-        page.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)");
-        page.locator("#nav-self-test").click();
+        page.keyboard().press("Control+k");
+        page.locator("#palette-input").fill("self-test");
+        page.locator("#palette-list a[href='/reports/self-test']").first().click();
         waitForPageLoad();
-        assertThat(page.getByTestId("self-test-threshold")).hasText("5.000.000");
-        page.getByTestId("self-test-year").fill(String.valueOf(YEAR));
-        page.getByTestId("btn-show-self-test").click();
+        assertThat(page.getByTestId("self-test-threshold")).hasText("Rp 5.000.000");
+        // Opens on last year
+        assertThat(page.locator("#year")).hasValue(String.valueOf(java.time.Year.now().getValue() - 1));
+        navigateTo("/reports/self-test?year=" + YEAR);
         waitForPageLoad();
 
         Locator row = page.getByTestId("self-test-row-UNITEMISED_OTHER_EXPENSE-0");
-        assertThat(row.getByTestId("row-book")).hasText("8.000.000,00");
-        assertThat(row.getByTestId("row-tax")).hasText("0,00");
-        assertThat(row.getByTestId("row-difference")).hasText("8.000.000,00");
-        assertThat(row.getByTestId("row-status")).hasText("Ada selisih");
+        assertThat(row.getByTestId("row-book")).hasText("Rp 8.000.000");
+        assertThat(row.getByTestId("row-tax")).hasText("Rp 0");
+        assertThat(row.getByTestId("row-difference")).hasText("Rp 8.000.000");
+        assertThat(row.getByTestId("row-status")).hasText("Difference");
         assertThat(page.getByTestId("self-test-row-CAPITAL_MOVEMENT-0").getByTestId("row-tax")).hasText("-");
-        assertThat(page.getByTestId("self-test-row-REVENUE_VS_PPN_DPP-3")).isVisible();
+        assertThat(page.getByTestId("self-test-row-REVENUE_VS_PPN_DPP-3")).hasCount(1);
 
         row.getByTestId("row-explanation-input").fill("Biaya rapat direksi; bukti menyusul");
         row.getByTestId("btn-save-explanation").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).containsText("Penjelasan Beban lain-lain tanpa rincian disimpan");
+        assertThat(page.getByTestId("flash-success")).containsText("Explanation saved: Other expenses with no detail");
         Locator saved = page.getByTestId("self-test-row-UNITEMISED_OTHER_EXPENSE-0");
         assertThat(saved.getByTestId("row-explanation-input")).hasValue("Biaya rapat direksi; bukti menyusul");
-        assertThat(saved.getByTestId("row-explained-by")).containsText("Diubah admin");
+        assertThat(saved.getByTestId("row-explained-by")).containsText("Changed by admin");
         assertThat(explanationRepository.findByReportYearAndLineAndPeriodMonth(YEAR, SelfTestLine.UNITEMISED_OTHER_EXPENSE, 0))
                 .hasValueSatisfying(e -> assertThat(e.getExplanation()).isEqualTo("Biaya rapat direksi; bukti menyusul"));
 
@@ -89,7 +91,7 @@ class SelfTestFunctionalTest extends PlaywrightTestBase {
         reloaded.getByTestId("row-explanation-input").fill("");
         reloaded.getByTestId("btn-save-explanation").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).containsText("dihapus");
+        assertThat(page.getByTestId("flash-success")).containsText("Explanation removed");
         assertThat(explanationRepository.findByReportYearAndLineAndPeriodMonth(YEAR, SelfTestLine.UNITEMISED_OTHER_EXPENSE, 0)).isEmpty();
     }
 

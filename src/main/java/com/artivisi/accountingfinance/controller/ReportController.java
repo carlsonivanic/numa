@@ -719,7 +719,7 @@ public class ReportController {
     @PreAuthorize("hasAuthority('" + Permission.FISCAL_PERIOD_MANAGE + "')")
     public String generateFiscalAdjustmentDrafts(@RequestParam int year, RedirectAttributes redirectAttributes) {
         var result = fiscalAdjustmentDraftService.generate(year);
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, result.drafts().size() + " draf koreksi fiskal dibuat");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, result.drafts().size() + " draft corrections made.");
         redirectAttributes.addFlashAttribute("unclassifiedAccounts", result.unclassifiedAccounts());
         redirectAttributes.addFlashAttribute("taggedWithoutRecipient", result.taggedTransactionsWithoutRecipient());
         redirectAttributes.addFlashAttribute("flagsCoveredByAccount", result.flagsCoveredByAccount());
@@ -734,7 +734,7 @@ public class ReportController {
             @RequestParam BigDecimal amount,
             RedirectAttributes redirectAttributes) {
         fiscalAdjustmentDraftService.confirm(id, amount);
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Koreksi fiskal dikonfirmasi");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Correction confirmed.");
         return REDIRECT_FISCAL_RECONCILIATION + year;
     }
 
@@ -759,7 +759,7 @@ public class ReportController {
         adjustment.setNotes(notes);
 
         taxReportDetailService.saveAdjustment(adjustment);
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Koreksi fiskal berhasil ditambahkan");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Correction added.");
         return REDIRECT_FISCAL_RECONCILIATION + year;
     }
 
@@ -770,7 +770,7 @@ public class ReportController {
             @RequestParam int year,
             RedirectAttributes redirectAttributes) {
         taxReportDetailService.deleteAdjustment(id);
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Koreksi fiskal berhasil dihapus");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Correction deleted.");
         return REDIRECT_FISCAL_RECONCILIATION + year;
     }
 
@@ -999,7 +999,7 @@ public class ReportController {
         try {
             var entries = fiscalYearClosingService.executeClosing(year);
             redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE,
-                    "Jurnal penutup berhasil dibuat: " + entries.size() + " jurnal");
+                    "Year closed. Journal lines: " + entries.size());
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         }
@@ -1015,7 +1015,7 @@ public class ReportController {
         try {
             int count = fiscalYearClosingService.reverseClosing(year, reason);
             redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE,
-                    "Jurnal penutup berhasil dibatalkan: " + count + " jurnal");
+                    "Closing reversed. Journal lines: " + count);
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         }

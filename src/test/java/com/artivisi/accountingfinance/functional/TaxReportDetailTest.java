@@ -163,9 +163,9 @@ class TaxReportDetailTest extends PlaywrightTestBase {
     void shouldLinkTaxDetailReportsFromIndex() {
         List<String[]> reports = List.of(
                 new String[]{"/reports/ppn-detail", "Rincian PPN", "PPN"},
-                new String[]{"/reports/pph23-detail", "Rincian PPh 23", "Rincian PPh 23"},
+                new String[]{"/reports/pph23-detail", "Rincian PPh 23", "PPh 23"},
                 new String[]{"/reports/ppn-crosscheck", "Cross-check PPN", "PPN"},
-                new String[]{"/reports/rekonsiliasi-fiskal", "Rekonsiliasi Fiskal", "Rekonsiliasi Fiskal"});
+                new String[]{"/reports/rekonsiliasi-fiskal", "Rekonsiliasi Fiskal", "Fiscal reconciliation"});
         for (String[] report : reports) {
             navigateTo("/reports");
             waitForPageLoad();
@@ -255,16 +255,16 @@ class TaxReportDetailTest extends PlaywrightTestBase {
     void shouldListBupotOfRange() throws Exception {
         navigateTo("/reports/pph23-detail");
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Rincian PPh 23");
+        assertThat(page.locator("#page-title")).hasText("PPh 23");
         submitRange("/reports/pph23-detail", MARCH_START, MARCH_END);
 
-        assertThat(page.locator("#report-period")).hasText("Periode: 1 Maret " + YEAR + " - 31 Maret " + YEAR);
+        assertThat(page.locator("#report-period")).hasText("1 Mar " + YEAR + " to 31 Mar " + YEAR);
         Locator rows = page.locator("#pph23-items tr");
         assertThat(rows).hasCount(1);
         assertCells(rows.nth(0), bupot, "24-104-01", "CV Vendor Rincian", "04.777.888.9-000.000",
-                "5.000.000", "2,00%", "100.000");
-        assertThat(page.locator("#total-gross")).hasText("5.000.000");
-        assertThat(page.locator("#total-tax")).hasText("100.000");
+                "Rp 5.000.000", "2,00%", "Rp 100.000");
+        assertThat(page.locator("#total-gross")).hasText("Rp 5.000.000");
+        assertThat(page.locator("#total-tax")).hasText("Rp 100.000");
 
         String pdf = pdfText(download("#btn-export-pdf", "application/pdf",
                 "rincian-pph23-" + YEAR + "0301-" + YEAR + "0331.pdf"));
@@ -280,7 +280,7 @@ class TaxReportDetailTest extends PlaywrightTestBase {
         waitForPageLoad();
         assertThat(page.locator("#pph23-items tr")).hasCount(1);
         assertThat(page.locator("#pph23-items")).not().containsText(bupot);
-        assertThat(page.locator("#total-tax")).hasText("0");
+        assertThat(page.locator("#total-tax")).hasText("Rp 0");
     }
 
     @Test
@@ -332,25 +332,27 @@ class TaxReportDetailTest extends PlaywrightTestBase {
         navigateTo("/reports/rekonsiliasi-fiskal");
         waitForPageLoad();
         assertThat(page.locator("#year")).hasValue(String.valueOf(LocalDate.now().getYear()));
-        page.locator("#year").fill(String.valueOf(YEAR));
-        page.locator("#btn-generate").click();
-        page.waitForURL(url -> url.endsWith("/reports/rekonsiliasi-fiskal?year=" + YEAR));
+        String lastYear = String.valueOf(LocalDate.now().getYear() - 1);
+        page.locator("#year").selectOption(lastYear);
+        page.waitForURL(url -> url.endsWith("/reports/rekonsiliasi-fiskal?year=" + lastYear));
+        navigateTo("/reports/rekonsiliasi-fiskal?year=" + YEAR);
+        waitForPageLoad();
 
-        assertThat(page.locator("#report-year")).hasText("Tahun Pajak: " + YEAR);
-        assertThat(page.locator("#total-revenue")).hasText("52.000.000");
-        assertThat(page.locator("#total-expense")).hasText("(9.300.000)");
-        assertThat(page.locator("#commercial-net-income")).hasText("42.700.000");
+        assertThat(page.locator("#report-year")).hasText("Tax year " + YEAR);
+        assertThat(page.locator("#total-revenue")).hasText("Rp 52.000.000");
+        assertThat(page.locator("#total-expense")).hasText("Rp 9.300.000");
+        assertThat(page.locator("#commercial-net-income")).hasText("Rp 42.700.000");
 
         assertYearAdjustmentRows();
 
-        assertThat(page.locator("#pkp")).hasText("43.700.000");
-        assertThat(page.locator("#calculation-method")).hasText("Fasilitas Pasal 31E penuh (omset < 4,8M)");
-        assertThat(page.locator("#pph-terutang")).hasText("4.807.000");
-        assertThat(page.locator("#kredit-pph23")).hasText("(200.000)");
-        assertThat(page.locator("#kredit-pph25")).hasText("(300.000)");
-        assertThat(page.locator("#total-kredit")).hasText("(500.000)");
-        assertThat(page.locator("#pph29")).hasText("4.307.000");
-        assertThat(page.locator("#rekonsiliasi-fiskal-content")).containsText("PPh Pasal 29 (Kurang Bayar)");
+        assertThat(page.locator("#pkp")).hasText("Rp 43.700.000");
+        assertThat(page.locator("#calculation-method")).hasText("Pasal 31E, full (revenue below 4,8 billion)");
+        assertThat(page.locator("#pph-terutang")).hasText("Rp 4.807.000");
+        assertThat(page.locator("#kredit-pph23")).hasText("−Rp 200.000");
+        assertThat(page.locator("#kredit-pph25")).hasText("−Rp 300.000");
+        assertThat(page.locator("#total-kredit")).hasText("−Rp 500.000");
+        assertThat(page.locator("#pph29")).hasText("Rp 4.307.000");
+        assertThat(page.locator("#rekonsiliasi-fiskal-content")).containsText("PPh Pasal 29 (to pay)");
 
         String pdf = pdfText(download("#btn-export-pdf", "application/pdf", "rekonsiliasi-fiskal-" + YEAR + ".pdf"));
         assertThat(pdf).contains("REKONSILIASI FISKAL", "52.000.000", "42.700.000", "43.700.000", "4.807.000", "4.307.000");
@@ -363,16 +365,16 @@ class TaxReportDetailTest extends PlaywrightTestBase {
         Locator adjustments = page.locator("#adjustment-items tr");
         assertThat(adjustments).hasCount(2);
         assertThat(adjustments.nth(0)).containsText("Beban jamuan tanpa daftar nominatif");
-        assertThat(adjustments.nth(0)).containsText("Beda Tetap");
-        assertThat(adjustments.nth(0)).containsText("Koreksi Positif");
-        assertThat(adjustments.nth(0)).containsText("1.500.000");
+        assertThat(adjustments.nth(0)).containsText("Permanent");
+        assertThat(adjustments.nth(0)).containsText("Adds to profit");
+        assertThat(adjustments.nth(0)).containsText("Rp 1.500.000");
         assertThat(adjustments.nth(1)).containsText("Selisih penyusutan fiskal");
-        assertThat(adjustments.nth(1)).containsText("Beda Waktu");
-        assertThat(adjustments.nth(1)).containsText("Koreksi Negatif");
-        assertThat(adjustments.nth(1)).containsText("(500.000)");
-        assertThat(page.locator("#total-positive")).hasText("1.500.000");
-        assertThat(page.locator("#total-negative")).hasText("(500.000)");
-        assertThat(page.locator("#net-adjustment")).hasText("1.000.000");
+        assertThat(adjustments.nth(1)).containsText("Temporary");
+        assertThat(adjustments.nth(1)).containsText("Takes off profit");
+        assertThat(adjustments.nth(1)).containsText("−Rp 500.000");
+        assertThat(page.locator("#total-positive")).hasText("Rp 1.500.000");
+        assertThat(page.locator("#total-negative")).hasText("−Rp 500.000");
+        assertThat(page.locator("#net-adjustment")).hasText("Rp 1.000.000");
     }
 
     private void assertRekonsiliasiSheet(Sheet sheet) {
@@ -393,10 +395,10 @@ class TaxReportDetailTest extends PlaywrightTestBase {
         navigateTo("/reports/rekonsiliasi-fiskal?year=" + ADJUSTMENT_YEAR);
         waitForPageLoad();
         assertThat(page.locator("#adjustment-items tr")).hasCount(1);
-        assertThat(page.locator("#pkp")).hasText("0");
+        assertThat(page.locator("#pkp")).hasText("Rp 0");
 
         addAdjustment("Biaya entertainment tanpa daftar nominatif", "PERMANENT", "POSITIVE", "5000000");
-        assertThat(page.getByText("Koreksi fiskal berhasil ditambahkan")).isVisible();
+        assertThat(page.getByText("Correction added.")).isVisible();
         addAdjustment("Penyusutan fiskal lebih besar", "TEMPORARY", "NEGATIVE", "2000000");
 
         List<FiscalAdjustment> stored = fiscalAdjustmentRepository
@@ -411,29 +413,30 @@ class TaxReportDetailTest extends PlaywrightTestBase {
 
         Locator rows = page.locator("#adjustment-items tr");
         assertThat(rows).hasCount(2);
-        assertThat(rows.nth(1)).containsText("(2.000.000)");
-        assertThat(page.locator("#total-positive")).hasText("5.000.000");
-        assertThat(page.locator("#total-negative")).hasText("(2.000.000)");
-        assertThat(page.locator("#net-adjustment")).hasText("3.000.000");
-        assertThat(page.locator("#pkp")).hasText("3.000.000");
-        assertThat(page.locator("#pph-terutang")).hasText("330.000");
-        assertThat(page.locator("#pph29")).hasText("330.000");
+        assertThat(rows.nth(1)).containsText("−Rp 2.000.000");
+        assertThat(page.locator("#total-positive")).hasText("Rp 5.000.000");
+        assertThat(page.locator("#total-negative")).hasText("−Rp 2.000.000");
+        assertThat(page.locator("#net-adjustment")).hasText("Rp 3.000.000");
+        assertThat(page.locator("#pkp")).hasText("Rp 3.000.000");
+        assertThat(page.locator("#pph-terutang")).hasText("Rp 330.000");
+        assertThat(page.locator("#pph29")).hasText("Rp 330.000");
 
-        page.onceDialog(dialog -> dialog.accept());
-        rows.nth(1).locator("button:has-text('Hapus')").click();
+        rows.nth(1).locator("button:has-text('Delete')").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         page.waitForURL(url -> url.endsWith("/reports/rekonsiliasi-fiskal?year=" + ADJUSTMENT_YEAR));
-        assertThat(page.getByText("Koreksi fiskal berhasil dihapus")).isVisible();
+        assertThat(page.getByText("Correction deleted.")).isVisible();
         assertThat(page.locator("#adjustment-items tr")).hasCount(1);
         assertThat(page.locator("#adjustment-items")).not().containsText("Penyusutan fiskal lebih besar");
-        assertThat(page.locator("#net-adjustment")).hasText("5.000.000");
-        assertThat(page.locator("#pkp")).hasText("5.000.000");
-        assertThat(page.locator("#pph-terutang")).hasText("550.000");
+        assertThat(page.locator("#net-adjustment")).hasText("Rp 5.000.000");
+        assertThat(page.locator("#pkp")).hasText("Rp 5.000.000");
+        assertThat(page.locator("#pph-terutang")).hasText("Rp 550.000");
         assertThat(fiscalAdjustmentRepository.findByYearOrderByAdjustmentCategoryAscDescriptionAsc(ADJUSTMENT_YEAR))
                 .extracting(FiscalAdjustment::getDescription)
                 .containsExactly("Biaya entertainment tanpa daftar nominatif");
     }
 
     private void addAdjustment(String description, String category, String direction, String amount) {
+        page.locator("#add-adjustment > summary").click();
         page.locator("#adj-description").fill(description);
         page.locator("#adj-category").selectOption(category);
         page.locator("#adj-direction").selectOption(direction);

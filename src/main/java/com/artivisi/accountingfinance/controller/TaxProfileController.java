@@ -62,21 +62,21 @@ public class TaxProfileController {
             model.addAttribute("eligibleForPPhFinal", eligibleForPPhFinal);
 
             if (eligibleForPPhFinal) {
-                model.addAttribute("pphRegimeText", "Eligible untuk PPh Final UMKM 0,5% (berdasarkan usia perusahaan)");
+                model.addAttribute("pphRegimeText", "Can use PPh Final 0,5% (based on company age)");
             } else {
-                model.addAttribute("pphRegimeText", "PPh Badan dengan fasilitas Pasal 31E (tarif efektif 11% untuk omzet s.d. 4,8M)");
+                model.addAttribute("pphRegimeText", "PPh Badan with the Pasal 31E discount (11% effective up to Rp 4,8 billion revenue)");
             }
         }
 
         // PKP status info
         if (config.getIsPkp() != null && config.getIsPkp()) {
-            model.addAttribute("ppnStatusText", "Wajib pungut PPN 11%");
+            model.addAttribute("ppnStatusText", "Must charge PPN 11%");
             if (config.getPkpSince() != null) {
                 Period pkpAge = Period.between(config.getPkpSince(), LocalDate.now(ZoneId.systemDefault()));
                 model.addAttribute("pkpDuration", formatAge(pkpAge.getYears(), pkpAge.getMonths()));
             }
         } else {
-            model.addAttribute("ppnStatusText", "Belum PKP - tidak wajib pungut PPN");
+            model.addAttribute("ppnStatusText", "Not PKP, no PPN to charge");
         }
 
         return "tax-profile/index";
@@ -116,10 +116,10 @@ public class TaxProfileController {
                     ", isPkp=" + config.getIsPkp() +
                     ", pkpSince=" + config.getPkpSince());
 
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Profil pajak berhasil disimpan");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Tax profile saved.");
         } catch (Exception e) {
             log.error("Failed to update tax profile", e);
-            redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, "Gagal menyimpan profil pajak: " + e.getMessage());
+            redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, "Could not save the tax profile: " + e.getMessage());
         }
 
         return "redirect:/tax-profile";
@@ -128,14 +128,14 @@ public class TaxProfileController {
     private String formatAge(int years, int months) {
         StringBuilder sb = new StringBuilder();
         if (years > 0) {
-            sb.append(years).append(" tahun");
+            sb.append(years).append(years == 1 ? " year" : " years");
         }
         if (months > 0) {
             if (!sb.isEmpty()) sb.append(" ");
-            sb.append(months).append(" bulan");
+            sb.append(months).append(months == 1 ? " month" : " months");
         }
         if (sb.isEmpty()) {
-            return "< 1 bulan";
+            return "Less than 1 month";
         }
         return sb.toString();
     }

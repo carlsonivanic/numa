@@ -75,16 +75,16 @@ class CloseCheckFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         Locator cutOff = page.getByTestId("close-check-CUT_OFF");
-        assertThat(cutOff.getByTestId("close-check-status")).hasText("Ada temuan");
+        assertThat(cutOff.getByTestId("close-check-status")).hasText("Needs action");
         Locator finding = cutOff.getByTestId("close-check-finding").filter(new Locator.FilterOptions().setHasText(number));
-        assertThat(finding.getByTestId("finding-description")).hasText("Faktur pajak 010.000-16.00000030 tanggal 2016-03-30");
-        assertThat(finding.getByTestId("finding-amount")).hasText("110,000");
-        assertThat(finding.locator("a")).hasAttribute("href", "/transactions/" + trx);
+        assertThat(finding.getByTestId("finding-description")).hasText("Faktur 010.000-16.00000030 dated 30 Mar 2016");
+        assertThat(finding.getByTestId("finding-amount")).hasText("Rp 110.000");
+        assertThat(finding.locator("a")).hasAttribute("href", "/money?tx=" + trx);
 
         Locator taxCredit = page.getByTestId("close-check-TAX_CREDIT_UNCLEARED");
-        assertThat(taxCredit.getByTestId("close-check-status")).hasText("Tidak berlaku");
+        assertThat(taxCredit.getByTestId("close-check-status")).hasText("Does not apply");
         assertThat(taxCredit.getByTestId("close-check-message"))
-                .hasText("SPT Tahunan PPh Badan 2015 belum tercatat dilaporkan per 2016-03-31.");
+                .hasText("The annual PPh Badan return of last year is not recorded as filed on 31 Mar 2016.");
 
         FiscalPeriod april = fiscalPeriodService.create(2016, 4);
         navigateTo("/fiscal-periods/" + april.getId());
@@ -107,12 +107,12 @@ class CloseCheckFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         Locator check = page.getByTestId("close-check-LIABILITY_UNMOVED");
-        assertThat(check.getByTestId("close-check-status")).hasText("Ada temuan");
-        assertThat(check.getByTestId("close-check-message")).hasText("Batas 6 bulan tanpa mutasi per 2016-12-31.");
+        assertThat(check.getByTestId("close-check-status")).hasText("Needs action");
+        assertThat(check.getByTestId("close-check-message")).hasText("Limit: 6 months with no movement, on 31 Dec 2016.");
         Locator finding = check.getByTestId("close-check-finding")
                 .filter(new Locator.FilterOptions().setHasText(liability.getAccountCode() + " Hutang Lama Uji"));
-        assertThat(finding.getByTestId("finding-description")).hasText("Mutasi terakhir 2016-01-10");
-        assertThat(finding.getByTestId("finding-amount")).hasText("750,000");
+        assertThat(finding.getByTestId("finding-description")).hasText("Last movement 10 Jan 2016");
+        assertThat(finding.getByTestId("finding-amount")).hasText("Rp 750.000");
     }
 
     @Test
@@ -131,14 +131,14 @@ class CloseCheckFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page.getByTestId("statement-account-name")).hasText("Rekening Koran Pemegang Saham/Direksi");
-        assertThat(page.getByTestId("opening-amount")).hasText("0");
+        assertThat(page.getByTestId("opening-amount")).hasText("Rp 0");
         Locator lines = page.getByTestId("statement-line");
         assertThat(lines).hasCount(2);
-        assertThat(lines.nth(0).getByTestId("line-credit")).hasText("3,000,000");
-        assertThat(lines.nth(0).getByTestId("line-balance")).hasText("3,000,000");
-        assertThat(lines.nth(1).getByTestId("line-debit")).hasText("1,000,000");
-        assertThat(lines.nth(1).getByTestId("line-balance")).hasText("2,000,000");
-        assertThat(page.getByTestId("closing-amount")).hasText("2,000,000");
+        assertThat(lines.nth(0).getByTestId("line-credit")).hasText("Rp 3.000.000");
+        assertThat(lines.nth(0).getByTestId("line-balance")).hasText("Rp 3.000.000");
+        assertThat(lines.nth(1).getByTestId("line-debit")).hasText("Rp 1.000.000");
+        assertThat(lines.nth(1).getByTestId("line-balance")).hasText("Rp 2.000.000");
+        assertThat(page.getByTestId("closing-amount")).hasText("Rp 2.000.000");
     }
 
     @Test

@@ -191,13 +191,13 @@ class FiscalAdjustmentLinkFunctionalTest extends PlaywrightTestBase {
         navigateTo("/reports/rekonsiliasi-fiskal?year=2206");
         waitForPageLoad();
         Locator row = page.locator("#adjustment-items tr").filter(new Locator.FilterOptions().setHasText(number));
-        assertThat(row.locator("[data-testid='adjustment-review']")).hasText("Perlu ditinjau");
-        assertThat(row.locator("[data-testid='adjustment-links']")).containsText("VOID");
+        assertThat(row.locator("[data-testid='adjustment-review']")).hasText("Needs review");
+        assertThat(row.locator("[data-testid='adjustment-links']")).containsText("Void");
 
         navigateTo("/reports/spt-checklist?year=2206");
         waitForPageLoad();
         assertThat(page.locator("[data-testid='adjustment-review-warning']"))
-                .containsText("1 koreksi fiskal perlu ditinjau");
+                .containsText("1 corrections need review");
         assertThat(page.locator("[data-testid='adjustment-review-warning']")).containsText(number);
     }
 

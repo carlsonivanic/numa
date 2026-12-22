@@ -1,5 +1,12 @@
 package com.artivisi.accountingfinance.controller;
 
+import com.artivisi.accountingfinance.util.UiLabels;
+import java.time.Year;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.stream.Collectors;
 import com.artivisi.accountingfinance.enums.SelfTestLine;
 import com.artivisi.accountingfinance.service.SelfTestService;
 import lombok.RequiredArgsConstructor;
@@ -16,7 +23,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import static com.artivisi.accountingfinance.controller.ViewConstants.ATTR_CURRENT_PAGE;
 import static com.artivisi.accountingfinance.controller.ViewConstants.PAGE_SELF_TEST;
 
-/** Tax-office self-test (issue #45). Without a year only the selection form shows. */
+/** Tax-office self-test (issue #45). Opens on last year. */
 @Controller
 @RequestMapping("/reports/self-test")
 @RequiredArgsConstructor
@@ -26,15 +33,21 @@ public class SelfTestController {
     private static final String VIEW = "reports/self-test";
 
     private final SelfTestService selfTestService;
+    private final UiLabels uiLabels;
 
     @GetMapping
     public String report(@RequestParam(required = false) Integer year, Model model) {
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_SELF_TEST);
-        model.addAttribute("year", year);
+        int reportYear = year != null ? year : Year.now(ZoneId.systemDefault()).getValue() - 1;
+        model.addAttribute("year", reportYear);
         model.addAttribute("threshold", selfTestService.unitemisedThreshold());
-        if (year != null) {
-            model.addAttribute("report", selfTestService.report(year));
-        }
+        // One group per line (year total first, then months); lines that need attention come first
+        var groups = new ArrayList<>(selfTestService.report(reportYear).lines().stream()
+                .collect(Collectors.groupingBy(SelfTestService.Line::line, LinkedHashMap::new, Collectors.toList()))
+                .values());
+        groups.sort(Comparator.comparing(group -> group.getFirst().status() == SelfTestService.LineStatus.MATCHED
+                || group.getFirst().status() == SelfTestService.LineStatus.NO_ACTIVITY));
+        model.addAttribute("groups", groups);
         return VIEW;
     }
 
@@ -46,8 +59,8 @@ public class SelfTestController {
         try {
             boolean removed = selfTestService.saveExplanation(year, line, month, explanation, authentication.getName()) == null;
             redirectAttributes.addFlashAttribute("successMessage", removed
-                    ? "Penjelasan " + line.getTitle() + " dihapus"
-                    : "Penjelasan " + line.getTitle() + " disimpan");
+                    ? "Explanation removed: " + uiLabels.label(line)
+                    : "Explanation saved: " + uiLabels.label(line));
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         }

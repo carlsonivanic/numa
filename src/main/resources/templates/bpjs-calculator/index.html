@@ -1,196 +1,93 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/main :: layout('Kalkulator BPJS', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
-<head>
-    <title>Kalkulator BPJS</title>
-</head>
+      th:replace="~{layouts/main :: layout('BPJS calculator', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
+<head><title>BPJS calculator</title></head>
 <body>
-    <h1 id="page-title">Kalkulator BPJS</h1>
+    <div id="page-head" class="n-head">
+        <h1 id="page-title">BPJS calculator</h1>
+        <nav th:replace="~{fragments/tool-tabs :: calculators('bpjs')}"></nav>
+    </div>
 
-    <section class="space-y-6 max-w-4xl">
-        <!-- Calculator Form -->
-        <div class="bg-white rounded-lg shadow p-6">
-            <h2 class="text-lg font-semibold text-gray-900 mb-4">Hitung Iuran BPJS</h2>
-            <form th:action="@{/bpjs-calculator/calculate}" method="post" class="space-y-4">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label for="salary" class="block text-sm font-medium text-gray-700 mb-1">Gaji Pokok (Rp)</label>
-                        <input type="number" id="salary" name="salary"
-                               th:value="${salary}"
-                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                               placeholder="10000000" step="1" min="0" required>
-                        <p class="mt-1 text-xs text-gray-500">Masukkan gaji pokok bulanan</p>
-                    </div>
-                    <div>
-                        <label for="riskClass" class="block text-sm font-medium text-gray-700 mb-1">Kelas Risiko JKK</label>
-                        <select id="riskClass" name="riskClass"
-                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500">
-                            <option th:each="rc : ${riskClasses}"
-                                    th:value="${rc.value()}"
-                                    th:text="${rc.label() + ' - ' + rc.rate()}"
-                                    th:selected="${selectedRiskClass == rc.value()}">Risk Class</option>
-                        </select>
-                        <p class="mt-1 text-xs text-gray-500">IT Services termasuk Kelas 1</p>
-                    </div>
-                </div>
-                <div class="flex justify-end">
-                    <button type="submit" id="btn-calculate"
-                            class="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
-                        Hitung
-                    </button>
-                </div>
-            </form>
-        </div>
+    <section class="grid gap-4 md:grid-cols-[18rem_minmax(0,1fr)] md:items-start">
+        <form th:action="@{/bpjs-calculator/calculate}" method="post" class="n-group n-form">
+            <label class="n-field"><span class="n-label">Monthly base salary</span>
+                <span class="n-money"><span>Rp</span><input id="salary" name="salary" class="n-input" data-money data-autosubmit th:value="${salary}" required placeholder="10.000.000"></span></label>
+            <label class="n-field"><span class="n-label">Work accident risk class (JKK)</span>
+                <select id="riskClass" name="riskClass" class="n-select" data-autosubmit>
+                    <option th:each="rc : ${riskClasses}" th:value="${rc.value()}" th:text="|${rc.label()} - ${rc.rate()}|"
+                            th:selected="${selectedRiskClass == rc.value()}">Class 1</option>
+                </select>
+                <span class="n-hint">IT services are class 1</span></label>
+            <button type="submit" id="btn-calculate" class="n-btn n-btn-primary">Calculate</button>
+        </form>
 
-        <!-- Results -->
-        <div th:if="${result}" class="space-y-6">
-            <!-- Summary Cards -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="bg-blue-50 rounded-lg p-4">
-                    <p class="text-sm text-blue-600 font-medium">Total Iuran Perusahaan</p>
-                    <p class="text-2xl font-bold text-blue-900" data-testid="total-company"
-                       th:text="${'Rp ' + #numbers.formatDecimal(result.totalCompany(), 1, 'COMMA', 0, 'POINT')}">Rp 1,000,000</p>
+        <div class="n-stack min-w-0">
+            <p th:unless="${result}" class="n-group n-pad text-muted">Type a salary to see the BPJS payments.</p>
+            <th:block th:if="${result}">
+                <div class="n-group">
+                    <div class="n-stat"><div>Total to pay BPJS each month</div><div data-testid="grand-total" th:text="${@ui.money(result.grandTotal())}">Rp 0</div></div>
+                    <dl class="n-kv border-t border-line">
+                        <div><dt>Company pays on top of salary</dt><dd data-testid="total-company" th:text="${@ui.money(result.totalCompany())}">Rp 0</dd></div>
+                        <div><dt>Cut from the employee's salary</dt><dd data-testid="total-employee" th:text="${@ui.money(result.totalEmployee())}">Rp 0</dd></div>
+                    </dl>
                 </div>
-                <div class="bg-orange-50 rounded-lg p-4">
-                    <p class="text-sm text-orange-600 font-medium">Total Potongan Karyawan</p>
-                    <p class="text-2xl font-bold text-orange-900" data-testid="total-employee"
-                       th:text="${'Rp ' + #numbers.formatDecimal(result.totalEmployee(), 1, 'COMMA', 0, 'POINT')}">Rp 400,000</p>
-                </div>
-                <div class="bg-green-50 rounded-lg p-4">
-                    <p class="text-sm text-green-600 font-medium">Total Iuran BPJS</p>
-                    <p class="text-2xl font-bold text-green-900" data-testid="grand-total"
-                       th:text="${'Rp ' + #numbers.formatDecimal(result.grandTotal(), 1, 'COMMA', 0, 'POINT')}">Rp 1,400,000</p>
-                </div>
-            </div>
 
-            <!-- Ceiling Warnings -->
-            <div th:if="${salaryExceedsKesehatanCeiling or salaryExceedsJpCeiling}"
-                 class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-                <div class="flex items-start">
-                    <svg aria-hidden="true" class="w-5 h-5 text-yellow-600 mr-2 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                    </svg>
-                    <div class="text-sm text-yellow-700">
-                        <p class="font-medium">Catatan Batas Upah:</p>
-                        <ul class="mt-1 list-disc list-inside">
-                            <li th:if="${salaryExceedsKesehatanCeiling}">
-                                BPJS Kesehatan: Gaji melebihi batas <span th:text="${'Rp ' + #numbers.formatDecimal(kesehatanCeiling, 1, 'COMMA', 0, 'POINT')}">Rp 12,000,000</span>, iuran dihitung dari batas maksimal.
-                            </li>
-                            <li th:if="${salaryExceedsJpCeiling}">
-                                BPJS JP: Gaji melebihi batas <span th:text="${'Rp ' + #numbers.formatDecimal(jpCeiling, 1, 'COMMA', 0, 'POINT')}">Rp 10,042,300</span>, iuran dihitung dari batas maksimal.
-                            </li>
-                        </ul>
-                    </div>
+                <div th:if="${salaryExceedsKesehatanCeiling or salaryExceedsJpCeiling}" class="n-notice n-warn">
+                    <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#warning-circle"/></svg>
+                    <ul data-testid="ceiling-notes">
+                        <li th:if="${salaryExceedsKesehatanCeiling}" th:text="|Health (Kesehatan): the salary is above ${@ui.money(kesehatanCeiling)}, so the payment uses that limit.|"></li>
+                        <li th:if="${salaryExceedsJpCeiling}" th:text="|Pension (JP): the salary is above ${@ui.money(jpCeiling)}, so the payment uses that limit.|"></li>
+                    </ul>
                 </div>
-            </div>
 
-            <!-- Detailed Breakdown -->
-            <div class="bg-white rounded-lg shadow overflow-hidden">
-                <div class="px-6 py-4 border-b border-gray-200">
-                    <h3 class="text-lg font-semibold text-gray-900">Rincian Iuran BPJS</h3>
+                <div class="n-group">
+                    <table class="n-table" aria-label="BPJS payments">
+                        <thead><tr><th scope="col">Program</th><th scope="col" class="n-num">Rate</th><th scope="col" class="n-num">Company</th><th scope="col" class="n-num">Employee</th></tr></thead>
+                        <tbody>
+                            <tr>
+                                <td data-slot="title" class="whitespace-normal">BPJS Kesehatan<span class="block text-caption font-normal text-muted">Health cover</span></td>
+                                <td data-slot="sub" class="n-num">4% + 1%</td>
+                                <td data-slot="value" data-label="Company" class="n-num" data-testid="kesehatan-company" th:text="${@ui.money(result.kesehatanCompany())}">Rp 0</td>
+                                <td data-slot="meta" data-label="Employee" class="n-num" data-testid="kesehatan-employee" th:text="${@ui.money(result.kesehatanEmployee())}">Rp 0</td>
+                            </tr>
+                            <tr>
+                                <td data-slot="title" class="whitespace-normal">BPJS JKK<span class="block text-caption font-normal text-muted">Work accidents</span></td>
+                                <td data-slot="sub" class="n-num" th:text="${riskClasses[selectedRiskClass - 1].rate()}">0.24%</td>
+                                <td data-slot="value" data-label="Company" class="n-num" data-testid="jkk" th:text="${@ui.money(result.jkk())}">Rp 0</td>
+                                <td data-slot="meta" class="n-num">-</td>
+                            </tr>
+                            <tr>
+                                <td data-slot="title" class="whitespace-normal">BPJS JKM<span class="block text-caption font-normal text-muted">Death benefit</span></td>
+                                <td data-slot="sub" class="n-num">0.3%</td>
+                                <td data-slot="value" data-label="Company" class="n-num" data-testid="jkm" th:text="${@ui.money(result.jkm())}">Rp 0</td>
+                                <td data-slot="meta" class="n-num">-</td>
+                            </tr>
+                            <tr>
+                                <td data-slot="title" class="whitespace-normal">BPJS JHT<span class="block text-caption font-normal text-muted">Old age savings</span></td>
+                                <td data-slot="sub" class="n-num">3.7% + 2%</td>
+                                <td data-slot="value" data-label="Company" class="n-num" data-testid="jht-company" th:text="${@ui.money(result.jhtCompany())}">Rp 0</td>
+                                <td data-slot="meta" data-label="Employee" class="n-num" data-testid="jht-employee" th:text="${@ui.money(result.jhtEmployee())}">Rp 0</td>
+                            </tr>
+                            <tr>
+                                <td data-slot="title" class="whitespace-normal">BPJS JP<span class="block text-caption font-normal text-muted">Pension</span></td>
+                                <td data-slot="sub" class="n-num">2% + 1%</td>
+                                <td data-slot="value" data-label="Company" class="n-num" data-testid="jp-company" th:text="${@ui.money(result.jpCompany())}">Rp 0</td>
+                                <td data-slot="meta" data-label="Employee" class="n-num" data-testid="jp-employee" th:text="${@ui.money(result.jpEmployee())}">Rp 0</td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td data-slot="title" colspan="2">Total</td>
+                                <td data-slot="value" data-label="Company" class="n-num" th:text="${@ui.money(result.totalCompany())}">Rp 0</td>
+                                <td data-slot="meta" data-label="Employee" class="n-num" th:text="${@ui.money(result.totalEmployee())}">Rp 0</td>
+                            </tr>
+                        </tfoot>
+                    </table>
                 </div>
-                <table class="min-w-full divide-y divide-gray-200">
-                    <thead class="bg-gray-50">
-                        <tr>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Program</th>
-                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Rate</th>
-                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Perusahaan</th>
-                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Karyawan</th>
-                        </tr>
-                    </thead>
-                    <tbody class="bg-white divide-y divide-gray-200">
-                        <!-- BPJS Kesehatan -->
-                        <tr>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm font-medium text-gray-900">BPJS Kesehatan</div>
-                                <div class="text-xs text-gray-500">Jaminan Kesehatan</div>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-500">4% + 1%</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-900"
-                                data-testid="kesehatan-company"
-                                th:text="${'Rp ' + #numbers.formatDecimal(result.kesehatanCompany(), 1, 'COMMA', 0, 'POINT')}">Rp 400,000</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-900"
-                                data-testid="kesehatan-employee"
-                                th:text="${'Rp ' + #numbers.formatDecimal(result.kesehatanEmployee(), 1, 'COMMA', 0, 'POINT')}">Rp 100,000</td>
-                        </tr>
-                        <!-- JKK -->
-                        <tr>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm font-medium text-gray-900">BPJS JKK</div>
-                                <div class="text-xs text-gray-500">Jaminan Kecelakaan Kerja</div>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-500"
-                                th:text="${riskClasses[selectedRiskClass - 1].rate()}">0.24%</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-900"
-                                data-testid="jkk"
-                                th:text="${'Rp ' + #numbers.formatDecimal(result.jkk(), 1, 'COMMA', 0, 'POINT')}">Rp 24,000</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-400">-</td>
-                        </tr>
-                        <!-- JKM -->
-                        <tr>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm font-medium text-gray-900">BPJS JKM</div>
-                                <div class="text-xs text-gray-500">Jaminan Kematian</div>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-500">0.3%</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-900"
-                                data-testid="jkm"
-                                th:text="${'Rp ' + #numbers.formatDecimal(result.jkm(), 1, 'COMMA', 0, 'POINT')}">Rp 30,000</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-400">-</td>
-                        </tr>
-                        <!-- JHT -->
-                        <tr>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm font-medium text-gray-900">BPJS JHT</div>
-                                <div class="text-xs text-gray-500">Jaminan Hari Tua</div>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-500">3.7% + 2%</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-900"
-                                data-testid="jht-company"
-                                th:text="${'Rp ' + #numbers.formatDecimal(result.jhtCompany(), 1, 'COMMA', 0, 'POINT')}">Rp 370,000</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-900"
-                                data-testid="jht-employee"
-                                th:text="${'Rp ' + #numbers.formatDecimal(result.jhtEmployee(), 1, 'COMMA', 0, 'POINT')}">Rp 200,000</td>
-                        </tr>
-                        <!-- JP -->
-                        <tr>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm font-medium text-gray-900">BPJS JP</div>
-                                <div class="text-xs text-gray-500">Jaminan Pensiun</div>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-500">2% + 1%</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-900"
-                                data-testid="jp-company"
-                                th:text="${'Rp ' + #numbers.formatDecimal(result.jpCompany(), 1, 'COMMA', 0, 'POINT')}">Rp 200,000</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-900"
-                                data-testid="jp-employee"
-                                th:text="${'Rp ' + #numbers.formatDecimal(result.jpEmployee(), 1, 'COMMA', 0, 'POINT')}">Rp 100,000</td>
-                        </tr>
-                    </tbody>
-                    <tfoot class="bg-gray-50">
-                        <tr class="font-semibold">
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900" colspan="2">Total</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-900"
-                                th:text="${'Rp ' + #numbers.formatDecimal(result.totalCompany(), 1, 'COMMA', 0, 'POINT')}">Rp 1,024,000</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-900"
-                                th:text="${'Rp ' + #numbers.formatDecimal(result.totalEmployee(), 1, 'COMMA', 0, 'POINT')}">Rp 400,000</td>
-                        </tr>
-                    </tfoot>
-                </table>
-            </div>
-
-            <!-- Info Box -->
-            <div class="bg-gray-50 rounded-lg p-4">
-                <h4 class="text-sm font-medium text-gray-900 mb-2">Keterangan:</h4>
-                <ul class="text-xs text-gray-600 space-y-1">
-                    <li><strong>Iuran Perusahaan:</strong> Ditanggung perusahaan, tidak mengurangi gaji karyawan</li>
-                    <li><strong>Potongan Karyawan:</strong> Dipotong dari gaji karyawan</li>
-                    <li><strong>JKK &amp; JKM:</strong> Sepenuhnya ditanggung perusahaan</li>
-                    <li><strong>Batas Upah BPJS Kesehatan:</strong> Rp 12.000.000/bulan</li>
-                    <li id="jp-ceiling-info"><strong>Batas Upah BPJS JP:</strong> Rp <span th:text="${#numbers.formatDecimal(jpCeilingInForce, 1, 'POINT', 0, 'COMMA')}">0</span>/bulan, berlaku sejak <span th:text="${jpCeilingPeriod}">-</span></li>
-                </ul>
-            </div>
+            </th:block>
+            <p class="px-1 text-caption text-muted">JKK and JKM are paid only by the company. The Kesehatan salary limit is Rp 12.000.000 a month.
+                <span th:if="${jpCeilingInForce != null}" id="jp-ceiling-info" th:text="|The JP salary limit is ${@ui.money(jpCeilingInForce)} a month, from ${@ui.month(jpCeilingPeriod)}.|"></span></p>
         </div>
     </section>
 </body>

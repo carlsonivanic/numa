@@ -40,7 +40,7 @@ public class BpjsCalculatorController {
             @RequestParam int riskClass,
             Model model) {
         if (riskClass < 1 || riskClass > 5) {
-            throw new IllegalArgumentException("Kelas risiko JKK harus 1-5: " + riskClass);
+            throw new IllegalArgumentException("JKK risk class must be 1 to 5: " + riskClass);
         }
 
         YearMonth period = YearMonth.now(ZoneId.systemDefault());
@@ -74,11 +74,11 @@ public class BpjsCalculatorController {
 
     private RiskClassOption[] getRiskClassOptions() {
         return new RiskClassOption[] {
-            new RiskClassOption(1, "Kelas 1 - Risiko Sangat Rendah (IT, Jasa)", "0.24%"),
-            new RiskClassOption(2, "Kelas 2 - Risiko Rendah (Retail, Perdagangan)", "0.54%"),
-            new RiskClassOption(3, "Kelas 3 - Risiko Sedang (Manufaktur Ringan)", "0.89%"),
-            new RiskClassOption(4, "Kelas 4 - Risiko Tinggi (Konstruksi)", "1.27%"),
-            new RiskClassOption(5, "Kelas 5 - Risiko Sangat Tinggi (Pertambangan)", "1.74%")
+            new RiskClassOption(1, "Class 1 - Very low (IT, services)", "0.24%"),
+            new RiskClassOption(2, "Class 2 - Low (retail, trade)", "0.54%"),
+            new RiskClassOption(3, "Class 3 - Medium (light manufacturing)", "0.89%"),
+            new RiskClassOption(4, "Class 4 - High (construction)", "1.27%"),
+            new RiskClassOption(5, "Class 5 - Very high (mining)", "1.74%")
         };
     }
 }

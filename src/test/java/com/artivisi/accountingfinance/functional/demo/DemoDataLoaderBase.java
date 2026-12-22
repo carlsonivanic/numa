@@ -936,6 +936,7 @@ public abstract class DemoDataLoaderBase extends PlaywrightTestBase {
             navigateTo("/reports/rekonsiliasi-fiskal?year=" + year);
             waitForPageLoad();
 
+            page.locator("#add-adjustment > summary").click();
             page.locator("#adj-description").fill(adj.description());
             page.locator("#adj-category").selectOption(adj.category());
             page.locator("#adj-direction").selectOption(adj.direction());

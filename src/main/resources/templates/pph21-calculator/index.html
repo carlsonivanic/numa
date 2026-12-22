@@ -1,128 +1,45 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/main :: layout('Kalkulator PPh 21', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
-<head>
-    <title>Kalkulator PPh 21</title>
-</head>
+      th:replace="~{layouts/main :: layout('PPh 21 calculator', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
+<head><title>PPh 21 calculator</title></head>
 <body>
-    <h1 id="page-title">Kalkulator PPh 21 — Metode TER</h1>
+    <div id="page-head" class="n-head">
+        <h1 id="page-title">PPh 21 calculator</h1>
+        <nav th:replace="~{fragments/tool-tabs :: calculators('pph21')}"></nav>
+    </div>
 
-    <section class="space-y-6 max-w-4xl">
-        <!-- Calculator Form -->
-        <div class="bg-white rounded-lg shadow p-6">
-            <h2 class="text-lg font-semibold text-gray-900 mb-4">Hitung PPh 21 Bulanan (TER — PMK 168/2023)</h2>
-            <form th:action="@{/pph21-calculator/calculate}" method="post" class="space-y-4">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label for="salary" class="block text-sm font-medium text-gray-700 mb-1">Gaji Bruto Bulanan (Rp)</label>
-                        <input type="number" id="salary" name="salary"
-                               th:value="${salary}"
-                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                               placeholder="10000000" step="1" min="0" required>
-                        <p class="mt-1 text-xs text-gray-500">Gaji pokok + tunjangan + bonus</p>
-                    </div>
-                    <div>
-                        <label for="ptkpStatus" class="block text-sm font-medium text-gray-700 mb-1">Status PTKP</label>
-                        <select id="ptkpStatus" name="ptkpStatus"
-                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500">
-                            <option th:each="status : ${ptkpStatuses}"
-                                    th:value="${status.name()}"
-                                    th:text="${status.getCode() + ' - ' + status.getDescription()}"
-                                    th:selected="${selectedPtkpStatus == status.name()}">PTKP Status</option>
-                        </select>
-                        <p class="mt-1 text-xs text-gray-500">Menentukan kategori TER (A / B / C)</p>
-                    </div>
-                </div>
-                <div class="flex justify-end">
-                    <button type="submit" id="btn-calculate"
-                            class="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
-                        Hitung
-                    </button>
-                </div>
-            </form>
-        </div>
+    <section class="grid gap-4 md:grid-cols-[18rem_minmax(0,1fr)] md:items-start">
+        <form th:action="@{/pph21-calculator/calculate}" method="post" class="n-group n-form">
+            <label class="n-field"><span class="n-label">Monthly gross salary</span>
+                <span class="n-money"><span>Rp</span><input id="salary" name="salary" class="n-input" data-money data-autosubmit th:value="${salary}" required placeholder="10.000.000"></span>
+                <span class="n-hint">Salary, allowances and bonus</span></label>
+            <label class="n-field"><span class="n-label">PTKP status</span>
+                <select id="ptkpStatus" name="ptkpStatus" class="n-select" data-autosubmit>
+                    <option th:each="status : ${ptkpStatuses}" th:value="${status.name()}" th:text="|${status.getCode()} - ${@ui.label(status)}|"
+                            th:selected="${selectedPtkpStatus == status.name()}">TK/0</option>
+                </select></label>
+            <button type="submit" id="btn-calculate" class="n-btn n-btn-primary">Calculate</button>
+        </form>
 
-        <!-- Results -->
-        <div th:if="${terResult}" class="space-y-6">
-            <!-- Summary Cards -->
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div class="bg-blue-50 rounded-lg p-4">
-                    <p class="text-sm text-blue-600 font-medium">Gaji Bruto</p>
-                    <p class="text-2xl font-bold text-blue-900" data-testid="gross-income"
-                       th:text="${'Rp ' + #numbers.formatDecimal(terResult.monthlyGrossIncome(), 1, 'COMMA', 0, 'POINT')}">Rp 10,000,000</p>
+        <div class="n-stack min-w-0">
+            <p th:unless="${terResult}" class="n-group n-pad text-muted">Type a salary to see the tax to withhold.</p>
+            <th:block th:if="${terResult}">
+                <div class="n-group">
+                    <div class="n-stat"><div>PPh 21 to withhold this month</div><div data-testid="monthly-pph21" th:text="${@ui.money(terResult.monthlyPph21())}">Rp 0</div></div>
+                    <dl class="n-kv border-t border-line">
+                        <div><dt>Gross salary</dt><dd data-testid="gross-income" th:text="${@ui.money(terResult.monthlyGrossIncome())}">Rp 0</dd></div>
+                        <div><dt th:text="|TER category for ${selectedPtkpStatusEnum.getCode()}|">TER category</dt><dd data-testid="ter-category" th:text="${terCategory}">A</dd></div>
+                        <div><dt>TER rate (PMK 168/2023)</dt><dd data-testid="ter-rate" th:text="|${#numbers.formatDecimal(terResult.terRate(), 1, 'NONE', 2, 'POINT')}%|">2.00%</dd></div>
+                        <div class="n-total"><dt>Salary times rate</dt><dd th:text="${@ui.money(terResult.monthlyPph21())}">Rp 0</dd></div>
+                    </dl>
                 </div>
-                <div class="bg-purple-50 rounded-lg p-4">
-                    <p class="text-sm text-purple-600 font-medium">Kategori TER</p>
-                    <p class="text-2xl font-bold text-purple-900" data-testid="ter-category"
-                       th:text="${terCategory}">B</p>
-                </div>
-                <div class="bg-indigo-50 rounded-lg p-4">
-                    <p class="text-sm text-indigo-600 font-medium">Tarif TER</p>
-                    <p class="text-2xl font-bold text-indigo-900" data-testid="ter-rate"
-                       th:text="${#numbers.formatDecimal(terResult.terRate(), 1, 'COMMA', 2, 'POINT') + '%'}">2.50%</p>
-                </div>
-                <div class="bg-orange-50 rounded-lg p-4">
-                    <p class="text-sm text-orange-600 font-medium">PPh 21 Bulanan</p>
-                    <p class="text-2xl font-bold text-orange-900" data-testid="monthly-pph21"
-                       th:text="${'Rp ' + #numbers.formatDecimal(terResult.monthlyPph21(), 1, 'COMMA', 0, 'POINT')}">Rp 281,325</p>
-                </div>
-            </div>
-
-            <!-- Calculation Breakdown -->
-            <div class="bg-white rounded-lg shadow overflow-hidden">
-                <div class="px-6 py-4 border-b border-gray-200">
-                    <h3 class="text-lg font-semibold text-gray-900">Rincian Perhitungan</h3>
-                </div>
-                <table class="min-w-full divide-y divide-gray-200">
-                    <thead class="sr-only">
-                        <tr>
-                            <th>Komponen</th>
-                            <th>Nilai</th>
-                        </tr>
-                    </thead>
-                    <tbody class="bg-white divide-y divide-gray-200">
-                        <tr>
-                            <td class="px-6 py-4 text-sm text-gray-900">Gaji Bruto Bulanan</td>
-                            <td class="px-6 py-4 text-right text-sm text-gray-900"
-                                th:text="${'Rp ' + #numbers.formatDecimal(terResult.monthlyGrossIncome(), 1, 'COMMA', 0, 'POINT')}">Rp 11,253,000</td>
-                        </tr>
-                        <tr>
-                            <td class="px-6 py-4 text-sm text-gray-900">
-                                <div>Status PTKP</div>
-                                <div class="text-xs text-gray-500" th:text="${selectedPtkpStatusEnum.getCode() + ' - ' + selectedPtkpStatusEnum.getDescription()}">K/2 - Kawin 2 tanggungan</div>
-                            </td>
-                            <td class="px-6 py-4 text-right text-sm text-gray-900"
-                                th:text="${'Kategori ' + terCategory}">Kategori B</td>
-                        </tr>
-                        <tr>
-                            <td class="px-6 py-4 text-sm text-gray-900">Tarif TER (PMK 168/2023)</td>
-                            <td class="px-6 py-4 text-right text-sm text-gray-900"
-                                th:text="${#numbers.formatDecimal(terResult.terRate(), 1, 'COMMA', 2, 'POINT') + '%'}">2.50%</td>
-                        </tr>
-                    </tbody>
-                    <tfoot class="bg-primary-50">
-                        <tr class="font-semibold">
-                            <td class="px-6 py-4 text-sm text-primary-900">PPh 21 Bulanan = Bruto x TER</td>
-                            <td class="px-6 py-4 text-right text-lg text-primary-900"
-                                th:text="${'Rp ' + #numbers.formatDecimal(terResult.monthlyPph21(), 1, 'COMMA', 0, 'POINT')}">Rp 281,325</td>
-                        </tr>
-                    </tfoot>
-                </table>
-            </div>
-
-            <!-- Info Box -->
-            <div class="bg-gray-50 rounded-lg p-4">
-                <h4 class="text-sm font-medium text-gray-900 mb-2">Keterangan:</h4>
-                <ul class="text-xs text-gray-600 space-y-1">
-                    <li><strong>TER (Tarif Efektif Rata-rata):</strong> Metode pemotongan PPh 21 bulanan per PMK 168/2023, berlaku mulai Januari 2024</li>
-                    <li><strong>Kategori A:</strong> TK/0, TK/1, K/0</li>
-                    <li><strong>Kategori B:</strong> TK/2, TK/3, K/1, K/2</li>
-                    <li><strong>Kategori C:</strong> K/3, K/I/0, K/I/1, K/I/2, K/I/3</li>
-                    <li><strong>Perhitungan:</strong> PPh 21 = Gaji Bruto x Tarif TER (berlaku Jan-Nov, Desember menggunakan rekonsiliasi tahunan)</li>
-                    <li><strong>Rekonsiliasi Desember:</strong> PPh 21 Desember = PPh 21 terutang setahun (tarif progresif) - total PPh 21 Jan-Nov (TER)</li>
-                </ul>
-            </div>
+            </th:block>
+            <ul class="ml-5 list-disc text-caption text-muted">
+                <li>TER is the monthly method from January 2024. It is used from January to November.</li>
+                <li>Category A: TK/0, TK/1, K/0. Category B: TK/2, TK/3, K/1, K/2. Category C: K/3 and K/I/0 to K/I/3.</li>
+                <li>December: the yearly PPh 21 (progressive rates) minus the tax withheld from January to November.</li>
+            </ul>
         </div>
     </section>
 </body>

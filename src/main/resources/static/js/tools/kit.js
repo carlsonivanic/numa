@@ -73,6 +73,12 @@
             }
             input.setSelectionRange(at, at)
         })
+        // Rewriting the value while typing can stop the browser's own change event: send it on blur if it did not come.
+        let sent = hidden.value
+        input.addEventListener('change', () => { sent = hidden.value })
+        input.addEventListener('blur', () => {
+            if (sent !== hidden.value) input.dispatchEvent(new Event('change', { bubbles: true }))
+        })
     }
 
     // ---- Edge fade of tabs and wide tables ----

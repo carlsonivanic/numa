@@ -80,7 +80,7 @@ public class FiscalPeriodController {
 
         try {
             FiscalPeriod saved = fiscalPeriodService.create(year, month);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Periode fiskal berhasil ditambahkan");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Month added.");
             return REDIRECT_FISCAL_PERIODS_PREFIX + saved.getId();
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, e.getMessage());
@@ -106,10 +106,10 @@ public class FiscalPeriodController {
 
         if (created > 0) {
             redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE,
-                    created + " periode fiskal berhasil ditambahkan untuk tahun " + year);
+                    created + " months added for " + year + ".");
         } else {
             redirectAttributes.addFlashAttribute("infoMessage",
-                    "Semua periode untuk tahun " + year + " sudah ada");
+                    "All months of " + year + " already exist.");
         }
         return "redirect:/fiscal-periods?year=" + year;
     }
@@ -133,7 +133,7 @@ public class FiscalPeriodController {
 
         try {
             fiscalPeriodService.closeMonth(id, notes);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Bulan berhasil ditutup");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Month closed.");
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, e.getMessage());
         }
@@ -149,7 +149,7 @@ public class FiscalPeriodController {
 
         try {
             fiscalPeriodService.fileTax(id, notes);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "SPT berhasil dilaporkan");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Tax return marked as filed.");
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, e.getMessage());
         }
@@ -165,7 +165,7 @@ public class FiscalPeriodController {
 
         try {
             fiscalPeriodService.reopen(id, reason);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Periode berhasil dibuka kembali");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Month opened again.");
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, e.getMessage());
         }

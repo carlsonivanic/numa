@@ -1,58 +1,45 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="id">
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head><title>close checklist Fragment</title></head>
 <body>
-<!-- Close checklist (issue #50). Parameter: CloseCheckService.CloseChecklist -->
-<div th:fragment="checklist(checklist)" class="bg-white rounded-lg shadow p-6" data-testid="close-checklist">
-    <div class="flex items-start justify-between mb-4">
-        <div>
-            <h3 class="text-lg font-medium text-gray-900">Daftar Periksa Tutup Buku</h3>
-            <p class="text-sm text-gray-500"
-               th:text="|Periode ${#temporals.format(checklist.from, 'dd/MM/yyyy')} s.d. ${#temporals.format(checklist.to, 'dd/MM/yyyy')}|">Periode</p>
-        </div>
-        <span data-testid="close-checklist-summary"
-              th:class="'px-3 py-1 text-sm font-medium rounded-full ' + (${checklist.warningCount() == 0} ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800')"
-              th:text="${checklist.warningCount() == 0} ? 'Tidak ada temuan' : |${checklist.warningCount()} pemeriksaan perlu ditindaklanjuti|">Ringkasan</span>
+<!-- Close checklist (issue #50). Parameter: CloseCheckService.CloseChecklist. Failed checks come first. -->
+<div th:fragment="checklist(checklist)" class="n-section" data-testid="close-checklist">
+    <div class="n-section-head">
+        <h2>Close checks</h2>
+        <span data-testid="close-checklist-summary" class="n-status" th:classappend="${checklist.warningCount() == 0} ? 'n-good' : 'n-warn'"
+              th:text="${checklist.warningCount() == 0} ? 'Nothing to fix' : |${checklist.warningCount()} to fix|">Summary</span>
     </div>
-    <ul class="divide-y divide-gray-100">
-        <li th:each="check : ${checklist.checks}" class="py-3" th:attr="data-testid=|close-check-${check.code.name()}|">
-            <div class="flex items-start justify-between gap-4">
-                <div>
-                    <p class="text-sm font-medium text-gray-900" th:text="${check.title}">Judul</p>
-                    <p th:if="${check.message}" class="text-xs text-gray-500" data-testid="close-check-message" th:text="${check.message}">Pesan</p>
-                </div>
-                <span data-testid="close-check-status"
-                      th:class="'shrink-0 px-2 py-0.5 text-xs font-medium rounded ' +
-                        (${check.status.name() == 'PASS'} ? 'bg-green-100 text-green-800' :
-                        (${check.status.name() == 'WARNING'} ? 'bg-yellow-100 text-yellow-800' :
-                        (${check.status.name() == 'ERROR'} ? 'bg-red-100 text-red-800' : 'bg-gray-100 text-gray-700')))"
-                      th:text="${check.status.name() == 'PASS'} ? 'Lolos' : (${check.status.name() == 'WARNING'} ? 'Ada temuan' : (${check.status.name() == 'ERROR'} ? 'Belum dikonfigurasi' : 'Tidak berlaku'))">Status</span>
-            </div>
-            <table th:if="${!check.findings.isEmpty()}" class="mt-2 w-full text-xs">
-                <thead>
-                <tr class="text-left text-gray-500">
-                    <th class="py-1 pr-2 font-medium">Referensi</th>
-                    <th class="py-1 pr-2 font-medium">Tanggal</th>
-                    <th class="py-1 pr-2 font-medium">Keterangan</th>
-                    <th class="py-1 text-right font-medium">Jumlah</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="f : ${check.findings}" data-testid="close-check-finding" class="border-t border-gray-100">
-                    <td class="py-1 pr-2 font-mono" data-testid="finding-reference">
-                        <a th:if="${f.transactionId}" th:href="@{/transactions/{id}(id=${f.transactionId})}"
-                           class="text-primary-600 hover:underline" th:text="${f.reference}">REF</a>
-                        <span th:unless="${f.transactionId}" th:text="${f.reference}">REF</span>
-                    </td>
-                    <td class="py-1 pr-2" th:text="${f.date != null} ? ${#temporals.format(f.date, 'dd/MM/yyyy')} : '-'">01/01/2025</td>
-                    <td class="py-1 pr-2" data-testid="finding-description" th:text="${f.description}">Keterangan</td>
-                    <td class="py-1 text-right font-mono" data-testid="finding-amount"
-                        th:text="${f.amount != null} ? ${#numbers.formatDecimal(f.amount, 1, 'COMMA', 0, 'POINT')} : '-'">0</td>
-                </tr>
-                </tbody>
-            </table>
-        </li>
-    </ul>
+    <p class="px-1 pb-2 text-caption text-muted" th:text="|${@ui.date(checklist.from)} to ${@ui.date(checklist.to)}|">Period</p>
+    <div class="n-group">
+        <ul class="divide-y divide-line">
+            <th:block th:each="s : ${ {'ERROR', 'WARNING', 'PASS', 'NOT_APPLICABLE'} }">
+                <th:block th:each="check : ${checklist.checks}">
+                    <li th:if="${check.status.name() == s}" class="px-4 py-3" th:attr="data-testid=|close-check-${check.code.name()}|">
+                        <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+                            <p class="min-w-0 font-medium" th:text="${@ui.label(check.code)}">Check</p>
+                            <span data-testid="close-check-status" class="n-status"
+                                  th:classappend="${s == 'PASS'} ? 'n-good' : (${s == 'WARNING'} ? 'n-warn' : (${s == 'ERROR'} ? 'n-bad' : ''))"
+                                  th:text="${@ui.label(check.status)}">Status</span>
+                        </div>
+                        <p th:if="${check.message}" class="text-caption text-muted" data-testid="close-check-message" th:text="${@closeCheckText.message(check)}">Message</p>
+                        <ul th:unless="${check.findings.isEmpty()}" class="mt-2 divide-y divide-line">
+                            <li th:each="f : ${check.findings}" data-testid="close-check-finding" class="flex items-start justify-between gap-3 py-2 text-caption">
+                                <div class="min-w-0">
+                                    <p class="break-words" data-testid="finding-reference">
+                                        <a th:if="${f.transactionId}" th:href="@{/money(tx=${f.transactionId})}" class="n-btn-link" th:text="${f.reference}">REF</a>
+                                        <span th:unless="${f.transactionId}" class="font-medium" th:text="${f.reference}">REF</span>
+                                        <span th:if="${f.date != null}" class="text-muted" th:text="${@ui.date(f.date)}">1 Jan 2026</span>
+                                    </p>
+                                    <p class="break-words text-muted" data-testid="finding-description" th:text="${@closeCheckText.finding(f.description)}">Description</p>
+                                </div>
+                                <span class="num shrink-0 font-medium" data-testid="finding-amount" th:text="${f.amount != null} ? ${@ui.money(f.amount)} : ''">Rp 0</span>
+                            </li>
+                        </ul>
+                    </li>
+                </th:block>
+            </th:block>
+        </ul>
+    </div>
 </div>
 </body>
 </html>
