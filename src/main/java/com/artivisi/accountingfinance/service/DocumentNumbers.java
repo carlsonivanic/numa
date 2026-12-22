@@ -12,20 +12,24 @@ public final class DocumentNumbers {
     /** prefix, year, separator, sequence: INV/2030/0042. INV-203001-0001 does not match, on purpose. */
     private static final Pattern YEARLY = Pattern.compile("^(.*\\D)(20\\d{2})(\\D)(\\d{3,6})$");
     private static final int SAMPLE = 5;
+    /** Our own fallback shape says nothing about the company's format, so it is not sampled. */
+    private static final Pattern FALLBACK = Pattern.compile("^(INV|QUO)-\\d{6}-\\d+$");
 
     private record Shape(String prefix, String separator, int width) {}
 
     private DocumentNumbers() {}
 
     /**
-     * The next yearly number when at least 2 of the latest 5 numbers (and at least half of them) share one
-     * PREFIX YEAR SEP SEQUENCE shape. Null when there is no clear pattern.
+     * The next yearly number when at least 2 of the latest 5 numbers (and at least half of them), not counting
+     * fallback numbers, share one PREFIX YEAR SEP SEQUENCE shape. Null when there is no clear pattern.
      *
      * @param latest numbers of the latest documents, newest first
      * @param all every number, to find the highest sequence of the year
      */
     public static String next(List<String> latest, List<String> all, int year) {
-        List<String> sample = latest.stream().limit(SAMPLE).toList();
+        List<String> sample = latest.stream()
+                .filter(n -> !FALLBACK.matcher(n).matches())
+                .limit(SAMPLE).toList();
         Map<Shape, Integer> shapes = new LinkedHashMap<>();
         for (String number : sample) {
             Matcher m = YEARLY.matcher(number);

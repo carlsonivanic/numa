@@ -125,7 +125,7 @@ Conventions of Part A apply. Every write returns the new object unless it says `
 
 ### Next number
 - `GET /sales/next-number?kind=INVOICE|QUOTE` (`INVOICE_CREATE`, default INVOICE) -> `{number}`. This is what an empty `number` field gives now. It is not reserved.
-- Rule: if at least 2 of the latest 5 documents (and at least half of them) have the shape `PREFIX YEAR SEP NNNN` (for example `INV/2030/0012`), the next number continues it and starts at 0001 each year. Else `INV-YYYYMM-0001` / `QUO-YYYYMM-0001`. The rule also applies to the old server pages and to quote-to-invoice.
+- Rule: if at least 2 of the latest 5 documents (and at least half of them), not counting `INV-YYYYMM-NNNN` / `QUO-YYYYMM-NNNN` numbers, have the shape `PREFIX YEAR SEP NNNN` (for example `INV/2030/0012`), the next number continues it and starts at 0001 each year. Else `INV-YYYYMM-0001` / `QUO-YYYYMM-0001`. The rule also applies to the old server pages and to quote-to-invoice.
 
 ### Bill documents
 - `POST /bills/{id}/documents` multipart `file` (`BILL_EDIT`) -> 201 `{id, originalFilename, contentType, fileSize, fileSizeFormatted, checksumSha256, uploadedAt, uploadedBy}`.

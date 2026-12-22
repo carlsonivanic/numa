@@ -16,6 +16,13 @@ class DocumentNumbersTest {
     }
 
     @Test
+    void fallbackNumbersDoNotHideTheCompanyPattern() {
+        List<String> latest = List.of("INV-203001-0005", "INV-203001-0004", "INV-203001-0003",
+                "INV-203001-0002", "INV-203001-0001", "INV/2030/0008", "INV/2030/0007");
+        assertThat(DocumentNumbers.next(latest, latest, 2030)).isEqualTo("INV/2030/0009");
+    }
+
+    @Test
     void noClearPatternGivesNull() {
         assertThat(DocumentNumbers.next(List.of(), List.of(), 2030)).isNull();
         assertThat(DocumentNumbers.next(List.of("INV/2030/0001"), List.of("INV/2030/0001"), 2030)).isNull();
