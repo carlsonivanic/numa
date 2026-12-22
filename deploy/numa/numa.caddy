@@ -49,9 +49,11 @@ handle @numa {
 			Strict-Transport-Security "max-age=31536000"
 			-Server
 		}
+		# Only the files in /assets have a hash in the name.
 		@numahashed path /assets/*
-		header Cache-Control no-cache
+		@numaplain not path /assets/*
 		header @numahashed Cache-Control "public, max-age=31536000, immutable"
+		header @numaplain Cache-Control "no-cache, no-store"
 		file_server
 	}
 	handle {

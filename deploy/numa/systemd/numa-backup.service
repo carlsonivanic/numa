@@ -1,0 +1,6 @@
+[Unit]
+Description=Numa nightly backup
+
+[Service]
+Type=oneshot
+ExecStart=%h/apps/numa/backup.sh

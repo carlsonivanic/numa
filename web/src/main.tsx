@@ -11,7 +11,11 @@ import './index.css'
 
 const queryClient = new QueryClient({
   defaultOptions: {
+    // Offline, fail with a message at once. The default waits in silence, and would send a saved form later.
+    mutations: { networkMode: 'always' },
     queries: {
+      networkMode: 'always',
+      refetchOnReconnect: true,
       staleTime: 30_000,
       // Retry only when a retry can help: network and server errors.
       retry: (count, error) => count < 2 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
