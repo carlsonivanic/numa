@@ -83,7 +83,7 @@ PAGE=0
 TOTAL_PAGES=1
 
 while [ $PAGE -lt $TOTAL_PAGES ]; do
-  RESPONSE=$(curl -s "https://balaka.example.com/api/payroll?page=$PAGE&size=10&sort=payrollPeriod,desc" \
+  RESPONSE=$(curl -s "https://numa.example.com/api/payroll?page=$PAGE&size=10&sort=payrollPeriod,desc" \
     -H "Authorization: Bearer $TOKEN")
 
   echo "$RESPONSE" | jq '.content[]'

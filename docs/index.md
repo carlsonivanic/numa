@@ -1,6 +1,6 @@
-# Dokumentasi Balaka
+# Dokumentasi Numa
 
-Balaka adalah aplikasi akuntansi untuk usaha kecil dan menengah di Indonesia. Fitur lengkap: pembukuan double-entry, kepatuhan pajak (PPN, PPh 21/23/Badan, e-Faktur, Coretax), payroll + BPJS, inventori & produksi, aset tetap, faktur & tagihan, rekonsiliasi bank, REST API.
+Numa adalah aplikasi akuntansi untuk usaha kecil dan menengah di Indonesia. Fitur lengkap: pembukuan double-entry, kepatuhan pajak (PPN, PPh 21/23/Badan, e-Faktur, Coretax), payroll + BPJS, inventori & produksi, aset tetap, faktur & tagihan, rekonsiliasi bank, REST API.
 
 ## Pilih Panduan Sesuai Kebutuhan Anda
 
@@ -37,7 +37,7 @@ Onboarding klien baru, kustomisasi COA, import data, konfigurasi pajak, pelatiha
 - [Panduan Implementor](implementor-guide.html)
 
 ### 💻 Developer Guide
-**For: Developers building integrations or extending Balaka**
+**For: Developers building integrations or extending Numa**
 
 REST API reference (authentication, transactions, reports, payroll, tax export), codebase architecture, creating seed packs, contributing.
 

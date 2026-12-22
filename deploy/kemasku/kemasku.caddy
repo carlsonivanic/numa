@@ -1,6 +1,6 @@
 # Numa for Kemasku. Same web files as numa (~/sites/numa), server numa-kemasku-app:10000 (compose in ~/apps/numa-kemasku).
 # @kemaskuspa must list the paths of web/spa-routes.json. Every other path goes to the server.
-@kemasku host kemasku.kkvj.my.id
+@kemasku host kemasku.kkvj.my.id kemasku.id
 handle @kemasku {
 	@kemaskuhttp header_regexp Cf-Visitor `"scheme":"http"`
 	redir @kemaskuhttp https://{host}{uri} 308

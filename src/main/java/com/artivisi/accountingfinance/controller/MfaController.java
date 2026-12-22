@@ -200,7 +200,7 @@ public class MfaController {
     }
 
     private void addEnrollment(Model model, String secret, User user) {
-        String uri = totpService.getOtpAuthUri(secret, user.getUsername(), "Balaka");
+        String uri = totpService.getOtpAuthUri(secret, user.getUsername(), "Numa");
         model.addAttribute("secret", secret);
         model.addAttribute("otpAuthUri", uri);
         model.addAttribute("otpAuthQr", qrCodeService.svgDataUri(uri));

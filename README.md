@@ -1,10 +1,9 @@
 <p align="center">
-  <img src="brand/logo-full.svg" alt="Balaka" height="64">
+  <img src="src/main/resources/static/img/numa.svg" alt="Numa" height="64">
 </p>
 
 <p align="center">
-  <a href="https://github.com/artivisi/balaka/actions/workflows/ci.yml"><img src="https://github.com/artivisi/balaka/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://codecov.io/gh/artivisi/balaka"><img src="https://codecov.io/gh/artivisi/balaka/graph/badge.svg" alt="codecov"></a>
+  <a href="https://github.com/artivisi/aplikasi-akunting/actions/workflows/ci.yml"><img src="https://github.com/artivisi/aplikasi-akunting/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://sonarcloud.io/summary/new_code?id=artivisi_aplikasi-akunting"><img src="https://sonarcloud.io/api/project_badges/measure?project=artivisi_aplikasi-akunting&metric=alert_status" alt="Quality Gate Status"></a>
   <a href="https://sonarcloud.io/summary/new_code?id=artivisi_aplikasi-akunting"><img src="https://sonarcloud.io/api/project_badges/measure?project=artivisi_aplikasi-akunting&metric=security_rating" alt="Security Rating"></a>
   <a href="https://sonarcloud.io/summary/new_code?id=artivisi_aplikasi-akunting"><img src="https://sonarcloud.io/api/project_badges/measure?project=artivisi_aplikasi-akunting&metric=sqale_rating" alt="Maintainability Rating"></a>
@@ -56,7 +55,7 @@ Accounting application for Indonesian small businesses. Spring Boot 4.0.3 + Thym
 
 | Document | Description |
 |----------|-------------|
-| [User Manual](https://artivisi.com/balaka/) | End-user documentation (Indonesian) |
+| [User Manual](docs/user-manual/) | End-user documentation (Indonesian) |
 | [Features & Roadmap](docs/01-features-and-roadmap.md) | Current features and future plans |
 | [Architecture](docs/02-architecture.md) | Tech stack, data model, infrastructure |
 | [Operations Guide](docs/03-operations-guide.md) | Deployment, release, backup/restore |

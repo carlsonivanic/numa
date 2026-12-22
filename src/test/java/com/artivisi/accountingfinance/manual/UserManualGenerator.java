@@ -34,7 +34,7 @@ public class UserManualGenerator {
     /** Broken links, missing screenshots and missing images found while generating; generation fails on any. */
     private final List<String> problems = new ArrayList<>();
 
-    private static final String GITHUB_BLOB = "https://github.com/artivisi/balaka/blob/main/";
+    private static final String GITHUB_BLOB = "https://github.com/artivisi/aplikasi-akunting/blob/main/";
     private static final Pattern MARKDOWN_LINK = Pattern.compile("\\]\\(([^)\\s#]+\\.md)(#[^)\\s]*)?\\)");
     private static final Pattern SAME_FILE_LINK = Pattern.compile("\\]\\(#([^)\\s]+)\\)");
     private static final Pattern IMG_SRC = Pattern.compile("<img[^>]*\\ssrc=\"([^\"]+)\"");
@@ -116,7 +116,7 @@ public class UserManualGenerator {
         return List.of(
             // LANDING PAGE
             new SectionGroup("beranda", "Beranda", "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6", List.of(
-                new Section("beranda", "Dokumentasi Balaka", "index.md", List.of())
+                new Section("beranda", "Dokumentasi Numa", "index.md", List.of())
             )),
 
             // 1. SETUP AWAL & ADMINISTRASI
@@ -549,7 +549,7 @@ public class UserManualGenerator {
                 new Section("dev-decisions", "Decision Requests API", "17-decisions.md", List.of())
             )),
 
-            new SectionGroup("dev-extending", "Developer: Extending Balaka", "M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z", List.of(
+            new SectionGroup("dev-extending", "Developer: Extending Numa", "M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z", List.of(
                 new Section("dev-architecture", "Architecture", "01-architecture.md", List.of()),
                 new Section("dev-structure", "Project Structure", "02-project-structure.md", List.of()),
                 new Section("dev-adding", "Adding Features", "03-adding-features.md", List.of()),
@@ -652,7 +652,7 @@ public class UserManualGenerator {
                 """, group.id(), group.icon(), group.title(), sectionCount));
         }
 
-        return wrapInHtmlPage("Dokumentasi Balaka", String.format("""
+        return wrapInHtmlPage("Dokumentasi Numa", String.format("""
             <div class="max-w-5xl mx-auto px-6 py-12">
                 <div class="prose max-w-none mb-12">
                     %s
@@ -760,7 +760,7 @@ public class UserManualGenerator {
             </div>
             """, navHtml, sectionsHtml);
 
-        return wrapInHtmlPage(group.title() + " — Balaka", bodyContent, group.title());
+        return wrapInHtmlPage(group.title() + " — Numa", bodyContent, group.title());
     }
 
     /**
@@ -771,7 +771,7 @@ public class UserManualGenerator {
             <header class="bg-gradient-to-r from-primary-700 to-primary-800 text-white shadow-lg">
                 <div class="max-w-screen-xl mx-auto px-4 py-4 flex items-center justify-between">
                     <a href="index.html" class="flex items-center space-x-3">
-                        <span class="text-xl font-bold">Balaka</span>
+                        <span class="text-xl font-bold">Numa</span>
                     </a>
                     <span class="text-sm text-primary-200">%s</span>
                 </div>
@@ -779,7 +779,7 @@ public class UserManualGenerator {
             """, headerTitle) : """
             <header class="bg-gradient-to-r from-primary-700 to-primary-800 text-white shadow-lg">
                 <div class="max-w-screen-xl mx-auto px-4 py-4">
-                    <span class="text-xl font-bold">Balaka</span>
+                    <span class="text-xl font-bold">Numa</span>
                 </div>
             </header>
             """;
@@ -1214,7 +1214,7 @@ public class UserManualGenerator {
             <head>
                 <meta charset="UTF-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                <title>Panduan Pengguna - Balaka</title>
+                <title>Panduan Pengguna - Numa</title>
                 <script src="https://cdn.tailwindcss.com"></script>
                 <script>
                     tailwind.config = {
@@ -1263,13 +1263,12 @@ public class UserManualGenerator {
                     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                         <div class="flex items-center justify-between h-16">
                             <div class="flex items-center">
-                                <svg class="h-8 mr-3" viewBox="0 0 580 140">
-                                    <g transform="translate(1 10) scale(0.356)">
-                                        <path fill="white" d="M25.5 30.2c-.3.7-.4 26.9-.3 58.3l.3 57h99c109.8 0 102.7.4 117-6.9 11.5-5.9 20.1-14.7 24.3-24.8 3.8-9.1 5.2-15.7 5.2-24.4 0-21.9-12.3-41.6-32-51.3-4.7-2.3-11.6-5.1-15.5-6.3-7-2.2-7.5-2.2-102.3-2.6-77.3-.2-95.3-.1-95.7 1m181.6 29.2c15.8 3.4 23.9 10.5 27.5 24.2 3.4 13.4-5.5 27.6-20 31.8-4.8 1.4-14.4 1.6-80.3 1.4l-74.8-.3-.3-28c-.1-15.4 0-28.5.3-29.2.7-2 138.4-1.8 147.6.1M25.4 162.3c-.2.7-.3 6.5-.2 12.8l.3 11.4 95.5.5c94.5.5 95.6.5 101.1 2.6 9.2 3.6 12.1 5.4 18 11.5 15.3 15.6 18.9 39.7 8.8 57.6-5.2 9.1-15.4 16.3-27.6 19.5-3.7 1-23 1.3-82.8 1.3h-78v-54l83-.5 82.9-.5 1.3-11c.6-6 .9-11.2.7-11.5-.3-.3-46.1-.5-101.7-.5H25.5v107l97.9.3c102.1.2 102.7.2 116.6-3.9 12.9-3.8 25.5-11.3 33.7-20.1 12.2-13.2 19.2-33.4 18-52.7-1.1-17.2-6.5-31.4-16.8-43.9-8.8-10.7-22.1-19.5-34.9-23.1-2.5-.8-5.8-1.8-7.5-2.5-2.1-.8-32.7-1.2-104.8-1.4-84.7-.2-101.8-.1-102.3 1.1"/>
-                                    </g>
-                                    <text x="115" y="120" font-family="'Plus Jakarta Sans', sans-serif" font-size="140" font-weight="600" fill="white" letter-spacing="1">Balaka</text>
+                                <svg class="h-8 mr-3" viewBox="0 0 24 24">
+                                    <path d="M3 5.5A2.5 2.5 0 0 1 8 5.5V18.5A2.5 2.5 0 0 1 3 18.5Z" fill="#ffffff"/>
+                                    <path d="M7.9 6.4C9.3 4.3 11.5 3 14.1 3C18.3 3 21 5.9 21 10.3V12H16V11C16 9 14.8 7.8 13 7.8C10.2 7.8 8 9.9 8 13Z" fill="#ffffff"/>
+                                    <path d="M16 12H21V18.5A2.5 2.5 0 0 1 16 18.5Z" fill="#f0a35e"/>
                                 </svg>
-                                <span class="text-xl font-bold">Panduan Pengguna</span>
+                                <span class="text-xl font-bold">Numa: Panduan Pengguna</span>
                             </div>
                             <div class="flex items-center space-x-4 text-sm">
                                 <span class="hidden sm:inline">{{DATE}}</span>
@@ -1294,7 +1293,7 @@ public class UserManualGenerator {
                             {{SECTIONS}}
 
                             <footer class="text-center text-sm text-gray-500 py-8">
-                                <p>&copy; 2025 Balaka</p>
+                                <p>&copy; 2025 Numa</p>
                                 <p class="mt-1">Dokumentasi dibuat secara otomatis</p>
                             </footer>
                         </main>

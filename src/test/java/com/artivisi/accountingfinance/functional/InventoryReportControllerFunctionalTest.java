@@ -155,8 +155,8 @@ class InventoryReportControllerFunctionalTest extends PlaywrightTestBase {
     private void assertStockBalancePrint(Fixture f) {
         assertThat(page.locator("h1")).hasText("LAPORAN SALDO STOK");
         assertThat(page.locator("tbody tr").nth(1).locator("td")).hasText(new String[]{"2", f.fifo.getCode(),
-                f.fifo.getName(), f.category.getName(), "5.00", "pcs", "8,000", "40,000", "Stok Rendah"});
-        assertThat(page.locator("tfoot td")).hasText(new String[]{"Total:", "128,000", ""});
+                f.fifo.getName(), f.category.getName(), "5,00", "pcs", "8.000", "40.000", "Stok Rendah"});
+        assertThat(page.locator("tfoot td")).hasText(new String[]{"TOTAL", "128.000", ""});
     }
 
     private void assertStockBalanceExports(Fixture f) {
@@ -219,7 +219,7 @@ class InventoryReportControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/inventory/reports/stock-movement/print?" + categoryQuery);
         waitForPageLoad();
         assertThat(page.locator("h1")).hasText("LAPORAN MUTASI STOK");
-        assertThat(page.locator("tbody tr")).hasCount(10);
+        assertThat(page.locator("thead + tbody tr")).hasCount(10);
 
         assertStockMovementExports(f, categoryQuery);
     }
@@ -297,7 +297,7 @@ class InventoryReportControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
         assertThat(page.locator("h1")).hasText("LAPORAN PENILAIAN PERSEDIAAN");
         assertThat(page.locator("tbody tr")).hasCount(2);
-        assertThat(page.locator("tfoot td").last()).hasText("Rp 128,000");
+        assertThat(page.locator("tfoot td").last()).hasText("Rp 128.000");
 
         String stamp = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
         String pdf = pdfText(export("/inventory/reports/valuation/export/pdf?categoryId=" + f.category.getId(),
@@ -356,8 +356,8 @@ class InventoryReportControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
         assertThat(page.locator("h1")).hasText("LAPORAN PROFITABILITAS PRODUK");
         assertThat(page.locator("tbody tr")).hasCount(3);
-        assertThat(page.locator("tfoot td")).hasText(new String[]{"Total:", "13.00", "Rp 155,000", "Rp 108,000",
-                "Rp 47,000", "30.3%", "3"});
+        assertThat(page.locator("tfoot td")).hasText(new String[]{"TOTAL", "13,00", "Rp 155.000", "Rp 108.000",
+                "Rp 47.000", "30,3%", "3"});
 
         String pdf = pdfText(export("/inventory/reports/profitability/export/pdf?" + query,
                 "application/pdf", "profitabilitas-produk-20490301-20490331.pdf"));

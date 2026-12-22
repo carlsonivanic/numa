@@ -1,4 +1,4 @@
-# Numa accounting. Static app in ~/sites/numa, server numa-app:10000 (compose in ~/apps/numa). Source ~/local/numa.
+# Numa accounting. Static app in ~/sites/numa, server numa-app:10000 (compose in ~/apps/numa). Source ~/project/numa.
 # @numaspa must list the paths of web/spa-routes.json. Every other path goes to the server.
 @numa host numa.kkvj.my.id
 handle @numa {

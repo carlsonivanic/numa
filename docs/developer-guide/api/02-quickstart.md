@@ -1,17 +1,17 @@
 # API Quickstart
 
-Complete working example from zero to first API call using `curl`. Replace `https://balaka.example.com` with your Balaka instance URL.
+Complete working example from zero to first API call using `curl`. Replace `https://numa.example.com` with your Numa instance URL.
 
 ## Prerequisites
 
-- A running Balaka instance with at least one user account.
+- A running Numa instance with at least one user account.
 - `curl` and `jq` installed.
 
 ## 1. Obtain an Access Token
 
 ```bash
 # Step 1: Request a device code
-RESPONSE=$(curl -s -X POST https://balaka.example.com/api/device/code \
+RESPONSE=$(curl -s -X POST https://numa.example.com/api/device/code \
   -H "Content-Type: application/json" \
   -d '{"clientId": "my-script"}')
 
@@ -27,7 +27,7 @@ Open the URL in your browser, log in if needed, and click "Authorize".
 
 ```bash
 # Step 2: Poll for the token (run after authorizing in browser)
-TOKEN_RESPONSE=$(curl -s -X POST https://balaka.example.com/api/device/token \
+TOKEN_RESPONSE=$(curl -s -X POST https://numa.example.com/api/device/token \
   -H "Content-Type: application/json" \
   -d "{\"deviceCode\": \"$DEVICE_CODE\"}")
 
@@ -40,7 +40,7 @@ If you get `authorization_pending`, wait 5 seconds and try again.
 ## 2. Get Trial Balance
 
 ```bash
-curl -s https://balaka.example.com/api/analysis/trial-balance?asOfDate=2025-12-31 \
+curl -s https://numa.example.com/api/analysis/trial-balance?asOfDate=2025-12-31 \
   -H "Authorization: Bearer $TOKEN" | jq .
 ```
 
@@ -79,7 +79,7 @@ First, find a template ID. Use the Swagger UI at `/swagger-ui.html` to browse av
 
 ```bash
 # Create a draft transaction
-curl -s -X POST https://balaka.example.com/api/drafts \
+curl -s -X POST https://numa.example.com/api/drafts \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -125,7 +125,7 @@ Response:
 ```bash
 TX_ID="a1b2c3d4-..."  # from the response above
 
-curl -s -X POST "https://balaka.example.com/api/transactions/$TX_ID/post" \
+curl -s -X POST "https://numa.example.com/api/transactions/$TX_ID/post" \
   -H "Authorization: Bearer $TOKEN" | jq .
 ```
 
@@ -147,13 +147,13 @@ Response:
 ## 5. Verify in Trial Balance
 
 ```bash
-curl -s https://balaka.example.com/api/analysis/trial-balance?asOfDate=2025-12-31 \
+curl -s https://numa.example.com/api/analysis/trial-balance?asOfDate=2025-12-31 \
   -H "Authorization: Bearer $TOKEN" | jq '.data.items[] | select(.accountCode == "5-1200")'
 ```
 
 ## Full API Reference
 
-Browse the interactive API documentation at `/swagger-ui.html` on your Balaka instance (log in to the application first; anonymous visitors are sent to the login page). All endpoints under `/api/**` are documented with request/response schemas and examples.
+Browse the interactive API documentation at `/swagger-ui.html` on your Numa instance (log in to the application first; anonymous visitors are sent to the login page). All endpoints under `/api/**` are documented with request/response schemas and examples.
 
 ---
 

@@ -1,6 +1,6 @@
 # Updates
 
-Prosedur untuk upgrade versi aplikasi Balaka.
+Prosedur untuk upgrade versi aplikasi Numa.
 
 ## Versi
 
@@ -92,16 +92,16 @@ keluar dengan kode 0.
 
 ```bash
 # 1. Bootstrap: migrasi + ganti admin, lalu keluar
-docker run --rm --env-file /etc/balaka/production.env \
+docker run --rm --env-file /etc/numa/production.env \
   -e APP_BOOTSTRAP_ADMIN_USERNAME=ops \
   -e APP_BOOTSTRAP_ADMIN_PASSWORD='<minimal 12 karakter>' \
-  balaka:latest \
+  numa:latest \
   --spring.profiles.active=bootstrap \
   --app.bootstrap.exit-after-migrate=true
 
 # 2. Jalankan normal
-docker run -d --name balaka --env-file /etc/balaka/production.env \
-  -p 8080:8080 balaka:latest
+docker run -d --name numa --env-file /etc/numa/production.env \
+  -p 8080:8080 numa:latest
 ```
 
 `APP_BOOTSTRAP_ADMIN_USERNAME`/`APP_BOOTSTRAP_ADMIN_PASSWORD` hanya dihormati di
@@ -118,8 +118,8 @@ APP_ENCRYPTION_KEY=<base64 32 byte>
 APP_SETUP_ENABLED=false
 APP_STORAGE_DOCUMENTS_PATH=/data/documents
 SPRING_PROFILES_ACTIVE=production
-SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/balaka
-SPRING_DATASOURCE_USERNAME=balaka
+SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/numa
+SPRING_DATASOURCE_USERNAME=numa
 SPRING_DATASOURCE_PASSWORD=<rahasia>
 ```
 
@@ -165,7 +165,7 @@ Proses:
 
 ## Flyway Migration Caveats
 
-Balaka menggunakan konsolidasi migrasi V001-V004 yang sudah dijalankan di production, ditambah migrasi baru mulai V005. V001-V004 tidak boleh diubah lagi — skema baru selalu masuk sebagai file migrasi baru. Ini memiliki implikasi saat update:
+Numa menggunakan konsolidasi migrasi V001-V004 yang sudah dijalankan di production, ditambah migrasi baru mulai V005. V001-V004 tidak boleh diubah lagi — skema baru selalu masuk sebagai file migrasi baru. Ini memiliki implikasi saat update:
 
 ### Migrasi Baru (Tidak Bermasalah)
 

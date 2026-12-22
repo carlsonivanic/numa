@@ -48,4 +48,4 @@ Tutorial ini mengikuti siklus keuangan 1 tahun penuh (Januari-Desember 2025):
 
 Kedai Kopi Nusantara beroperasi rugi di tahun 2025 — beban gaji dan sewa masih melebihi pendapatan. Ini umum terjadi pada kedai kopi yang sedang dalam fase pertumbuhan, terutama dengan 6 karyawan di level gaji 5 juta. Penjelasan lebih lanjut di [Pajak UMKM](07-tax-umkm.md#mengapa-rugi-itu-wajar-untuk-kedai-kopi-yang-bertumbuh).
 
-Semua angka ini dihasilkan oleh aplikasi Balaka melalui simulasi demo data.
+Semua angka ini dihasilkan oleh aplikasi Numa melalui simulasi demo data.

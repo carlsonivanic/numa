@@ -102,7 +102,7 @@ Be careful with short or generic titles that might accidentally match multiple H
 
 ## CI Generation and Publishing
 
-The `Build & Test` job in `ci.yml` runs the whole suite, which takes every manual screenshot, then runs `UserManualGenerator`. On a push to `main` the `Publish User Manual` job deploys `target/user-manual` to GitHub Pages (artivisi.com/balaka/). No test list needs maintaining.
+The `Build & Test` job in `ci.yml` runs the whole suite, which takes every manual screenshot, then runs `UserManualGenerator`. On a push to `main` the `Publish User Manual` job deploys `target/user-manual` to GitHub Pages (artivisi.com/numa/). No test list needs maintaining.
 
 Generation fails, and with it the build, when:
 

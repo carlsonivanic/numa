@@ -19,7 +19,7 @@ import java.util.UUID;
 
 /**
  * One answer option of a decision request. payload: {"journal": {transactionDate, description, lines: [{accountId,
- * debit, credit}]}}, {"value": "..."} or {"data": {...}} (structured data Balaka stores and never executes).
+ * debit, credit}]}}, {"value": "..."} or {"data": {...}} (structured data Numa stores and never executes).
  */
 @Entity
 @Table(name = "decision_options")

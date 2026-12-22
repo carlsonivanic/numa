@@ -445,9 +445,6 @@ public class TaxExportApiController {
     @Operation(summary = "Combined financial statements PDF (Neraca + Laba Rugi)",
             description = "Generates a PDF with Balance Sheet and Income Statement for Coretax SPT upload.")
     public ResponseEntity<byte[]> getFinancialStatementsPdf(@RequestParam int year) {
-        com.artivisi.accountingfinance.entity.CompanyConfig config = companyConfigRepository.findFirst()
-                .orElseThrow(() -> new IllegalStateException("Company config not found"));
-
         LocalDate startDate = LocalDate.of(year, Month.JANUARY, 1);
         LocalDate endDate = LocalDate.of(year, Month.DECEMBER, 31);
 
@@ -455,9 +452,7 @@ public class TaxExportApiController {
         ReportService.IncomeStatementReport incomeStatement =
                 reportService.generateIncomeStatementExcludingClosing(startDate, endDate);
 
-        byte[] pdf = reportExportService.exportFinancialStatementsPdf(
-                config.getCompanyName(), config.getNpwp(),
-                balanceSheet, incomeStatement, year);
+        byte[] pdf = reportExportService.exportFinancialStatementsPdf(balanceSheet, incomeStatement, year);
 
         auditAccess("financial-statements-pdf", Map.of("year", String.valueOf(year)));
 

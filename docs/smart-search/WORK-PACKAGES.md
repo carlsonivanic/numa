@@ -34,7 +34,7 @@ Tests:
 ## WP-02 Command palette UI
 
 Scope:
-- Alpine component `commandPalette` in `alpine-components.js`: open/close, global keydown (Cmd/Ctrl+K, `/` outside inputs, Esc), debounce 120 ms, seq counter, flat active index across groups, Enter / Cmd+Enter, recents in localStorage `balaka-search-recent`, highlight matched tokens (escape HTML; build highlight with DOM text nodes or `x-text` segments, never `x-html` on user/data strings).
+- Alpine component `commandPalette` in `alpine-components.js`: open/close, global keydown (Cmd/Ctrl+K, `/` outside inputs, Esc), debounce 120 ms, seq counter, flat active index across groups, Enter / Cmd+Enter, recents in localStorage `numa-search-recent`, highlight matched tokens (escape HTML; build highlight with DOM text nodes or `x-text` segments, never `x-html` on user/data strings).
 - Markup in `layouts/main.html` (one modal, included once) + trigger button in desktop top bar and mobile header. If the layout has no desktop top bar, put the trigger at the top of the sidebar under the logo.
 - Icons per type (inline SVG, Heroicons outline like the rest of the sidebar).
 - Regenerate `app.css`.

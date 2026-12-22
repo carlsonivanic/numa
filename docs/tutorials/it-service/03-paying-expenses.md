@@ -55,7 +55,7 @@ Beban bertambah (debit), bank berkurang (kredit). Setiap pengeluaran mengurangi 
 
 ## Tips
 
-- **Catat segera** — jangan tunda pencatatan, karena saldo bank di Balaka harus cocok dengan mutasi bank
+- **Catat segera** — jangan tunda pencatatan, karena saldo bank di Numa harus cocok dengan mutasi bank
 - **Gunakan referensi** — isi nomor invoice/kwitansi vendor sebagai referensi untuk pelacakan
 - **Bukti dokumen** — upload foto kwitansi/invoice sebagai lampiran transaksi
 

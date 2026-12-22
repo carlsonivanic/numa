@@ -511,7 +511,7 @@ class CspAlpineTest extends PlaywrightTestBase {
         page.navigate(baseUrl() + "/bank-reconciliation/reconciliations/" + reconciliation.getId() + "/report/print");
         waitForPageLoad();
 
-        assertThat(page.locator("h1")).hasText("Laporan Rekonsiliasi Bank");
+        assertThat(page.locator("h1")).hasText("LAPORAN REKONSILIASI BANK");
         assertThat(page.evaluate("getComputedStyle(document.body).fontSize")).isEqualTo("12px");
         assertThat(page.evaluate("getComputedStyle(document.querySelector('td.cell-emphasis')).fontWeight")).isEqualTo("700");
         assertThat(page.evaluate("getComputedStyle(document.querySelector('tr.row-difference')).borderTopStyle")).isEqualTo("double");

@@ -2,123 +2,103 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Laporan Rekonsiliasi Bank - Cetak</title>
-    <style th:attr="nonce=${cspNonce}">
-        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 20px; font-size: 12px; color: #333; }
-        h1 { font-size: 18px; margin-bottom: 4px; }
-        h2 { font-size: 14px; margin-top: 20px; margin-bottom: 8px; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
-        .meta { color: #666; font-size: 11px; margin-bottom: 16px; }
-        table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
-        th, td { padding: 4px 8px; text-align: left; border-bottom: 1px solid #eee; }
-        th { background: #f5f5f5; font-weight: 600; font-size: 11px; text-transform: uppercase; }
-        .text-right { text-align: right; }
-        .font-mono { font-family: 'Courier New', monospace; }
-        .total-row { font-weight: 700; border-top: 2px solid #333; }
-        .pl-4 { padding-left: 24px; }
-        .text-green { color: #16a34a; }
-        .text-red { color: #dc2626; }
-        .row-separator { border-top: 3px solid #333; }
-        .row-difference { border-top: 3px double #333; }
-        .cell-emphasis { font-size: 14px; font-weight: 700; }
-        @media print { body { margin: 0; } }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title >Laporan Rekonsiliasi Bank - Cetak</title>
+    <style th:insert="~{fragments/print-styles :: base}" th:attr="nonce=${cspNonce}">/* loaded via Thymeleaf */</style>
+    <style th:attr="nonce=${cspNonce}">@page { size: A4; } tr.row-difference td.cell-emphasis { font-weight: 700; background: #ecf3f3; } tr.row-difference { border-top: 3px double #0b5f6b; }</style>
 </head>
 <body>
-    <h1>Laporan Rekonsiliasi Bank</h1>
-    <div class="meta">
-        <span th:text="${recon.bankAccount.bankName}">BCA</span> |
-        Periode: <span th:text="${#temporals.format(recon.periodStart, 'dd/MM/yyyy') + ' - ' + #temporals.format(recon.periodEnd, 'dd/MM/yyyy')}">01/01 - 31/01</span> |
-        Status: <span th:text="${recon.status.indonesianName}">Selesai</span>
-        <span th:if="${recon.completedAt != null}">
-            | Diselesaikan: <span th:text="${#temporals.format(recon.completedAt, 'dd/MM/yyyy HH:mm')}">01/02 10:00</span>
-            oleh <span th:text="${recon.completedBy}">admin</span>
-        </span>
-    </div>
+    <div th:replace="~{fragments/print-styles :: controls(null)}"></div>
 
-    <h2>Ringkasan</h2>
-    <table>
-        <thead>
-            <tr><th>Keterangan</th><th class="text-right">Jumlah</th></tr>
-        </thead>
-        <tbody>
-            <tr><td>Total Item Mutasi</td><td class="text-right" th:text="${summary['totalItems']}">0</td></tr>
-            <tr><td>Item Cocok</td><td class="text-right" th:text="${summary['matchedCount']}">0</td></tr>
-            <tr><td>Hanya di Bank</td><td class="text-right" th:text="${summary['bankOnlyCount']}">0</td></tr>
-            <tr><td>Hanya di Buku</td><td class="text-right" th:text="${summary['bookOnlyCount']}">0</td></tr>
-        </tbody>
-    </table>
+    <div class="container">
+        <div th:replace="~{fragments/print-styles :: letterhead('LAPORAN REKONSILIASI BANK', ${'Periode: ' + #temporals.format(recon.periodStart, 'd MMMM yyyy', idLocale) + ' - ' + #temporals.format(recon.periodEnd, 'd MMMM yyyy', idLocale)})}"></div>
 
-    <h2>Laporan Rekonsiliasi</h2>
-    <table>
-        <thead>
-            <tr><th>Keterangan</th><th class="text-right">Jumlah</th></tr>
-        </thead>
-        <tbody>
-        <tr>
-            <td>Saldo per Buku Besar</td>
-            <td class="text-right font-mono" th:text="${#numbers.formatDecimal(statement['bookBalance'], 1, 'COMMA', 2, 'POINT')}">0</td>
-        </tr>
-        <tr>
-            <td class="pl-4">+ Kredit hanya di bank</td>
-            <td class="text-right font-mono text-green" th:text="${#numbers.formatDecimal(statement['bankOnlyCreditTotal'], 1, 'COMMA', 2, 'POINT')}">0</td>
-        </tr>
-        <tr>
-            <td class="pl-4">- Debit hanya di bank</td>
-            <td class="text-right font-mono text-red" th:text="${#numbers.formatDecimal(statement['bankOnlyDebitTotal'], 1, 'COMMA', 2, 'POINT')}">0</td>
-        </tr>
-        <tr class="total-row">
-            <td>Saldo Buku Disesuaikan</td>
-            <td class="text-right font-mono" th:text="${#numbers.formatDecimal(statement['adjustedBookBalance'], 1, 'COMMA', 2, 'POINT')}">0</td>
-        </tr>
-        <tr class="row-separator">
-            <td>Saldo per Bank</td>
-            <td class="text-right font-mono" th:text="${#numbers.formatDecimal(statement['bankBalance'], 1, 'COMMA', 2, 'POINT')}">0</td>
-        </tr>
-        <tr>
-            <td class="pl-4">+ Setoran hanya di buku</td>
-            <td class="text-right font-mono text-green" th:text="${#numbers.formatDecimal(statement['bookOnlyDebitTotal'], 1, 'COMMA', 2, 'POINT')}">0</td>
-        </tr>
-        <tr>
-            <td class="pl-4">- Pembayaran hanya di buku</td>
-            <td class="text-right font-mono text-red" th:text="${#numbers.formatDecimal(statement['bookOnlyCreditTotal'], 1, 'COMMA', 2, 'POINT')}">0</td>
-        </tr>
-        <tr class="total-row">
-            <td>Saldo Bank Disesuaikan</td>
-            <td class="text-right font-mono" th:text="${#numbers.formatDecimal(statement['adjustedBankBalance'], 1, 'COMMA', 2, 'POINT')}">0</td>
-        </tr>
-        <tr class="row-difference">
-            <td class="cell-emphasis">SELISIH</td>
-            <td class="text-right font-mono cell-emphasis"
-                th:text="${#numbers.formatDecimal(statement['difference'], 1, 'COMMA', 2, 'POINT')}"
-                th:classappend="${statement['difference'].compareTo(T(java.math.BigDecimal).ZERO) != 0} ? 'text-red' : 'text-green'">0</td>
-        </tr>
-        </tbody>
-    </table>
+        <div class="meta-block">
+            <div class="addressee">
+                <div class="label">Rekening</div>
+                <div class="name" th:text="${recon.bankAccount.bankName}">BCA</div>
+                <div class="details" th:text="${recon.bankAccount.accountNumber}">1234567890</div>
+            </div>
+            <table class="meta-table">
+                <tr><td>Status</td><td th:text="${recon.status.indonesianName}">Selesai</td></tr>
+                <tr th:if="${recon.completedAt != null}"><td>Diselesaikan</td><td th:text="${#temporals.format(recon.completedAt, 'dd/MM/yyyy HH:mm') + ' oleh ' + recon.completedBy}">01/02 10:00</td></tr>
+                <tr><td>Mutasi</td><td th:text="|${summary['totalItems']} item, ${summary['matchedCount']} cocok|">0</td></tr>
+                <tr><td>Belum cocok</td><td th:text="|${summary['bankOnlyCount']} hanya di bank, ${summary['bookOnlyCount']} hanya di buku|">0</td></tr>
+            </table>
+        </div>
 
-    <div th:if="${outstanding != null && !outstanding.isEmpty()}">
-        <h2>Item Outstanding</h2>
         <table>
             <thead>
-                <tr>
-                    <th>Tipe</th>
-                    <th>Tanggal</th>
-                    <th>Deskripsi</th>
-                    <th class="text-right">Jumlah</th>
-                    <th>Catatan</th>
-                </tr>
+                <tr><th>Keterangan</th><th class="text-right">Jumlah</th></tr>
             </thead>
             <tbody>
-                <tr th:each="item : ${outstanding}">
-                    <td th:text="${item.matchStatus.indonesianName}">Type</td>
-                    <td th:text="${item.statementItem != null ? #temporals.format(item.statementItem.transactionDate, 'dd/MM/yyyy') : (item.transaction != null ? #temporals.format(item.transaction.transactionDate, 'dd/MM/yyyy') : '-')}">01/01</td>
-                    <td th:text="${item.statementItem != null ? item.statementItem.description : (item.transaction != null ? item.transaction.description : '-')}">Desc</td>
-                    <td class="text-right font-mono" th:text="${item.statementItem != null ? #numbers.formatDecimal(item.statementItem.netAmount.abs(), 1, 'COMMA', 0, 'POINT') : (item.transaction != null ? #numbers.formatDecimal(item.transaction.amount, 1, 'COMMA', 0, 'POINT') : '-')}">0</td>
-                    <td th:text="${item.notes != null ? item.notes : '-'}">-</td>
-                </tr>
+            <tr>
+                <td>Saldo per Buku Besar</td>
+                <td class="text-right" th:text="${#numbers.formatDecimal(statement['bookBalance'], 1, 'POINT', 2, 'COMMA')}">0</td>
+            </tr>
+            <tr>
+                <td class="pl-4">+ Kredit hanya di bank</td>
+                <td class="text-right" th:text="${#numbers.formatDecimal(statement['bankOnlyCreditTotal'], 1, 'POINT', 2, 'COMMA')}">0</td>
+            </tr>
+            <tr>
+                <td class="pl-4">- Debit hanya di bank</td>
+                <td class="text-right" th:text="${#numbers.formatDecimal(statement['bankOnlyDebitTotal'], 1, 'POINT', 2, 'COMMA')}">0</td>
+            </tr>
+            <tr class="strong">
+                <td>Saldo Buku Disesuaikan</td>
+                <td class="text-right" th:text="${#numbers.formatDecimal(statement['adjustedBookBalance'], 1, 'POINT', 2, 'COMMA')}">0</td>
+            </tr>
+            <tr>
+                <td>Saldo per Bank</td>
+                <td class="text-right" th:text="${#numbers.formatDecimal(statement['bankBalance'], 1, 'POINT', 2, 'COMMA')}">0</td>
+            </tr>
+            <tr>
+                <td class="pl-4">+ Setoran hanya di buku</td>
+                <td class="text-right" th:text="${#numbers.formatDecimal(statement['bookOnlyDebitTotal'], 1, 'POINT', 2, 'COMMA')}">0</td>
+            </tr>
+            <tr>
+                <td class="pl-4">- Pembayaran hanya di buku</td>
+                <td class="text-right" th:text="${#numbers.formatDecimal(statement['bookOnlyCreditTotal'], 1, 'POINT', 2, 'COMMA')}">0</td>
+            </tr>
+            <tr class="strong">
+                <td>Saldo Bank Disesuaikan</td>
+                <td class="text-right" th:text="${#numbers.formatDecimal(statement['adjustedBankBalance'], 1, 'POINT', 2, 'COMMA')}">0</td>
+            </tr>
+            <tr class="row-difference">
+                <td class="cell-emphasis">SELISIH</td>
+                <td class="text-right cell-emphasis"
+                    th:text="${#numbers.formatDecimal(statement['difference'], 1, 'POINT', 2, 'COMMA')}"
+                    th:classappend="${statement['difference'].compareTo(T(java.math.BigDecimal).ZERO) != 0} ? 'text-red' : ''">0</td>
+            </tr>
             </tbody>
         </table>
-    </div>
 
+        <div th:if="${outstanding != null && !outstanding.isEmpty()}">
+            <h2>Item Outstanding</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Tipe</th>
+                        <th>Tanggal</th>
+                        <th>Deskripsi</th>
+                        <th class="text-right">Jumlah</th>
+                        <th>Catatan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="item : ${outstanding}">
+                        <td th:text="${item.matchStatus.indonesianName}">Type</td>
+                        <td th:text="${item.statementItem != null ? #temporals.format(item.statementItem.transactionDate, 'dd/MM/yyyy') : (item.transaction != null ? #temporals.format(item.transaction.transactionDate, 'dd/MM/yyyy') : '-')}">01/01</td>
+                        <td th:text="${item.statementItem != null ? item.statementItem.description : (item.transaction != null ? item.transaction.description : '-')}">Desc</td>
+                        <td class="text-right" th:text="${item.statementItem != null ? #numbers.formatDecimal(item.statementItem.netAmount.abs(), 1, 'POINT', 0, 'COMMA') : (item.transaction != null ? #numbers.formatDecimal(item.transaction.amount, 1, 'POINT', 0, 'COMMA') : '-')}">0</td>
+                        <td th:text="${item.notes != null ? item.notes : '-'}">-</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:replace="~{fragments/print-styles :: printed}"></div>
+    </div>
     <script th:attr="nonce=${cspNonce}">globalThis.print();</script>
 </body>
 </html>

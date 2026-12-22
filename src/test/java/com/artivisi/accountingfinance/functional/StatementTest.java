@@ -156,20 +156,21 @@ class StatementTest extends PlaywrightTestBase {
         navigateTo("/statements/client/" + h.client.getCode() + "/print?dateFrom=" + YEAR + "-02-01&dateTo=" + YEAR + "-02-28");
         waitForPageLoad();
 
-        assertThat(page.locator("h1")).hasText("Laporan Piutang — " + h.client.getName());
-        assertThat(page.locator(".header p.mono")).hasText(h.client.getCode());
-        assertThat(page.locator(".period")).hasText("Periode: 01 Feb " + YEAR + " - 28 Feb " + YEAR);
+        assertThat(page.locator("h1")).hasText("LAPORAN PIUTANG");
+        assertThat(page.locator(".addressee .name")).hasText(h.client.getName());
+        assertThat(page.locator(".addressee .details")).hasText(h.client.getCode());
+        assertThat(page.locator(".report-period")).hasText("Periode: 1 Februari " + YEAR + " - 28 Februari " + YEAR);
         assertThat(page.locator("thead th").nth(4)).hasText("Invoice");
-        Locator rows = page.locator("tbody tr");
+        Locator rows = page.locator(".entries tbody tr");
         assertThat(rows).hasCount(6);
-        assertThat(rows.nth(0).locator("td")).hasText(new String[] {"01 Feb " + YEAR, "Saldo Awal", "-", "-", "Rp 3,000,000"});
+        assertThat(rows.nth(0).locator("td")).hasText(new String[] {"01 Feb " + YEAR, "Saldo Awal", "-", "-", "Rp 3.000.000"});
         assertThat(rows.nth(1).locator("td")).hasText(new String[] {
                 "05 Feb " + YEAR, "Invoice", h.february.getInvoiceNumber(), "Invoice " + h.february.getInvoiceNumber(),
-                "Rp 8,880,000", "-", "Rp 11,880,000"});
+                "Rp 8.880.000", "-", "Rp 11.880.000"});
         assertThat(rows.nth(3).locator("td")).hasText(new String[] {
                 "10 Feb " + YEAR, "Pembayaran", "TRF-FEB-1", "Pembayaran " + h.february.getInvoiceNumber(),
-                "-", "Rp 3,000,000", "Rp 10,880,000"});
-        assertThat(rows.nth(5).locator("td")).hasText(new String[] {"28 Feb " + YEAR, "Saldo Akhir", "-", "-", "Rp 9,880,000"});
+                "-", "Rp 3.000.000", "Rp 10.880.000"});
+        assertThat(rows.nth(5).locator("td")).hasText(new String[] {"28 Feb " + YEAR, "Saldo Akhir", "-", "-", "Rp 9.880.000"});
     }
 
     @Test
@@ -200,13 +201,14 @@ class StatementTest extends PlaywrightTestBase {
 
         navigateTo("/statements/vendor/" + vendor.getCode() + "/print?dateFrom=" + YEAR + "-02-01&dateTo=" + YEAR + "-02-28");
         waitForPageLoad();
-        assertThat(page.locator("h1")).hasText("Laporan Hutang — " + vendor.getName());
-        Locator rows = page.locator("tbody tr");
+        assertThat(page.locator("h1")).hasText("LAPORAN HUTANG");
+        assertThat(page.locator(".addressee .name")).hasText(vendor.getName());
+        Locator rows = page.locator(".entries tbody tr");
         assertThat(rows).hasCount(4);
         assertThat(rows.nth(1).locator("td")).hasText(new String[] {
                 "12 Feb " + YEAR, "Tagihan", february.getBillNumber(), "Tagihan " + february.getBillNumber(),
-                "Rp 2,220,000", "-", "Rp 4,720,000"});
-        assertThat(rows.nth(3).locator("td").last()).hasText("Rp 2,500,000");
+                "Rp 2.220.000", "-", "Rp 4.720.000"});
+        assertThat(rows.nth(3).locator("td").last()).hasText("Rp 2.500.000");
     }
 
     /**

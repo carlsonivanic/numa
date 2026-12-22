@@ -1,6 +1,6 @@
 # Training Klien
 
-Panduan untuk melatih staf klien menggunakan Balaka.
+Panduan untuk melatih staf klien menggunakan Numa.
 
 ## Prinsip Training
 
@@ -107,7 +107,7 @@ Panduan untuk melatih staf klien menggunakan Balaka.
 
 ### Hari 4: Pajak (2 jam)
 
-**Tujuan**: Pengguna memahami pelaporan pajak melalui Balaka.
+**Tujuan**: Pengguna memahami pelaporan pajak melalui Numa.
 
 **Materi:**
 
@@ -127,7 +127,7 @@ Panduan untuk melatih staf klien menggunakan Balaka.
    - Laporan PPN
 
 4. **SPT Tahunan** (30 menit)
-   - Data apa saja yang bisa diexport dari Balaka
+   - Data apa saja yang bisa diexport dari Numa
    - Rekonsiliasi fiskal
    - Lampiran-lampiran SPT Tahunan Badan
 

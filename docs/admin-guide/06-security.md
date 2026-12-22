@@ -1,10 +1,10 @@
 # Security
 
-Konfigurasi keamanan aplikasi Balaka — RBAC, enkripsi, headers, dan audit.
+Konfigurasi keamanan aplikasi Numa — RBAC, enkripsi, headers, dan audit.
 
 ## Role-Based Access Control (RBAC)
 
-Balaka menggunakan 6 role dengan permission yang bersifat aditif (user bisa memiliki lebih dari satu role):
+Numa menggunakan 6 role dengan permission yang bersifat aditif (user bisa memiliki lebih dari satu role):
 
 ### Daftar Role
 
@@ -122,7 +122,7 @@ Detail implementasi:
 
 ## Content Security Policy (CSP)
 
-Balaka mengimplementasikan CSP strict dengan dynamic nonce:
+Numa mengimplementasikan CSP strict dengan dynamic nonce:
 
 ```
 Content-Security-Policy:

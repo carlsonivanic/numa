@@ -4,13 +4,13 @@ Panduan mereview, menyesuaikan, dan membuat template jurnal untuk klien.
 
 ## Konsep Template Jurnal
 
-Template jurnal adalah fitur inti Balaka yang memungkinkan pengguna mencatat transaksi tanpa harus mengetahui akun mana yang di-debit atau di-kredit. Pengguna cukup:
+Template jurnal adalah fitur inti Numa yang memungkinkan pengguna mencatat transaksi tanpa harus mengetahui akun mana yang di-debit atau di-kredit. Pengguna cukup:
 
 1. Pilih template (misal: "Bayar Beban Sewa")
 2. Isi jumlah
 3. Klik Simpan & Posting
 
-Balaka otomatis membuat jurnal akuntansi yang benar.
+Numa otomatis membuat jurnal akuntansi yang benar.
 
 ## Review Template Bawaan
 

@@ -1,6 +1,6 @@
 # Onboarding Klien Baru
 
-Checklist dan langkah-langkah lengkap untuk menambahkan klien baru ke Balaka.
+Checklist dan langkah-langkah lengkap untuk menambahkan klien baru ke Numa.
 
 ## Checklist Onboarding
 
@@ -46,7 +46,7 @@ Sebelum memulai, kumpulkan informasi berikut dari klien:
 Kirim request ke ArtiVisi dengan informasi:
 - Nama perusahaan klien
 - Seed pack yang dipilih (IT Service / Online Seller / Coffee Shop / Campus)
-- Subdomain yang diinginkan (misal: `majuteknologi.balaka.id`)
+- Subdomain yang diinginkan (misal: `majuteknologi.numa.example`)
 
 ArtiVisi akan menyediakan:
 - Instance baru dengan database kosong

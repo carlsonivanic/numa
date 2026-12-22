@@ -1,6 +1,7 @@
 package com.artivisi.accountingfinance.service;
 
 import com.artivisi.accountingfinance.entity.ChartOfAccount;
+import com.artivisi.accountingfinance.entity.CompanyConfig;
 import com.artivisi.accountingfinance.enums.AccountType;
 import com.artivisi.accountingfinance.enums.NormalBalance;
 import org.junit.jupiter.api.BeforeEach;
@@ -9,6 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.openpdf.text.pdf.PdfReader;
+import org.openpdf.text.pdf.parser.PdfTextExtractor;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -18,6 +21,9 @@ import java.nio.file.Paths;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
 
 /**
  * This test generates actual export files to /tmp/reports for manual verification.
@@ -32,12 +38,23 @@ class GenerateExportFilesTest {
     @Mock
     private InventoryReportService inventoryReportService;
 
+    @Mock
+    private CompanyConfigService companyConfigService;
+
+    @Mock
+    private DocumentStorageService documentStorageService;
+
     private ReportExportService exportService;
     private Path outputDir;
 
     @BeforeEach
     void setUp() throws IOException {
-        exportService = new ReportExportService(depreciationReportService, inventoryReportService);
+        exportService = new ReportExportService(depreciationReportService, inventoryReportService,
+                new PdfKit(companyConfigService, documentStorageService));
+        CompanyConfig company = new CompanyConfig();
+        company.setCompanyName("PT Contoh Usaha");
+        company.setNpwp("01.234.567.8-901.000");
+        when(companyConfigService.getConfig()).thenReturn(company);
         outputDir = Paths.get("/tmp/reports");
         Files.createDirectories(outputDir);
     }
@@ -92,6 +109,12 @@ class GenerateExportFilesTest {
 
         byte[] pdfBytes = exportService.exportTrialBalanceToPdf(report);
         byte[] excelBytes = exportService.exportTrialBalanceToExcel(report);
+
+        try (PdfReader reader = new PdfReader(pdfBytes)) {
+            assertThat(new PdfTextExtractor(reader).getTextFromPage(1))
+                    .contains("PT Contoh Usaha", "NPWP 01.234.567.8-901.000", "TOTAL", "223.000.000")
+                    .doesNotContain("ArtiVisi");
+        }
 
         Files.write(outputDir.resolve("neraca-saldo.pdf"), pdfBytes);
         Files.write(outputDir.resolve("neraca-saldo.xlsx"), excelBytes);

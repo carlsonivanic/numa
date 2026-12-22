@@ -1,5 +1,6 @@
 package com.artivisi.accountingfinance.config;
 
+import com.artivisi.accountingfinance.service.CompanyConfigService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Component;
@@ -7,15 +8,21 @@ import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.view.RedirectView;
 
+import java.util.Locale;
+
 @Component
 public class ThemeInterceptor implements HandlerInterceptor {
 
     private final ThemeConfig themeConfig;
     private final DemoModeConfig demoModeConfig;
 
-    public ThemeInterceptor(ThemeConfig themeConfig, DemoModeConfig demoModeConfig) {
+    private final CompanyConfigService companyConfigService;
+
+    public ThemeInterceptor(ThemeConfig themeConfig, DemoModeConfig demoModeConfig,
+                            CompanyConfigService companyConfigService) {
         this.themeConfig = themeConfig;
         this.demoModeConfig = demoModeConfig;
+        this.companyConfigService = companyConfigService;
     }
 
     @Override
@@ -24,6 +31,11 @@ public class ThemeInterceptor implements HandlerInterceptor {
         if (modelAndView != null && !isRedirect(modelAndView)) {
             modelAndView.addObject("theme", themeConfig);
             modelAndView.addObject("demoMode", demoModeConfig.isDemoMode());
+            if (modelAndView.getViewName() != null && modelAndView.getViewName().endsWith("print")) {
+                // The letterhead of fragments/print-styles.html. Printed documents are in Indonesian for every reader.
+                modelAndView.addObject("company", companyConfigService.getConfig());
+                modelAndView.addObject("idLocale", Locale.of("id", "ID"));
+            }
         }
     }
 

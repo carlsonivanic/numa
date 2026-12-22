@@ -1,11 +1,11 @@
 # API Authentication
 
-Balaka uses OAuth 2.0 Device Authorization Flow ([RFC 8628](https://tools.ietf.org/html/rfc8628)) for API authentication. This flow is designed for devices and CLI tools that cannot open a browser-based login form directly.
+Numa uses OAuth 2.0 Device Authorization Flow ([RFC 8628](https://tools.ietf.org/html/rfc8628)) for API authentication. This flow is designed for devices and CLI tools that cannot open a browser-based login form directly.
 
 ## Authentication Flow
 
 ```
-CLI/Device                    Balaka API                     Browser
+CLI/Device                    Numa API                     Browser
     |                             |                             |
     |-- POST /api/device/code --->|                             |
     |<-- deviceCode, userCode ----|                             |
@@ -40,8 +40,8 @@ Response:
 {
   "deviceCode": "abc123...",
   "userCode": "ABCD-EFGH",
-  "verificationUri": "https://balaka.example.com/device",
-  "verificationUriComplete": "https://balaka.example.com/device?code=ABCD-EFGH",
+  "verificationUri": "https://numa.example.com/device",
+  "verificationUriComplete": "https://numa.example.com/device?code=ABCD-EFGH",
   "expiresIn": 900,
   "interval": 5
 }
@@ -55,7 +55,7 @@ Response:
 
 ### Step 2: User Authorization
 
-The user opens `verificationUriComplete` in their browser (or navigates to `verificationUri` and enters the `userCode` manually). They must be logged in to Balaka. After entering the code, they click "Authorize" to grant access.
+The user opens `verificationUriComplete` in their browser (or navigates to `verificationUri` and enters the `userCode` manually). They must be logged in to Numa. After entering the code, they click "Authorize" to grant access.
 
 ### Step 3: Poll for Token
 

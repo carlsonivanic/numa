@@ -180,7 +180,7 @@ public class DataExportService {
         StringBuilder manifest = new StringBuilder();
         manifest.append("# Data Export Manifest\n\n");
         manifest.append("Export Date: ").append(LocalDateTime.now(ZoneId.systemDefault()).format(DATETIME_FORMATTER)).append("\n");
-        manifest.append("Application: Balaka\n");
+        manifest.append("Application: Numa\n");
         manifest.append("Format Version: 2.0\n\n");
 
         if (config != null) {

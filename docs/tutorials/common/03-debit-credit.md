@@ -68,9 +68,9 @@ Beban diakui (debit), hutang terbentuk (kredit). Pembayaran gaji dan BPJS dilaku
 - **Debit bukan berarti pengeluaran.** Debit berarti sisi kiri jurnal.
 - **Kredit bukan berarti pemasukan.** Kredit berarti sisi kanan jurnal.
 - **Total debit selalu = total kredit.** Jika tidak seimbang, ada kesalahan.
-- **Anda tidak perlu hafal aturan ini.** Template jurnal di Balaka otomatis menentukan akun mana yang di-debit dan di-kredit.
+- **Anda tidak perlu hafal aturan ini.** Template jurnal di Numa otomatis menentukan akun mana yang di-debit dan di-kredit.
 
 ## Langkah Selanjutnya
 
-- [Template Jurnal](04-journal-templates.md) — cara Balaka mengotomasi pencatatan debit/kredit
+- [Template Jurnal](04-journal-templates.md) — cara Numa mengotomasi pencatatan debit/kredit
 - [Laporan Keuangan](05-financial-reports.md) — cara membaca hasil pencatatan

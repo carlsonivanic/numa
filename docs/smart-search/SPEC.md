@@ -1,6 +1,6 @@
 # Smart Search (Cmd+K) - Spec
 
-Global command palette for Balaka. Press Cmd+K (macOS) or Ctrl+K (others) on any page, type anything, and get the most relevant pages, actions and records, even when the words are not exact.
+Global command palette for Numa. Press Cmd+K (macOS) or Ctrl+K (others) on any page, type anything, and get the most relevant pages, actions and records, even when the words are not exact.
 
 ## 0. Locked decisions
 
@@ -79,7 +79,7 @@ Retrieval: each entity provider runs one SQL query (trigram `%`/`word_similarity
 - Modal: centered, max-w-xl, top 15vh, input at top, results grouped with small group labels, each row = icon per type + title (matched tokens bold) + subtitle (muted, one line, truncated) + type hint on the right. Footer hint: `↑↓ pilih · Enter buka · Esc tutup`.
 - Keyboard: arrow up/down moves across groups, Enter opens, Cmd/Ctrl+Enter opens in new tab, Esc closes, Tab does nothing special. Mouse hover sets active row.
 - Debounce 120 ms; drop out-of-order responses (seq counter like `searchPicker`). Loading = subtle spinner in input, not a skeleton. Empty result: "Tidak ada hasil untuk “...”" + hint "Coba kata lain atau kode akun".
-- Recent: on open of any result, store `{type,id,title,subtitle,url}` in localStorage `balaka-search-recent` (dedupe, max 8). Show under "Terakhir dibuka" when query is empty, plus "Aksi cepat" (top 5 ACTION entries the user can do; server returns them for `q=""`).
+- Recent: on open of any result, store `{type,id,title,subtitle,url}` in localStorage `numa-search-recent` (dedupe, max 8). Show under "Terakhir dibuka" when query is empty, plus "Aksi cepat" (top 5 ACTION entries the user can do; server returns them for `q=""`).
 - Accessibility: `role="dialog"` `aria-modal`, input `role="combobox"` with `aria-activedescendant`, list `role="listbox"`, focus returns to the previous element on close.
 - Style: follow existing Tailwind tokens (`primary-*`, gray), compact rows (h-10), no boxes-in-boxes, no badges/pills per row.
 

@@ -4,7 +4,7 @@ Selain minuman kopi, Kedai Kopi Nusantara juga menjual produk bakery: croissant 
 
 ## Konsep BOM
 
-BOM (Bill of Materials) adalah daftar bahan baku beserta jumlahnya yang dibutuhkan untuk membuat 1 batch produk jadi. Di Balaka, BOM digunakan untuk:
+BOM (Bill of Materials) adalah daftar bahan baku beserta jumlahnya yang dibutuhkan untuk membuat 1 batch produk jadi. Di Numa, BOM digunakan untuk:
 
 1. **Menghitung biaya produksi** — berapa biaya bahan baku per batch
 2. **Memindahkan nilai persediaan** — dari Persediaan Bahan Baku ke Persediaan Barang Jadi
@@ -119,7 +119,7 @@ Semua produk menggunakan metode costing **Weighted Average** — harga bahan bak
 
 - **Produksi sesuai demand** — jangan overproduksi karena bakery cepat basi
 - **Cek stok bahan** — pastikan bahan baku cukup sebelum memulai produksi
-- **Konsistensi resep** — jika resep berubah (misalnya menambah butter), update BOM di Balaka agar biaya produksi akurat
+- **Konsistensi resep** — jika resep berubah (misalnya menambah butter), update BOM di Numa agar biaya produksi akurat
 
 ## Langkah Selanjutnya
 

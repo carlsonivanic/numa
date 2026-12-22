@@ -182,7 +182,7 @@ class QuotationControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/quotations/" + q.getQuotationNumber() + "/print");
         waitForPageLoad();
 
-        assertThat(page.locator(".doc-title")).hasText("PENAWARAN HARGA");
+        assertThat(page.locator(".report-title")).hasText("PENAWARAN HARGA");
         assertThat(page.locator(".meta-table")).containsText("Berlaku sampai");
         assertThat(page.locator(".addressee")).containsText(client.getName());
         assertThat(page.locator(".terms .body")).containsText("Garansi 30 hari");

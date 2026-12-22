@@ -59,7 +59,7 @@ Tutorial ini mengikuti siklus keuangan 1 tahun penuh (Januari-Desember 2025) yan
 | Beban Beasiswa | 40.000.000 |
 | Beban Operasional Kampus | 284.091.667 |
 
-Semua angka ini dihasilkan oleh aplikasi Balaka melalui simulasi demo data.
+Semua angka ini dihasilkan oleh aplikasi Numa melalui simulasi demo data.
 
 ## Perbedaan dengan Perusahaan
 

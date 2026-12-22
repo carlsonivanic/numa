@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class QrCodeServiceTest {
 
     private static final String URI =
-            "otpauth://totp/Balaka:budi?secret=JBSWY3DPEHPK3PXP&issuer=Balaka&algorithm=SHA1&digits=6&period=30";
+            "otpauth://totp/Numa:budi?secret=JBSWY3DPEHPK3PXP&issuer=Numa&algorithm=SHA1&digits=6&period=30";
     private static final int SCALE = 4;
 
     private final QrCodeService service = new QrCodeService();

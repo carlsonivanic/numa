@@ -63,7 +63,7 @@ Rasio 38% ini dihitung dari harga pokok bahan baku per cup/porsi dibagi harga ju
 
 ## Agregasi Mingguan
 
-Penjualan di kasir terjadi per transaksi (per cup/porsi), tapi pencatatan di Balaka dilakukan **per minggu**. Ini menyederhanakan pencatatan tanpa kehilangan akurasi.
+Penjualan di kasir terjadi per transaksi (per cup/porsi), tapi pencatatan di Numa dilakukan **per minggu**. Ini menyederhanakan pencatatan tanpa kehilangan akurasi.
 
 Contoh Januari 2025:
 
@@ -114,7 +114,7 @@ Inilah mengapa kedai kopi dengan gross margin 62% masih bisa rugi — beban gaji
 
 ## Tips
 
-- **Cocokkan dengan POS** — total revenue di Balaka harus sama dengan laporan Z-read mesin kasir
+- **Cocokkan dengan POS** — total revenue di Numa harus sama dengan laporan Z-read mesin kasir
 - **Konsistensi rasio COGS** — jika rasio berubah signifikan, periksa apakah harga bahan baku naik atau ada waste
 - **Referensi mingguan** — gunakan format POS-2025-01-W1 agar mudah dilacak
 

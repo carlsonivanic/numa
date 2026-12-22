@@ -106,7 +106,7 @@ Jadwal ini bisa dilihat dan disesuaikan di **Master Data > Tax Deadlines**.
 
 ## PPh 21 — Konfigurasi Payroll
 
-Balaka menggunakan metode TER (Tarif Efektif Rata-rata) sesuai PMK 168/2023 untuk perhitungan PPh 21 bulanan.
+Numa menggunakan metode TER (Tarif Efektif Rata-rata) sesuai PMK 168/2023 untuk perhitungan PPh 21 bulanan.
 
 ### Kategori TER
 
@@ -118,7 +118,7 @@ Setiap karyawan memiliki kategori TER berdasarkan status PTKP:
 | B | TK/2, TK/3, K/0, K/1 |
 | C | K/2, K/3 |
 
-Kategori TER menentukan tarif PPh 21 bulanan. Balaka menghitung otomatis berdasarkan status PTKP karyawan.
+Kategori TER menentukan tarif PPh 21 bulanan. Numa menghitung otomatis berdasarkan status PTKP karyawan.
 
 ### Cara Kerja PPh 21 TER
 
@@ -148,7 +148,7 @@ BPJS JKK (Jaminan Kecelakaan Kerja) memiliki 5 kelas risiko dengan tarif berbeda
 | 4 | 1,27% | Transportasi, konstruksi ringan |
 | 5 | 1,74% | Konstruksi berat, industri berat |
 
-Untuk sebagian besar klien Balaka (IT service, online seller, coffee shop, kampus), pilih **Kelas 1**.
+Untuk sebagian besar klien Numa (IT service, online seller, coffee shop, kampus), pilih **Kelas 1**.
 
 ### Komponen BPJS
 

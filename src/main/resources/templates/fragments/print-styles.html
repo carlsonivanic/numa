@@ -1,39 +1,132 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="id">
-<head><title>Print Styles Fragment</title></head>
+<head><title>Print Fragments</title></head>
 <!--
-    Shared print CSS styles for report print templates.
-    Include the "base" fragment via th:insert in a style element with a CSP nonce attribute.
-    Each template must add its own @page directive and template-specific styles in a separate style block.
+    The one look of every printed document: styles ("base"), "controls" and "letterhead".
+    Insert "base" in a style element with a CSP nonce. A template only adds its page size.
+    ThemeInterceptor puts "company" and "idLocale" in the model of every view whose name ends in "print".
 -->
 <th:block th:fragment="base">
+        @font-face { font-family: 'Hanken Grotesk'; src: url('/css/fonts/hanken-grotesk-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; font-display: block; }
+        @page { margin: 12mm 12mm 14mm; @bottom-right { content: 'Halaman ' counter(page) ' / ' counter(pages); font: 7pt 'Hanken Grotesk', sans-serif; color: #5c6b68; } }
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 9pt; line-height: 1.4; color: #1f2937; background: white; }
-        .container { max-width: 210mm; margin: 0 auto; padding: 6mm; }
+        body { font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 9pt; line-height: 1.35; color: #15211f; background: white; font-variant-numeric: tabular-nums; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+        .container { max-width: 210mm; margin: 0 auto; padding: 12mm; }
+        .container.wide { max-width: 297mm; }
 
-        /* Header */
-        .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 5mm; padding-bottom: 3mm; border-bottom: 2px solid #4f46e5; }
-        .company-info { flex: 1; }
-        .company-logo { max-height: 45px; max-width: 160px; margin-bottom: 2mm; }
-        .company-name { font-size: 13pt; font-weight: 700; color: #1f2937; }
-        .company-details { font-size: 8pt; color: #6b7280; line-height: 1.5; margin-top: 1mm; }
-        .report-title-section { text-align: right; }
-        .report-title { font-size: 15pt; font-weight: 700; color: #4f46e5; }
-        .report-subtitle { font-size: 8pt; color: #6b7280; margin-top: 1mm; }
-        .report-period { font-size: 9pt; color: #374151; margin-top: 2mm; font-weight: 500; }
+        /* Letterhead */
+        .header { display: flex; justify-content: space-between; align-items: center; gap: 8mm; margin-bottom: 4mm; padding-bottom: 3mm; border-bottom: 1.2pt solid #0b5f6b; }
+        .company-info { display: flex; align-items: center; gap: 4mm; min-width: 0; }
+        .company-logo { max-height: 12mm; max-width: 40mm; object-fit: contain; }
+        .company-name { font-size: 12.5pt; font-weight: 700; line-height: 1.2; }
+        .company-details { font-size: 8pt; line-height: 1.3; color: #5c6b68; }
+        .address { white-space: pre-line; }
+        .report-title-section { text-align: right; flex-shrink: 0; max-width: 50%; }
+        .report-title { font-size: 13pt; font-weight: 700; line-height: 1.2; color: #0b5f6b; }
+        .report-period { font-weight: 500; }
 
-        /* Footer */
-        .footer { margin-top: 6mm; padding-top: 3mm; border-top: 1px solid #e5e7eb; display: flex; justify-content: space-between; font-size: 7pt; color: #9ca3af; }
+        /* Who and when */
+        .meta-block { display: flex; justify-content: space-between; gap: 8mm; margin-bottom: 4mm; }
+        .label { font-size: 8pt; color: #5c6b68; }
+        .addressee { flex: 1; min-width: 0; }
+        .addressee .name { font-size: 10.5pt; font-weight: 700; }
+        .addressee .details { color: #5c6b68; }
+        .meta-table { width: auto; max-width: 55%; align-self: flex-start; }
+        .meta-table td { padding: 0.3mm 0; border: 0; }
+        .meta-table td:first-child { padding-right: 5mm; color: #5c6b68; white-space: nowrap; }
+        .status-badge { font-weight: 700; color: #0b5f6b; }
 
-        /* Print Controls */
+        /* Tables */
+        table { width: 100%; border-collapse: collapse; }
+        thead { display: table-header-group; }
+        tfoot { display: table-row-group; }
+        tr { break-inside: avoid; }
+        th { padding: 1.3mm 1.6mm; font-size: 8pt; font-weight: 600; text-align: left; vertical-align: bottom; color: #5c6b68; background: #ecf3f3; border-bottom: 0.8pt solid #0b5f6b; }
+        td { padding: 1.1mm 1.6mm; vertical-align: top; border-bottom: 0.5pt solid #dde2e0; }
+        .num, .text-right { text-align: right; white-space: nowrap; }
+        th.num { white-space: normal; }
+        .text-center { text-align: center; }
+        .nowrap { white-space: nowrap; }
+        .pl-4 { padding-left: 6mm; }
+        .col-w-8 { width: 8%; }
+        .amount-value { width: 22%; }
+        .empty-state { text-align: center; color: #5c6b68; }
+        tr.strong td { font-weight: 700; }
+        tr.grand td { font-weight: 700; background: #ecf3f3; border-top: 1.2pt solid #0b5f6b; border-bottom: 0; }
+        tr.plain td { border-bottom: 0; }
+
+        /* Statement lines */
+        .section-header { margin-top: 4mm; padding-bottom: 1mm; font-weight: 700; color: #0b5f6b; border-bottom: 0.8pt solid #0b5f6b; break-after: avoid; }
+        .item-row, .subtotal-row, div.total-row { display: flex; justify-content: space-between; gap: 6mm; padding: 1mm 0; border-bottom: 0.5pt solid #dde2e0; break-inside: avoid; }
+        .item-row > :last-child, .subtotal-row > :last-child, div.total-row > :last-child { white-space: nowrap; }
+        .item-name { padding-left: 3mm; }
+        .subtotal-row, div.total-row { font-weight: 700; }
+        div.grand { margin-top: 4mm; padding: 1.6mm; font-size: 10pt; background: #ecf3f3; border-top: 1.2pt solid #0b5f6b; border-bottom: 0; }
+        .two-column { display: flex; gap: 8mm; }
+        .column { flex: 1; min-width: 0; }
+        .column > .section-header { margin-top: 0; }
+        .subsection-title { margin-top: 2mm; font-weight: 600; color: #5c6b68; }
+        h2 { margin: 5mm 0 1.5mm; font-size: 9.5pt; font-weight: 700; color: #0b5f6b; break-after: avoid; }
+
+        /* Closing part */
+        .words { margin-top: 1.5mm; text-align: right; }
+        .closing-block { display: flex; justify-content: space-between; gap: 8mm; margin-top: 6mm; break-inside: avoid; }
+        .closing-left { flex: 1; min-width: 0; }
+        .closing-left > * + * { margin-top: 3mm; }
+        .block-title { font-weight: 700; color: #0b5f6b; }
+        .body, .notes-content { white-space: pre-line; }
+        .account-number { font-size: 11pt; font-weight: 700; }
+        .signature-box { min-width: 50mm; text-align: center; break-inside: avoid; }
+        .signature-box .space { height: 17mm; }
+        .signature-box .name { font-weight: 700; border-bottom: 0.5pt solid #15211f; }
+        .signature-box .title { color: #5c6b68; }
+        .signature-right { display: flex; justify-content: flex-end; margin-top: 6mm; }
+
+        .note { margin-top: 3mm; font-size: 8pt; color: #5c6b68; }
+        .balance-status { margin-top: 3mm; font-size: 8pt; font-weight: 600; color: #1e7a4c; }
+        .unbalanced, .text-red { color: #b4322a; }
+        .footer { margin-top: 5mm; font-size: 7pt; color: #5c6b68; }
+
+        /* Print controls */
         .print-controls { position: fixed; top: 10px; right: 10px; display: flex; gap: 8px; z-index: 1000; }
-        .btn { padding: 8px 16px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; border: none; text-decoration: none; }
-        .btn-print { background: #4f46e5; color: white; }
-        .btn-back { background: #f3f4f6; color: #374151; }
+        .btn { padding: 8px 16px; border: 0; border-radius: 8px; font: 600 13px 'Hanken Grotesk', system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+        .btn-print { background: #0b5f6b; color: white; }
+        .btn-back { background: #eceeed; color: #15211f; }
 
         @media print {
             .print-controls { display: none; }
-            body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+            .container, .container.wide { max-width: none; padding: 0; }
         }
 </th:block>
+
+<div th:fragment="controls(back)" class="print-controls">
+    <a th:if="${back != null}" th:href="${back}" class="btn btn-back">Kembali</a>
+    <button id="btn-print" type="button" class="btn btn-print">Cetak / Simpan PDF</button>
+    <script th:attr="nonce=${cspNonce}">
+        document.getElementById('btn-print').addEventListener('click', function() { globalThis.print(); });
+    </script>
+</div>
+
+<div th:fragment="letterhead(title, period)" class="header">
+    <div class="company-info">
+        <img th:if="${!#strings.isEmpty(company.companyLogoPath)}" th:src="@{/settings/company/logo}" alt="" class="company-logo">
+        <div th:with="npwp=${!#strings.isEmpty(company.taxId) ? company.taxId : company.npwp}">
+            <div class="company-name" th:text="${company.companyName}">Nama Perusahaan</div>
+            <div class="company-details">
+                <div class="address" th:if="${!#strings.isEmpty(company.companyAddress)}" th:text="${company.companyAddress}">Alamat</div>
+                <div>
+                    <span class="nowrap" th:if="${!#strings.isEmpty(npwp)}" th:text="'NPWP: ' + ${npwp}">NPWP</span>
+                    <span class="nowrap" th:if="${!#strings.isEmpty(company.companyPhone)}" th:text="'Tel: ' + ${company.companyPhone}">Tel</span>
+                    <span class="nowrap" th:if="${!#strings.isEmpty(company.companyEmail)}" th:text="${company.companyEmail}">email</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="report-title-section">
+        <h1 class="report-title" th:text="${title}">JUDUL</h1>
+        <div class="report-period" th:text="${period}">Periode</div>
+    </div>
+</div>
+
+<div th:fragment="printed" class="footer" th:text="'Dicetak: ' + ${#temporals.format(#temporals.createNow(), 'd MMMM yyyy HH:mm', idLocale)}">Dicetak</div>
 </html>

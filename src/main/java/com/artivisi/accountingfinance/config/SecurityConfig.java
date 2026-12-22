@@ -250,7 +250,7 @@ public class SecurityConfig {
         if (encryptionKey == null || encryptionKey.isBlank()) {
             throw new IllegalStateException("app.encryption.key is required to sign remember-me cookies");
         }
-        return new TrustedDeviceRememberMeServices("balaka-remember-me:" + encryptionKey, userDetailsService);
+        return new TrustedDeviceRememberMeServices("numa-remember-me:" + encryptionKey, userDetailsService);
     }
 
     @Bean

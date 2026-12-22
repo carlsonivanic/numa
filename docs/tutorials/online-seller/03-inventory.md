@@ -72,7 +72,7 @@ Semua produk menggunakan metode **Weighted Average** untuk kalkulasi HPP dan tra
 
 ## Stock Opname (Penyesuaian Persediaan)
 
-Minimal sekali per kuartal, hitung fisik barang di gudang dan cocokkan dengan catatan di Balaka.
+Minimal sekali per kuartal, hitung fisik barang di gudang dan cocokkan dengan catatan di Numa.
 
 ### Jika Stok Fisik Lebih Banyak dari Catatan
 

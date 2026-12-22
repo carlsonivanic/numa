@@ -115,8 +115,8 @@ Response:
 {
   "deviceCode": "a79d766e4972e61d...",
   "userCode": "MBJN-KRFJ",
-  "verificationUri": "https://balaka.example.com/device",
-  "verificationUriComplete": "https://balaka.example.com/device?code=MBJN-KRFJ",
+  "verificationUri": "https://numa.example.com/device",
+  "verificationUriComplete": "https://numa.example.com/device?code=MBJN-KRFJ",
   "expiresIn": 900,
   "interval": 5
 }

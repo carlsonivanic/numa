@@ -843,7 +843,7 @@ function registerFormComponents() {
 // Global command palette (Cmd/Ctrl+K). Markup: one modal in layouts/main.html; server: GET /search/palette.
 // Highlighting is done by splitting titles into {text, hit} segments rendered with x-text, never x-html.
 function registerCommandPalette() {
-    const RECENT_KEY = 'balaka-search-recent'
+    const RECENT_KEY = 'numa-search-recent'
     const RECENT_MAX = 8
     const DEBOUNCE_MS = 120
     // Heroicons outline path per result type.

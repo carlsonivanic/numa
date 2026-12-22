@@ -347,7 +347,7 @@ class BugReproductionTest extends PlaywrightTestBase {
         @Test
         @DisplayName("Template with PPN+PPh23 derived from gross-received amount must balance at Rp 20.000.000")
         void ppnPph23InclusiveTemplateMustBalanceAt20Juta() throws Exception {
-            // Scenario from user report (bug-balaka):
+            // Scenario from user report (bug-numa):
             //   amount = Rp yang diterima di bank (sudah include PPN, sudah dipotong PPh 23)
             //   DPP        = amount / 1.09          → Pendapatan (CREDIT)
             //   PPN 11%    = amount * 0.11 / 1.09   → Hutang PPN (CREDIT)

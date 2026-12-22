@@ -4,7 +4,7 @@ Panduan lengkap untuk pengelolaan faktur (invoice) ke klien, tagihan dari vendor
 
 ## DRAFT-by-default
 
-Balaka memisahkan **siapa mencatat** dari **siapa mem-posting ke buku besar**. Form-form di luar modul jurnal manual (faktur, tagihan vendor, perolehan aset, penyusutan, penyelesaian produksi BOM, transaksi inventory) tidak pernah memposting jurnal langsung. Mereka membuat **jurnal DRAFT** lewat template yang sudah dikonfigurasi, kemudian staf akuntansi membuka jurnal tersebut dan klik **Posting** setelah review.
+Numa memisahkan **siapa mencatat** dari **siapa mem-posting ke buku besar**. Form-form di luar modul jurnal manual (faktur, tagihan vendor, perolehan aset, penyusutan, penyelesaian produksi BOM, transaksi inventory) tidak pernah memposting jurnal langsung. Mereka membuat **jurnal DRAFT** lewat template yang sudah dikonfigurasi, kemudian staf akuntansi membuka jurnal tersebut dan klik **Posting** setelah review.
 
 ```
 Operasional                Akuntansi

@@ -36,7 +36,7 @@ Jika gaji > 12 juta, iuran tetap dihitung dari 12 juta.
 | Perusahaan | 2% | Gaji | Maks basis Rp 11.086.300 |
 | Karyawan | 1% | Gaji | Maks basis Rp 11.086.300 |
 
-Batas upah JP berubah setiap Maret sesuai pengumuman BPJS Ketenagakerjaan (PP 45/2015 Pasal 29): Rp 10.042.300 sejak Maret 2024, Rp 10.547.400 sejak Maret 2025, Rp 11.086.300 sejak Maret 2026. Balaka memakai batas yang berlaku pada periode payroll.
+Batas upah JP berubah setiap Maret sesuai pengumuman BPJS Ketenagakerjaan (PP 45/2015 Pasal 29): Rp 10.042.300 sejak Maret 2024, Rp 10.547.400 sejak Maret 2025, Rp 11.086.300 sejak Maret 2026. Numa memakai batas yang berlaku pada periode payroll.
 
 **Contoh gaji 15 juta:**
 - Basis = 11.086.300 (cap, periode Maret 2026 dan sesudahnya)
@@ -75,7 +75,7 @@ Ditanggung 100% perusahaan. Tarif berdasarkan kelas risiko:
 Total potongan karyawan: Rp 530.863/bulan
 Total beban perusahaan: Rp 1.337.726/bulan (di atas potongan karyawan)
 
-## Di Balaka
+## Di Numa
 
 BPJS dihitung otomatis saat Anda membuat payroll run. Anda hanya perlu mengisi:
 - **Base Salary** — gaji pokok

@@ -248,9 +248,17 @@ function ReportView({
               </a>
             </Button>
           )}
-          <Button variant="secondary" onClick={() => window.print()}>
-            <Printer size={18} /> Print
-          </Button>
+          {data?.exports.pdf && !comparing ? (
+            <Button variant="secondary" asChild>
+              <a href={data.exports.pdf.replace('/export/pdf', '/print')} target="_blank" rel="noreferrer">
+                <Printer size={18} /> Print
+              </a>
+            </Button>
+          ) : (
+            <Button variant="secondary" onClick={() => window.print()}>
+              <Printer size={18} /> Print
+            </Button>
+          )}
         </div>
       </div>
 

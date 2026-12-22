@@ -4,7 +4,7 @@ Panduan menyesuaikan Chart of Accounts untuk kebutuhan spesifik klien.
 
 ## Kapan Pakai COA Bawaan
 
-Seed pack Balaka sudah menyediakan COA yang dirancang sesuai SAK EMKM untuk masing-masing industri. Untuk sebagian besar usaha kecil, COA bawaan sudah cukup.
+Seed pack Numa sudah menyediakan COA yang dirancang sesuai SAK EMKM untuk masing-masing industri. Untuk sebagian besar usaha kecil, COA bawaan sudah cukup.
 
 **Gunakan COA bawaan tanpa perubahan jika:**
 - Klien baru mulai pembukuan
@@ -19,7 +19,7 @@ Seed pack Balaka sudah menyediakan COA yang dirancang sesuai SAK EMKM untuk masi
 
 ## Struktur Penomoran Akun
 
-COA Balaka menggunakan penomoran hierarki dengan titik sebagai separator:
+COA Numa menggunakan penomoran hierarki dengan titik sebagai separator:
 
 ```
 1           ASET (header level 1)
@@ -193,7 +193,7 @@ Tambahkan akun untuk setiap rekening bank yang digunakan:
 
 ## Akun Sistem — Jangan Diubah
 
-Beberapa akun digunakan oleh fitur internal Balaka. Jangan menghapus atau mengubah tipe akun ini:
+Beberapa akun digunakan oleh fitur internal Numa. Jangan menghapus atau mengubah tipe akun ini:
 
 | Akun | Digunakan Oleh |
 |------|----------------|

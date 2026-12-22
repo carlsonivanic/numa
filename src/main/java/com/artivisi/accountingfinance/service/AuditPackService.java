@@ -145,7 +145,7 @@ public class AuditPackService {
         put(zip, "neraca-saldo-" + year + ".xlsx",
                 reportExportService.exportTrialBalanceToExcel(reportService.generateTrialBalance(to)));
         put(zip, "laporan-keuangan-" + year + ".pdf", reportExportService.exportFinancialStatementsPdf(
-                plan.company().getCompanyName(), plan.company().getNpwp(), reportService.generateBalanceSheet(to),
+                reportService.generateBalanceSheet(to),
                 reportService.generateIncomeStatementExcludingClosing(from, to), year));
         put(zip, "indeks-bukti-" + year + ".csv", evidenceIndex(plan));
         put(zip, "arsip-rekening-koran-" + year + ".csv", statementIndex(plan));

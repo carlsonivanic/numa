@@ -304,7 +304,7 @@ public class TaxFilingCheckService {
         return line(LineCode.PPN_FP03, status, amounts, basis, explanations, items);
     }
 
-    /** One faktur kode 03 of Balaka; row is the Coretax faktur with the same number, null when there is none. */
+    /** One faktur kode 03 of Numa; row is the Coretax faktur with the same number, null when there is none. */
     private static Item fp03Item(SalesTaxChainService.FakturLink faktur, Map<String, Object> row, boolean shared,
                                  Map<UUID, BigDecimal> revenue, boolean imported) {
         BigDecimal djpDpp = row == null ? null : amount(row, "dpp");
@@ -322,11 +322,11 @@ public class TaxFilingCheckService {
     private static Item coretaxOnlyFp03Item(Map<String, Object> row) {
         String reference = text(row, "referensi");
         return new Item(reference, text(row, NOMOR_FAKTUR), null, amount(row, "dpp"), null,
-                "Ada di Coretax, tidak tercatat sebagai faktur kode 03 di Balaka"
+                "Ada di Coretax, tidak tercatat sebagai faktur kode 03 di Numa"
                         + (reference == null ? "" : " (referensi " + reference + ")"));
     }
 
-    private Status fp03Status(boolean anyFp03, boolean noneInBalaka, boolean filed, boolean imported, Amounts amounts,
+    private Status fp03Status(boolean anyFp03, boolean noneInNuma, boolean filed, boolean imported, Amounts amounts,
                               List<Item> items) {
         if (!anyFp03 && imported) {
             return Status.MATCHED;
@@ -335,7 +335,7 @@ public class TaxFilingCheckService {
             return Status.NOT_FILED;
         }
         if (!imported) {
-            return noneInBalaka && filed && amounts.reported() == null ? Status.MATCHED : Status.NOT_IMPORTED;
+            return noneInNuma && filed && amounts.reported() == null ? Status.MATCHED : Status.NOT_IMPORTED;
         }
         boolean itemDiff = items.stream().anyMatch(i -> i.bookAmount() == null || i.djpAmount() == null
                 || i.difference().abs().compareTo(tolerance) > 0);

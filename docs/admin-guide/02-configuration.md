@@ -1,6 +1,6 @@
 # Konfigurasi
 
-Referensi lengkap konfigurasi aplikasi Balaka. File konfigurasi utama: `/opt/aplikasi-akunting/application.properties`.
+Referensi lengkap konfigurasi aplikasi Numa. File konfigurasi utama: `/opt/aplikasi-akunting/application.properties`.
 
 ## Database
 
@@ -62,7 +62,7 @@ Mati secara default. Selama mati, halaman login tidak menampilkan tautan "Lupa p
 | Property | Env Variable | Keterangan |
 |----------|-------------|------------|
 | `app.password-reset.enabled` | `APP_PASSWORD_RESET_ENABLED` | `true` untuk mengaktifkan |
-| `app.password-reset.base-url` | `APP_BASE_URL` | URL publik aplikasi, misalnya `https://balaka.example.com`. Tautan di email dibangun dari nilai ini, bukan dari header `Host` request |
+| `app.password-reset.base-url` | `APP_BASE_URL` | URL publik aplikasi, misalnya `https://numa.example.com`. Tautan di email dibangun dari nilai ini, bukan dari header `Host` request |
 | `app.password-reset.from` | `APP_PASSWORD_RESET_FROM` | Alamat pengirim |
 | `spring.mail.host` | `SPRING_MAIL_HOST` | Server SMTP |
 | `spring.mail.port` | `SPRING_MAIL_PORT` | Port SMTP (STARTTLS wajib) |
@@ -128,8 +128,8 @@ Ansible.
 
 | Property | Default | Keterangan |
 |----------|---------|------------|
-| `app.theme.name` | `balaka` | Nama theme |
-| `app.theme.footer-text` | `Balaka` | Teks footer |
+| `app.theme.name` | `numa` | Nama theme |
+| `app.theme.footer-text` | `Numa` | Teks footer |
 | `app.theme.dir` | `data/themes` | Direktori theme assets |
 
 Theme assets disajikan dari filesystem eksternal (`app.theme.dir`). Jika tidak ditemukan di filesystem, akan dicari di classpath. File theme:
@@ -171,7 +171,7 @@ mengisi `APP_DOCUMENT_STORAGE_PATH=/opt/app/documents`. Deployment lain dan inst
 lokal wajib mengisi environment variable ini:
 
 ```bash
-APP_DOCUMENT_STORAGE_PATH=/var/lib/balaka/documents
+APP_DOCUMENT_STORAGE_PATH=/var/lib/numa/documents
 ```
 
 ## Reverse Proxy
@@ -272,8 +272,8 @@ server.servlet.session.cookie.http-only=true
 server.servlet.session.cookie.same-site=strict
 
 # Theme
-app.theme.name=balaka
-app.theme.footer-text=Balaka
+app.theme.name=numa
+app.theme.footer-text=Numa
 app.theme.dir=/opt/aplikasi-akunting/themes
 
 # Document storage

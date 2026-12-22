@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 #
-# Balaka — accounting-finance
+# Numa — accounting-finance
 # Multi-stage build: Maven build + layered Spring Boot runtime on Alpine.
 # No Nginx, no PostgreSQL — external managed DB, platform handles SSL/routing.
 
@@ -25,9 +25,9 @@ RUN --mount=type=cache,target=/root/.m2 mvn -q -B -DskipTests package && \
     cd /out && java -Djarmode=tools -jar app.jar extract --layers --destination layers
 
 FROM azul/zulu-openjdk-alpine:25-jre
-LABEL org.opencontainers.image.title="Balaka" \
+LABEL org.opencontainers.image.title="Numa" \
       org.opencontainers.image.description="Open-source accounting application for Indonesian SMEs" \
-      org.opencontainers.image.source="https://github.com/artivisi/balaka" \
+      org.opencontainers.image.source="https://github.com/artivisi/aplikasi-akunting" \
       org.opencontainers.image.licenses="Apache-2.0" \
       org.opencontainers.image.vendor="PT Artivisi Intermedia"
 

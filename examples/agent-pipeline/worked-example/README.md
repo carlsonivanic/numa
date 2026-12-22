@@ -25,13 +25,13 @@ The three cover the three accounting-flow categories described in `../runbook.te
 | 02 — Electricity bill | `bankExpense` | SIMPLE | A variant with a small bank admin surcharge the reviewer must decide whether to split |
 | 03 — BPJS payment | `bpjsPayment` | DETAILED | The only case that exercises the `variables` map, and the only one whose BANK line is at `lineOrder` 3 rather than 2 |
 
-Between them they exercise both template shapes a Balaka instance ships (SIMPLE with `amount`, DETAILED with named variables) and both of the account-slot scenarios an agent will encounter (single BANK override on a two-line template, single BANK override on a three-line template).
+Between them they exercise both template shapes a Numa instance ships (SIMPLE with `amount`, DETAILED with named variables) and both of the account-slot scenarios an agent will encounter (single BANK override on a two-line template, single BANK override on a three-line template).
 
 ## Running the example
 
-The JSON files in `parsed/` use placeholder UUIDs (`11111111-…`, `22222222-…`, `33333333-…` for the three templates and `aaaaaaaa-…` for the operating bank account). To run the example against a live Balaka instance:
+The JSON files in `parsed/` use placeholder UUIDs (`11111111-…`, `22222222-…`, `33333333-…` for the three templates and `aaaaaaaa-…` for the operating bank account). To run the example against a live Numa instance:
 
-1. Start a Balaka instance and import the `it-service` seed pack via the Data Import screen (or `POST /api/data-import`).
+1. Start a Numa instance and import the `it-service` seed pack via the Data Import screen (or `POST /api/data-import`).
 2. Call `GET /api/drafts/templates` and note the real UUIDs of `Bayar Beban Cloud & Server`, `Bayar Beban Listrik`, and `Bayar BPJS`. Substitute them for the `11111111-…`, `22222222-…`, and `33333333-…` placeholders respectively.
 3. Call `GET /api/drafts/accounts` and note the real UUID of the operating bank leaf account under `Aset Lancar` — the one the institution actually uses to pay these vendors. Substitute it for `aaaaaaaa-…`.
 4. `POST /api/drafts` with each JSON payload's `draft` object as the request body.

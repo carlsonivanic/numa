@@ -152,7 +152,7 @@ public class TelegramBotService {
         sendMessage(chatId, String.format(
                 "Selamat datang %s!%n%n" +
                 "Untuk menghubungkan akun:%n" +
-                "1. Login ke Balaka%n" +
+                "1. Login ke Numa%n" +
                 "2. Buka Pengaturan > Telegram%n" +
                 "3. Klik 'Hubungkan Telegram'%n" +
                 "4. Kirim kode verifikasi yang muncul dengan:%n" +

@@ -4,7 +4,7 @@ Numa = a new product built on a copy of Balaka (Apache-2.0). Backend = this Spri
 Frontend = a new React app in `web/`. Live: https://numa.kkvj.my.id. Balaka and its data are never touched.
 
 ## 0. Locked decisions
-1. Own copy: repo `~/local/numa`, own database (snapshot of Balaka data), own containers. No link back to Balaka.
+1. Own copy: repo `~/project/numa`, own database (snapshot of Balaka data), own containers. No link back to Balaka.
 2. `web/`: Vite + React 19 + TypeScript + Tailwind 4 + shadcn/ui + TanStack Query + React Router. Static files served by Caddy, same origin as the backend, login by session cookie. No Node server in production.
 3. UI language: English, ASD-STE100. Indonesian tax words stay as they are (PPN, PPh, NPWP, Faktur, Bupot). User data (account names, descriptions) is shown as stored. Printed quotes and invoices stay Indonesian. Money: `Rp 1.234.567` (id-ID), dates `21 Dec 2026`.
 4. Light theme only.

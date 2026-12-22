@@ -441,16 +441,16 @@ class ReportApiPersistenceTest extends PlaywrightTestBase {
     void shouldPrintDepreciation() {
         openPrint("/reports/depreciation/print?year=" + YEAR);
 
-        assertThat(page.locator(".report-subtitle").first()).hasText("Tahun Pajak " + YEAR);
+        assertThat(page.locator(".report-period")).hasText("Tahun Pajak " + YEAR);
         Locator cells = page.locator("tbody tr").filter(new Locator.FilterOptions().setHasText(assetName)).locator("td");
         assertThat(cells.nth(2)).hasText("Peralatan Komputer");
         assertThat(cells.nth(3)).hasText("15/01/" + YEAR);
-        assertThat(cells.nth(4)).hasText("24,000,000");
+        assertThat(cells.nth(4)).hasText("24.000.000");
         assertThat(cells.nth(5)).hasText("4 th");
         assertThat(cells.nth(6)).hasText("Garis Lurus");
-        assertThat(cells.nth(7)).hasText("6,000,000");
+        assertThat(cells.nth(7)).hasText("6.000.000");
         assertThat(cells.nth(8)).hasText("0");
-        assertThat(cells.nth(9)).hasText("24,000,000");
+        assertThat(cells.nth(9)).hasText("24.000.000");
     }
 
     // ==================== HELPERS ====================

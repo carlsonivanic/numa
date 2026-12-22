@@ -1,6 +1,6 @@
 # Multi-Instance
 
-Panduan menjalankan beberapa instance Balaka di satu VPS. Cocok untuk melayani beberapa client pada VPS 4GB.
+Panduan menjalankan beberapa instance Numa di satu VPS. Cocok untuk melayani beberapa client pada VPS 4GB.
 
 ## Arsitektur
 
@@ -97,7 +97,7 @@ Buat service file untuk setiap instance:
 ```ini
 # /etc/systemd/system/aplikasi-akunting-client-a.service
 [Unit]
-Description=Balaka Accounting - Client A
+Description=Numa Accounting - Client A
 After=network.target postgresql.service
 
 [Service]

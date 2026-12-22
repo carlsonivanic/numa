@@ -1,6 +1,6 @@
 # Export Data Coretax
 
-Setelah tutup buku akhir tahun, Anda perlu melaporkan SPT Tahunan PPh Badan melalui sistem **Coretax** milik DJP. Balaka menyediakan export data yang bisa langsung diinput ke Coretax.
+Setelah tutup buku akhir tahun, Anda perlu melaporkan SPT Tahunan PPh Badan melalui sistem **Coretax** milik DJP. Numa menyediakan export data yang bisa langsung diinput ke Coretax.
 
 ## Data yang Diekspor
 

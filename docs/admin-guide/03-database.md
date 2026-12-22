@@ -87,7 +87,7 @@ Autovacuum dikonfigurasi agresif (scale factor 5%) untuk OLTP.
 
 ## Flyway Migrations
 
-Balaka menggunakan Flyway untuk schema management. Migrasi dijalankan otomatis saat aplikasi start.
+Numa menggunakan Flyway untuk schema management. Migrasi dijalankan otomatis saat aplikasi start.
 
 ### Daftar Migrasi
 

@@ -75,7 +75,7 @@ class OpenApiTest extends PlaywrightTestBase {
         try {
             APIResponse response = anonymous.get(API_DOCS_URL, RequestOptions.create().setMaxRedirects(0));
             assertThat(response.status()).isEqualTo(401);
-            assertThat(response.text()).doesNotContain("Balaka API");
+            assertThat(response.text()).doesNotContain("Numa API");
 
             APIResponse invalid = anonymous.get(API_DOCS_URL, RequestOptions.create().setMaxRedirects(0)
                     .setHeader("Authorization", "Bearer " + "0".repeat(64)));
@@ -86,7 +86,7 @@ class OpenApiTest extends PlaywrightTestBase {
     }
 
     @Test
-    @DisplayName("GET /v3/api-docs with a Bearer token describes Balaka API with bearer authentication")
+    @DisplayName("GET /v3/api-docs with a Bearer token describes Numa API with bearer authentication")
     void testSpecHeader() throws Exception {
         APIResponse response = apiContext.get(API_DOCS_URL);
 
@@ -94,7 +94,7 @@ class OpenApiTest extends PlaywrightTestBase {
         assertThat(response.headers().get("content-type")).startsWith("application/json");
         JsonNode body = objectMapper.readTree(response.text());
         assertThat(body.get("openapi").asText()).startsWith("3.");
-        assertThat(body.get("info").get("title").asText()).isEqualTo("Balaka API");
+        assertThat(body.get("info").get("title").asText()).isEqualTo("Numa API");
         assertThat(body.get("info").get("license").get("name").asText()).isEqualTo("Apache License, Version 2.0");
         assertThat(body.get("info").get("license").get("url").asText()).isEqualTo("https://www.apache.org/licenses/LICENSE-2.0");
         JsonNode bearer = body.get("components").get("securitySchemes").get("bearer");
@@ -284,12 +284,12 @@ class OpenApiTest extends PlaywrightTestBase {
     }
 
     @Test
-    @DisplayName("Swagger UI renders the Balaka API spec with its operations after login")
+    @DisplayName("Swagger UI renders the Numa API spec with its operations after login")
     void testSwaggerUiRendersSpec() {
         loginAsAdmin();
         navigateTo(SWAGGER_UI_URL);
 
-        assertThat(page.locator(".swagger-ui .info .title")).containsText("Balaka API");
+        assertThat(page.locator(".swagger-ui .info .title")).containsText("Numa API");
         assertThat(page.locator(".opblock-summary-path[data-path='/api/transactions']").first()).isVisible();
     }
 }

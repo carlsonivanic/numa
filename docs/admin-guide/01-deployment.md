@@ -1,6 +1,6 @@
 # Panduan Deployment
 
-Panduan untuk melakukan deployment Balaka pada VPS berbasis Ubuntu.
+Panduan untuk melakukan deployment Numa pada VPS berbasis Ubuntu.
 
 ## Kebutuhan VPS
 
@@ -202,7 +202,7 @@ curl -I https://<domain>/login
 Arahkan domain ke IP server:
 
 ```
-A    balaka.example.com    103.31.204.12
+A    numa.example.com    103.31.204.12
 ```
 
 ### SSL (Let's Encrypt)

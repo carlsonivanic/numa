@@ -1,6 +1,6 @@
 package com.artivisi.accountingfinance.enums;
 
-/** Where the original of an archived copy is kept. Balaka holds a copy only. */
+/** Where the original of an archived copy is kept. Numa holds a copy only. */
 public enum ArchiveSource {
     TAX_PORTAL("Portal pajak (Coretax/DJP Online)"),
     BANK("Bank"),

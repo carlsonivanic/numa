@@ -1,6 +1,6 @@
 # Laporan Keuangan
 
-Laporan keuangan adalah output utama dari pencatatan akuntansi. Balaka menyediakan 4 laporan standar yang bisa diakses dari menu **Laporan**.
+Laporan keuangan adalah output utama dari pencatatan akuntansi. Numa menyediakan 4 laporan standar yang bisa diakses dari menu **Laporan**.
 
 ## 1. Neraca Saldo (Trial Balance)
 
@@ -19,7 +19,7 @@ Daftar semua akun beserta saldo debit atau kreditnya pada tanggal tertentu.
 | ... | ... | ... |
 | **TOTAL** | **2.711.275.000** | **2.711.275.000** |
 
-Jika total tidak sama, ada transaksi yang belum benar. Dalam praktik, Balaka menjamin keseimbangan karena setiap template sudah divalidasi.
+Jika total tidak sama, ada transaksi yang belum benar. Dalam praktik, Numa menjamin keseimbangan karena setiap template sudah divalidasi.
 
 **Cara akses:** Laporan → Neraca Saldo → pilih tanggal
 

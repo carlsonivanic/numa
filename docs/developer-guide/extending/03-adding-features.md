@@ -1,6 +1,6 @@
 # Adding Features
 
-Step-by-step guide for adding a new feature to Balaka. Follow existing patterns in the codebase.
+Step-by-step guide for adding a new feature to Numa. Follow existing patterns in the codebase.
 
 ## 1. Define the Entity
 

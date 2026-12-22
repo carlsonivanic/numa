@@ -137,7 +137,7 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
     }
 
     private void marchFakturImports() throws Exception {
-        // Faktur keluaran with an FP-03 that Balaka does not know
+        // Faktur keluaran with an FP-03 that Numa does not know
         Map<String, Object> fp01 = fp01();
         Map<String, Object> fp03 = faktur("030.000-09.00000002", "2019-03-25", "03", 2000000, 220000);
         fp03.put("referensi", "INV-LUAR-01");
@@ -238,7 +238,7 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
         // An explanation closes the line without changing its status
         long openBefore = withBupot.get("openCount").asLong();
         APIResponse explained = put("/api/close-checks/tax-filings/PPH23_CREDIT/explanation?period=2019-03",
-                Map.of("explanation", "Pelunasan tanpa invoice di Balaka, kontrak lama"));
+                Map.of("explanation", "Pelunasan tanpa invoice di Numa, kontrak lama"));
         assertThat(explained.status()).as(explained.text()).isEqualTo(200);
         JsonNode afterExplain = check("2019-03");
         assertThat(status(afterExplain, "PPH23_CREDIT")).isEqualTo("DIFFERENCE");

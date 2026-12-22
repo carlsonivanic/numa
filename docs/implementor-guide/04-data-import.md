@@ -138,7 +138,7 @@ Kendaraan,96,STRAIGHT_LINE,1.2.03,1.2.04,5.1.12
 
 ## Mengimpor Seed Pack
 
-Seed pack yang disediakan Balaka sudah dalam format ZIP yang siap import:
+Seed pack yang disediakan Numa sudah dalam format ZIP yang siap import:
 
 1. Buka menu **Pengaturan > Import Data**
 2. Klik **Choose File** dan pilih file ZIP seed pack
@@ -150,12 +150,12 @@ Seed pack yang disediakan Balaka sudah dalam format ZIP yang siap import:
 
 Jika klien sudah memiliki pembukuan di Excel/Google Sheets, langkah migrasinya:
 
-### 1. Petakan COA Lama ke COA Balaka
+### 1. Petakan COA Lama ke COA Numa
 
 Bandingkan daftar akun yang digunakan klien dengan COA bawaan seed pack. Tentukan:
 - Akun yang sudah ada di COA bawaan (langsung pakai)
-- Akun yang perlu ditambahkan ke COA Balaka
-- Akun lama yang bisa digabungkan ke satu akun Balaka
+- Akun yang perlu ditambahkan ke COA Numa
+- Akun lama yang bisa digabungkan ke satu akun Numa
 
 ### 2. Tentukan Tanggal Cutover
 
@@ -191,9 +191,9 @@ Setelah input saldo awal:
 Jika klien sebelumnya menggunakan aplikasi akuntansi lain:
 
 1. Export data dari aplikasi lama (biasanya tersedia fitur export CSV)
-2. Petakan format kolom ke format CSV Balaka
+2. Petakan format kolom ke format CSV Numa
 3. Untuk transaksi historis: cukup input saldo akhir per akun sebagai saldo awal (lebih praktis daripada mengimpor semua transaksi detail)
-4. Untuk data master (COA, klien, karyawan): konversi ke format CSV Balaka dan import via ZIP
+4. Untuk data master (COA, klien, karyawan): konversi ke format CSV Numa dan import via ZIP
 
 ## Tips Import
 

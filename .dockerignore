@@ -13,7 +13,6 @@ docs/
 deploy/
 clients/
 examples/
-brand/
 
 # Rebuilt inside the container by frontend-maven-plugin; the host copy holds
 # darwin/arm64 native modules that are wrong for a linux image.

@@ -70,7 +70,7 @@ class TotpServiceTest {
     @Test
     @DisplayName("the otpauth URI states SHA1, 6 digits and a 30 second period")
     void otpAuthUriCarriesTheParameters() {
-        String uri = totpService.getOtpAuthUri("ABCDEF", "budi", "Balaka");
+        String uri = totpService.getOtpAuthUri("ABCDEF", "budi", "Numa");
 
         assertThat(uri).startsWith("otpauth://totp/");
         assertThat(uri).contains("secret=ABCDEF");
@@ -82,7 +82,7 @@ class TotpServiceTest {
     @Test
     @DisplayName("base32 round-trips arbitrary bytes")
     void base32RoundTrip() {
-        byte[] data = "halo balaka".getBytes(StandardCharsets.UTF_8);
+        byte[] data = "halo numa".getBytes(StandardCharsets.UTF_8);
         assertThat(TotpService.base32Decode(TotpService.base32Encode(data))).isEqualTo(data);
     }
 }

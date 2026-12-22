@@ -185,7 +185,7 @@ public abstract class DemoDataLoaderBase extends PlaywrightTestBase {
             admin.setUsername("admin");
             admin.setPassword(passwordEncoder.encode("admin"));
             admin.setFullName("Administrator");
-            admin.setEmail("admin@demo.balaka.id");
+            admin.setEmail("admin@demo.numa.example");
             admin.setActive(true);
             admin.addRole(Role.ADMIN, "system");
             userRepository.save(admin);
@@ -197,7 +197,7 @@ public abstract class DemoDataLoaderBase extends PlaywrightTestBase {
             staff.setUsername("staff");
             staff.setPassword(passwordEncoder.encode("password"));
             staff.setFullName("Staff User");
-            staff.setEmail("staff@demo.balaka.id");
+            staff.setEmail("staff@demo.numa.example");
             staff.setActive(true);
             staff.addRole(Role.STAFF, "system");
             userRepository.save(staff);

@@ -1,6 +1,6 @@
 # Demo Setup
 
-Panduan menyiapkan instance demo Balaka dengan 4 jenis industri, reset otomatis setiap malam.
+Panduan menyiapkan instance demo Numa dengan 4 jenis industri, reset otomatis setiap malam.
 
 ## Arsitektur Demo
 
@@ -108,8 +108,8 @@ spring.datasource.username=demo
 spring.datasource.password=<password>
 app.encryption.key=<key>
 app.demo-mode=true
-app.theme.name=balaka
-app.theme.footer-text=Balaka Demo - IT Service
+app.theme.name=numa
+app.theme.footer-text=Numa Demo - IT Service
 app.theme.dir=/opt/demo-it/themes
 app.storage.documents.path=/opt/demo-it/documents
 ```

@@ -84,7 +84,7 @@ Tidak ada Hutang PPN karena PPN dipungut oleh pembeli.
 
 ## Faktur Pajak Elektronik (e-Faktur)
 
-Setiap transaksi PPN harus dilengkapi faktur pajak. Balaka otomatis mencatat detail PPN saat Anda menggunakan template bertanda PPN.
+Setiap transaksi PPN harus dilengkapi faktur pajak. Numa otomatis mencatat detail PPN saat Anda menggunakan template bertanda PPN.
 
 Data yang dicatat: DPP, PPN, NPWP lawan transaksi, nomor faktur, tanggal.
 

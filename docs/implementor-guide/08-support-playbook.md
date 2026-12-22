@@ -12,7 +12,7 @@ Panduan menangani pertanyaan dan masalah umum dari klien.
 
 ### "Trial balance tidak balance (debit tidak sama dengan kredit)"
 
-**Penyebab:** Ini seharusnya tidak terjadi karena setiap jurnal di Balaka selalu memaksa debit = kredit. Jika terjadi, kemungkinan:
+**Penyebab:** Ini seharusnya tidak terjadi karena setiap jurnal di Numa selalu memaksa debit = kredit. Jika terjadi, kemungkinan:
 
 1. Ada transaksi saldo awal yang salah input
 2. Ada modifikasi data langsung di database (bukan melalui aplikasi)
@@ -111,25 +111,25 @@ Panduan menangani pertanyaan dan masalah umum dari klien.
 
 ---
 
-### "Saldo bank di Balaka tidak cocok dengan mutasi bank"
+### "Saldo bank di Numa tidak cocok dengan mutasi bank"
 
 **Penyebab umum:**
 
-1. Ada transaksi yang belum dicatat di Balaka
+1. Ada transaksi yang belum dicatat di Numa
 2. Ada transaksi yang salah jumlahnya
 3. Saldo awal bank tidak sesuai
 
 **Langkah penyelesaian:**
 
-1. Buka **Laporan > Trial Balance** dan catat saldo akun bank di Balaka
+1. Buka **Laporan > Trial Balance** dan catat saldo akun bank di Numa
 2. Bandingkan dengan saldo di rekening koran/mutasi bank
 3. Jika ada selisih:
    - Gunakan fitur **Rekonsiliasi Bank** (menu Akuntansi > Rekonsiliasi Bank)
    - Import file CSV mutasi bank
    - Sistem akan melakukan auto-matching
    - Review transaksi yang belum match
-   - Untuk transaksi yang ada di bank tapi belum di Balaka: catat transaksi baru
-   - Untuk transaksi yang ada di Balaka tapi belum di bank: cek apakah memang belum clearing
+   - Untuk transaksi yang ada di bank tapi belum di Numa: catat transaksi baru
+   - Untuk transaksi yang ada di Numa tapi belum di bank: cek apakah memang belum clearing
 
 ---
 
@@ -234,7 +234,7 @@ Kirim email atau pesan dengan informasi:
 Untuk menjaga kualitas data klien, lakukan review bulanan:
 
 - [ ] Trial balance: total debit = total kredit
-- [ ] Saldo bank di Balaka cocok dengan rekening koran
+- [ ] Saldo bank di Numa cocok dengan rekening koran
 - [ ] Tidak ada transaksi draft yang seharusnya sudah diposting
 - [ ] Semua transaksi bulan sebelumnya sudah tercatat
 - [ ] Payroll sudah dijalankan dan diposting
@@ -244,4 +244,4 @@ Untuk menjaga kualitas data klien, lakukan review bulanan:
 
 ## Kembali ke Awal
 
-[Model Kemitraan Balaka](01-partner-model.md)
+[Model Kemitraan Numa](01-partner-model.md)

@@ -6,13 +6,9 @@ import com.artivisi.accountingfinance.exception.ReportGenerationException;
 import org.openpdf.text.Document;
 import org.openpdf.text.DocumentException;
 import org.openpdf.text.Element;
-import org.openpdf.text.Font;
 import org.openpdf.text.PageSize;
 import org.openpdf.text.Paragraph;
-import org.openpdf.text.Phrase;
-import org.openpdf.text.pdf.PdfPCell;
 import org.openpdf.text.pdf.PdfPTable;
-import org.openpdf.text.pdf.PdfWriter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.usermodel.BorderStyle;
@@ -29,7 +25,6 @@ import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
 
-import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -39,12 +34,24 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 
+import static com.artivisi.accountingfinance.service.PdfKit.BOLD;
+import static com.artivisi.accountingfinance.service.PdfKit.NORMAL;
+import static com.artivisi.accountingfinance.service.PdfKit.SMALL;
+import static com.artivisi.accountingfinance.service.PdfKit.add;
+import static com.artivisi.accountingfinance.service.PdfKit.addInfoRow;
+import static com.artivisi.accountingfinance.service.PdfKit.addSectionTitle;
+import static com.artivisi.accountingfinance.service.PdfKit.addSubtotalRow;
+import static com.artivisi.accountingfinance.service.PdfKit.addTableCell;
+import static com.artivisi.accountingfinance.service.PdfKit.addTableHeader;
+import static com.artivisi.accountingfinance.service.PdfKit.addTotalRow;
+import static com.artivisi.accountingfinance.service.PdfKit.npwp;
+import static com.artivisi.accountingfinance.service.PdfKit.table;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class PayrollReportService {
 
-    private static final String COMPANY_NAME = "PT ArtiVisi Intermedia";
     private static final String TOTAL_LABEL = "TOTAL";
     private static final String TOTAL_POTONGAN = "Total Potongan";
     private static final String PPH_21 = "PPh 21";
@@ -64,26 +71,20 @@ public class PayrollReportService {
 
     private final PayrollService payrollService;
     private final Pph21CalculationService pph21CalculationService;
+    private final PdfKit pdfKit;
 
     // ==================== PAYROLL SUMMARY REPORT ====================
 
     public byte[] exportPayrollSummaryToPdf(PayrollRun payrollRun, List<PayrollDetail> details) {
         try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-            Document document = new Document(PageSize.A4.rotate()); // Landscape for more columns
-            PdfWriter.getInstance(document, baos);
-            document.open();
-
-            addReportHeader(document, "REKAP GAJI KARYAWAN", "Payroll Summary",
+            Document document = pdfKit.open(baos, PageSize.A4.rotate(), "REKAP GAJI KARYAWAN",
                     PERIODE_PREFIX + payrollRun.getPeriodDisplayName());
 
             // Summary section
             addSummarySection(document, payrollRun);
 
             // Detail table
-            PdfPTable table = new PdfPTable(8);
-            table.setWidthPercentage(100);
-            table.setWidths(new float[]{5, 20, 15, 12, 12, 12, 12, 12});
-            table.setSpacingBefore(15);
+            PdfPTable table = table(5, 20, 15, 12, 12, 12, 12, 12);
 
             addTableHeader(table, "No", "Nama Karyawan", "NIK", "Gaji Bruto", "BPJS Karyawan", PPH_21, TOTAL_POTONGAN, "Gaji Neto");
 
@@ -100,9 +101,14 @@ public class PayrollReportService {
             }
 
             // Total row
-            addTotalRow(table, payrollRun);
+            BigDecimal totalEmployeeBpjs = payrollService.getPayrollDetails(payrollRun.getId()).stream()
+                    .map(PayrollDetail::getTotalEmployeeBpjs)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            addTotalRow(table, 3, TOTAL_LABEL, formatNumber(payrollRun.getTotalGross()), formatNumber(totalEmployeeBpjs),
+                    formatNumber(payrollRun.getTotalPph21()), formatNumber(payrollRun.getTotalDeductions()),
+                    formatNumber(payrollRun.getTotalNetPay()));
 
-            document.add(table);
+            add(document, table);
             document.close();
 
             return baos.toByteArray();
@@ -179,17 +185,10 @@ public class PayrollReportService {
 
     public byte[] exportPph21ReportToPdf(PayrollRun payrollRun, List<PayrollDetail> details) {
         try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-            Document document = new Document(PageSize.A4);
-            PdfWriter.getInstance(document, baos);
-            document.open();
-
-            addReportHeader(document, "LAPORAN PPh 21 BULANAN", "Monthly PPh 21 Report",
+            Document document = pdfKit.open(baos, PageSize.A4, "LAPORAN PPh 21 BULANAN",
                     "Masa Pajak " + payrollRun.getPeriodDisplayName());
 
-            PdfPTable table = new PdfPTable(6);
-            table.setWidthPercentage(100);
-            table.setWidths(new float[]{5, 25, 20, 15, 15, 20});
-            table.setSpacingBefore(15);
+            PdfPTable table = table(5, 25, 20, 15, 15, 20);
 
             addTableHeader(table, "No", "Nama", "NPWP", "Penghasilan Bruto", PPH_21, STATUS_PTKP);
 
@@ -203,43 +202,16 @@ public class PayrollReportService {
                 addTableCell(table, detail.getEmployee().getPtkpStatus().name(), Element.ALIGN_CENTER);
             }
 
-            // Total
-            PdfPCell emptyCell = createEmptyCell();
-            table.addCell(emptyCell);
+            addTotalRow(table, 3, TOTAL_LABEL, formatNumber(payrollRun.getTotalGross()),
+                    formatNumber(payrollRun.getTotalPph21()), "");
 
-            PdfPCell labelCell = new PdfPCell(new Phrase(TOTAL_LABEL, getBoldFont()));
-            labelCell.setPadding(5);
-            labelCell.setBackgroundColor(new Color(230, 230, 230));
-            labelCell.setBorderWidth(1f);
-            table.addCell(labelCell);
-
-            table.addCell(emptyCell);
-
-            PdfPCell grossCell = new PdfPCell(new Phrase(formatNumber(payrollRun.getTotalGross()), getBoldFont()));
-            grossCell.setPadding(5);
-            grossCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
-            grossCell.setBackgroundColor(new Color(230, 230, 230));
-            grossCell.setBorderWidth(1f);
-            table.addCell(grossCell);
-
-            PdfPCell pphCell = new PdfPCell(new Phrase(formatNumber(payrollRun.getTotalPph21()), getBoldFont()));
-            pphCell.setPadding(5);
-            pphCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
-            pphCell.setBackgroundColor(new Color(230, 230, 230));
-            pphCell.setBorderWidth(1f);
-            table.addCell(pphCell);
-
-            table.addCell(emptyCell);
-
-            document.add(table);
+            add(document, table);
 
             // Notes
-            Paragraph notes = new Paragraph("\nCatatan:", getBoldFont());
-            notes.setSpacingBefore(20);
-            document.add(notes);
-            document.add(new Paragraph("- Laporan ini digunakan untuk pelaporan SPT Masa PPh 21", getNormalFont()));
-            document.add(new Paragraph("- Setor PPh 21 paling lambat tanggal 10 bulan berikutnya", getNormalFont()));
-            document.add(new Paragraph("- Lapor SPT Masa paling lambat tanggal 20 bulan berikutnya", getNormalFont()));
+            addSectionTitle(document, "Catatan");
+            document.add(new Paragraph("- Laporan ini digunakan untuk pelaporan SPT Masa PPh 21", NORMAL));
+            document.add(new Paragraph("- Setor PPh 21 paling lambat tanggal 10 bulan berikutnya", NORMAL));
+            document.add(new Paragraph("- Lapor SPT Masa paling lambat tanggal 20 bulan berikutnya", NORMAL));
 
             document.close();
 
@@ -303,20 +275,12 @@ public class PayrollReportService {
 
     public byte[] exportBpjsReportToPdf(PayrollRun payrollRun, List<PayrollDetail> details) {
         try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-            Document document = new Document(PageSize.A4.rotate());
-            PdfWriter.getInstance(document, baos);
-            document.open();
-
-            addReportHeader(document, "LAPORAN IURAN BPJS", "BPJS Contribution Report",
+            Document document = pdfKit.open(baos, PageSize.A4.rotate(), "LAPORAN IURAN BPJS",
                     PERIODE_PREFIX + payrollRun.getPeriodDisplayName());
 
             // BPJS Kesehatan
-            document.add(new Paragraph(BPJS_KESEHATAN, getBoldFont()));
-            PdfPTable kesTable = new PdfPTable(5);
-            kesTable.setWidthPercentage(100);
-            kesTable.setWidths(new float[]{5, 30, 20, 20, 25});
-            kesTable.setSpacingBefore(10);
-            kesTable.setSpacingAfter(20);
+            addSectionTitle(document, BPJS_KESEHATAN);
+            PdfPTable kesTable = table(5, 30, 20, 20, 25);
 
             addTableHeader(kesTable, "No", "Nama", "Gaji", "Perusahaan (4%)", "Karyawan (1%)");
 
@@ -333,15 +297,12 @@ public class PayrollReportService {
                 totalKesEmployee = totalKesEmployee.add(detail.getBpjsKesEmployee());
             }
 
-            addBpjsTotalRow(kesTable, totalKesCompany, totalKesEmployee);
-            document.add(kesTable);
+            addTotalRow(kesTable, 3, TOTAL_LABEL, formatNumber(totalKesCompany), formatNumber(totalKesEmployee));
+            add(document, kesTable);
 
             // BPJS Ketenagakerjaan
-            document.add(new Paragraph("BPJS Ketenagakerjaan", getBoldFont()));
-            PdfPTable tkTable = new PdfPTable(9);
-            tkTable.setWidthPercentage(100);
-            tkTable.setWidths(new float[]{5, 18, 12, 10, 10, 10, 10, 10, 10});
-            tkTable.setSpacingBefore(10);
+            addSectionTitle(document, "BPJS Ketenagakerjaan");
+            PdfPTable tkTable = table(5, 18, 12, 10, 10, 10, 10, 10, 10);
 
             addTableHeader(tkTable, "No", "Nama", "Gaji", "JKK", "JKM", "JHT (P)", "JHT (K)", "JP (P)", "JP (K)");
 
@@ -372,19 +333,18 @@ public class PayrollReportService {
                 totalJpE = totalJpE.add(detail.getBpjsJpEmployee());
             }
 
-            addBpjsTkTotalRow(tkTable, totalJkk, totalJkm, totalJhtC, totalJhtE, totalJpC, totalJpE);
-            document.add(tkTable);
+            addTotalRow(tkTable, 3, TOTAL_LABEL, formatNumber(totalJkk), formatNumber(totalJkm),
+                    formatNumber(totalJhtC), formatNumber(totalJhtE), formatNumber(totalJpC), formatNumber(totalJpE));
+            add(document, tkTable);
 
             // Summary
             BigDecimal totalCompany = totalKesCompany.add(totalJkk).add(totalJkm).add(totalJhtC).add(totalJpC);
             BigDecimal totalEmployee = totalKesEmployee.add(totalJhtE).add(totalJpE);
 
-            Paragraph summary = new Paragraph("\nRingkasan:", getBoldFont());
-            summary.setSpacingBefore(20);
-            document.add(summary);
-            document.add(new Paragraph("Total Iuran Perusahaan: Rp " + formatNumber(totalCompany), getNormalFont()));
-            document.add(new Paragraph("Total Iuran Karyawan: Rp " + formatNumber(totalEmployee), getNormalFont()));
-            document.add(new Paragraph("Total Setoran BPJS: Rp " + formatNumber(totalCompany.add(totalEmployee)), getBoldFont()));
+            addSectionTitle(document, "Ringkasan");
+            document.add(new Paragraph("Total Iuran Perusahaan: Rp " + formatNumber(totalCompany), NORMAL));
+            document.add(new Paragraph("Total Iuran Karyawan: Rp " + formatNumber(totalEmployee), NORMAL));
+            document.add(new Paragraph("Total Setoran BPJS: Rp " + formatNumber(totalCompany.add(totalEmployee)), BOLD));
 
             document.close();
 
@@ -502,43 +462,20 @@ public class PayrollReportService {
 
     public byte[] generatePayslipPdf(PayrollRun payrollRun, PayrollDetail detail) {
         try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-            Document document = new Document(PageSize.A5);
-            PdfWriter.getInstance(document, baos);
-            document.open();
-
-            // Header
-            Paragraph company = new Paragraph(COMPANY_NAME, getTitleFont());
-            company.setAlignment(Element.ALIGN_CENTER);
-            document.add(company);
-
-            Paragraph title = new Paragraph("SLIP GAJI", getTitleFont());
-            title.setAlignment(Element.ALIGN_CENTER);
-            title.setSpacingBefore(5);
-            document.add(title);
-
-            Paragraph period = new Paragraph("Periode: " + payrollRun.getPeriodDisplayName(), getSubtitleFont());
-            period.setAlignment(Element.ALIGN_CENTER);
-            period.setSpacingAfter(15);
-            document.add(period);
+            Document document = pdfKit.open(baos, PageSize.A5, "SLIP GAJI",
+                    PERIODE_PREFIX + payrollRun.getPeriodDisplayName());
 
             // Employee info
-            PdfPTable infoTable = new PdfPTable(2);
-            infoTable.setWidthPercentage(100);
-            infoTable.setWidths(new float[]{30, 70});
-            infoTable.setSpacingAfter(15);
+            PdfPTable infoTable = table(30, 70);
 
             addInfoRow(infoTable, "NIK", detail.getEmployeeId());
             addInfoRow(infoTable, "Nama", detail.getEmployeeName());
             addInfoRow(infoTable, STATUS_PTKP, detail.getEmployee().getPtkpStatus().name());
-            document.add(infoTable);
+            add(document, infoTable);
 
             // Earnings
-            document.add(new Paragraph("PENDAPATAN", getBoldFont()));
-            PdfPTable earningsTable = new PdfPTable(2);
-            earningsTable.setWidthPercentage(100);
-            earningsTable.setWidths(new float[]{60, 40});
-            earningsTable.setSpacingBefore(5);
-            earningsTable.setSpacingAfter(10);
+            addSectionTitle(document, "PENDAPATAN");
+            PdfPTable earningsTable = table(60, 40);
 
             addPayslipRow(earningsTable, "Gaji Pokok", detail.getBaseSalary());
             BigDecimal allowances = detail.getFixedAllowances().add(detail.getVariableAllowances());
@@ -551,19 +488,15 @@ public class PayrollReportService {
             if (detail.getThr().signum() != 0) {
                 addPayslipRow(earningsTable, "THR", detail.getThr());
             }
-            addPayslipRow(earningsTable, "Total Pendapatan", detail.getGrossSalary());
+            addSubtotalRow(earningsTable, "Total Pendapatan", "Rp " + formatNumber(detail.getGrossSalary()));
             if (detail.getBenefitInKind().signum() != 0) {
                 addPayslipRow(earningsTable, "Natura (dasar PPh 21, tidak dibayar tunai)", detail.getBenefitInKind());
             }
-            document.add(earningsTable);
+            add(document, earningsTable);
 
             // Deductions
-            document.add(new Paragraph("POTONGAN", getBoldFont()));
-            PdfPTable deductionsTable = new PdfPTable(2);
-            deductionsTable.setWidthPercentage(100);
-            deductionsTable.setWidths(new float[]{60, 40});
-            deductionsTable.setSpacingBefore(5);
-            deductionsTable.setSpacingAfter(10);
+            addSectionTitle(document, "POTONGAN");
+            PdfPTable deductionsTable = table(60, 40);
 
             addPayslipRow(deductionsTable, BPJS_KESEHATAN, detail.getBpjsKesEmployee());
             addPayslipRow(deductionsTable, "BPJS JHT", detail.getBpjsJhtEmployee());
@@ -572,34 +505,16 @@ public class PayrollReportService {
             if (detail.getOtherDeductions().signum() != 0) {
                 addPayslipRow(deductionsTable, "Potongan Lain", detail.getOtherDeductions());
             }
-            addPayslipRow(deductionsTable, TOTAL_POTONGAN, detail.getTotalDeductions());
-            document.add(deductionsTable);
+            addSubtotalRow(deductionsTable, TOTAL_POTONGAN, "Rp " + formatNumber(detail.getTotalDeductions()));
+            add(document, deductionsTable);
 
-            // Net Pay
-            PdfPTable netTable = new PdfPTable(2);
-            netTable.setWidthPercentage(100);
-            netTable.setWidths(new float[]{60, 40});
-            netTable.setSpacingBefore(10);
+            PdfPTable netTable = table(60, 40);
+            netTable.setSpacingBefore(12);
+            addTotalRow(netTable, 1, "GAJI BERSIH", "Rp " + formatNumber(detail.getNetPay()));
+            add(document, netTable);
 
-            PdfPCell netLabel = new PdfPCell(new Phrase("GAJI BERSIH", getBoldFont()));
-            netLabel.setPadding(8);
-            netLabel.setBackgroundColor(new Color(230, 230, 230));
-            netLabel.setBorderWidth(1f);
-            netTable.addCell(netLabel);
-
-            PdfPCell netValue = new PdfPCell(new Phrase("Rp " + formatNumber(detail.getNetPay()), getBoldFont()));
-            netValue.setPadding(8);
-            netValue.setHorizontalAlignment(Element.ALIGN_RIGHT);
-            netValue.setBackgroundColor(new Color(230, 230, 230));
-            netValue.setBorderWidth(1f);
-            netTable.addCell(netValue);
-
-            document.add(netTable);
-
-            // Footer
-            Paragraph footer = new Paragraph("\nDokumen ini dibuat secara otomatis oleh sistem.", getSmallFont());
-            footer.setAlignment(Element.ALIGN_CENTER);
-            footer.setSpacingBefore(20);
+            Paragraph footer = new Paragraph("Dokumen ini dibuat secara otomatis oleh sistem.", SMALL);
+            footer.setSpacingBefore(10);
             document.add(footer);
 
             document.close();
@@ -615,66 +530,38 @@ public class PayrollReportService {
 
     public byte[] generateBuktiPotong1721A1(PayrollService.YearlyPayrollSummary summary) {
         try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-            Document document = new Document(PageSize.A4);
-            PdfWriter.getInstance(document, baos);
-            document.open();
+            Document document = pdfKit.open(baos, PageSize.A4, "BUKTI POTONG PPh 21 (1721-A1)",
+                    "Tahun Kalender " + summary.year());
 
             var employee = summary.employee();
+            var company = pdfKit.company();
 
-            // Header
-            Paragraph title = new Paragraph("BUKTI PEMOTONGAN PAJAK PENGHASILAN PASAL 21", getTitleFont());
-            title.setAlignment(Element.ALIGN_CENTER);
-            document.add(title);
-
-            Paragraph subtitle = new Paragraph("BAGI PEGAWAI TETAP ATAU PENERIMA PENSIUN ATAU TUNJANGAN HARI TUA/", getSubtitleFont());
-            subtitle.setAlignment(Element.ALIGN_CENTER);
-            document.add(subtitle);
-
-            Paragraph subtitle2 = new Paragraph("JAMINAN HARI TUA BERKALA (FORMULIR 1721-A1)", getSubtitleFont());
-            subtitle2.setAlignment(Element.ALIGN_CENTER);
-            subtitle2.setSpacingAfter(15);
-            document.add(subtitle2);
-
-            // Form header info
-            Paragraph formInfo = new Paragraph("TAHUN KALENDER: " + summary.year(), getBoldFont());
-            formInfo.setSpacingAfter(10);
-            document.add(formInfo);
+            document.add(new Paragraph("Bukti pemotongan Pajak Penghasilan Pasal 21 bagi pegawai tetap atau penerima pensiun "
+                    + "atau tunjangan hari tua/jaminan hari tua berkala.", SMALL));
 
             // Section A - Pemotong Pajak
-            document.add(new Paragraph("A. IDENTITAS PEMOTONG PAJAK", getBoldFont()));
-            PdfPTable companyTable = new PdfPTable(2);
-            companyTable.setWidthPercentage(100);
-            companyTable.setWidths(new float[]{30, 70});
-            companyTable.setSpacingBefore(5);
-            companyTable.setSpacingAfter(15);
+            addSectionTitle(document, "A. IDENTITAS PEMOTONG PAJAK");
+            PdfPTable companyTable = table(30, 70);
 
-            addInfoRow(companyTable, "1. NPWP", "XX.XXX.XXX.X-XXX.XXX");
-            addInfoRow(companyTable, "2. Nama", COMPANY_NAME);
-            addInfoRow(companyTable, "3. Alamat", "Jakarta");
-            document.add(companyTable);
+            addInfoRow(companyTable, "1. NPWP", textOrDash(npwp(company)));
+            addInfoRow(companyTable, "2. Nama", company.getCompanyName());
+            addInfoRow(companyTable, "3. Alamat", textOrDash(company.getCompanyAddress()));
+            add(document, companyTable);
 
             // Section B - Penerima Penghasilan
-            document.add(new Paragraph("B. IDENTITAS PENERIMA PENGHASILAN", getBoldFont()));
-            PdfPTable employeeTable = new PdfPTable(2);
-            employeeTable.setWidthPercentage(100);
-            employeeTable.setWidths(new float[]{30, 70});
-            employeeTable.setSpacingBefore(5);
-            employeeTable.setSpacingAfter(15);
+            addSectionTitle(document, "B. IDENTITAS PENERIMA PENGHASILAN");
+            PdfPTable employeeTable = table(30, 70);
 
             addInfoRow(employeeTable, "4. NPWP", employee.getNpwp() != null ? employee.getNpwp() : "-");
             addInfoRow(employeeTable, "5. NIK", employee.getEmployeeId());
             addInfoRow(employeeTable, "6. Nama", employee.getName());
             addInfoRow(employeeTable, "7. Status/Jumlah Tanggungan", employee.getPtkpStatus().name());
             addInfoRow(employeeTable, "8. Kode Negara Domisili", "IDN");
-            document.add(employeeTable);
+            add(document, employeeTable);
 
             // Section C - Rincian Penghasilan
-            document.add(new Paragraph("C. RINCIAN PENGHASILAN DAN PENGHITUNGAN PPh PASAL 21", getBoldFont()));
-            PdfPTable incomeTable = new PdfPTable(2);
-            incomeTable.setWidthPercentage(100);
-            incomeTable.setWidths(new float[]{60, 40});
-            incomeTable.setSpacingBefore(5);
-            incomeTable.setSpacingAfter(15);
+            addSectionTitle(document, "C. RINCIAN PENGHASILAN DAN PENGHITUNGAN PPh PASAL 21");
+            PdfPTable incomeTable = table(60, 40);
 
             var annual = pph21CalculationService.calculateAnnualTax(
                     summary.getTotalBruto(), summary.totalPensionContributions(), employee.getPtkpStatus());
@@ -693,44 +580,24 @@ public class PayrollReportService {
             addIncomeRow(incomeTable, "13. PTKP", "Rp " + formatNumber(ptkp));
             addIncomeRow(incomeTable, "14. Penghasilan Kena Pajak (12 - 13)", "Rp " + formatNumber(pkp));
             addIncomeRow(incomeTable, "15. PPh Pasal 21 Terutang", "Rp " + formatNumber(annual.annualTax()));
-            document.add(incomeTable);
+            add(document, incomeTable);
 
-            // Section D - Summary
-            PdfPTable summaryTable = new PdfPTable(2);
-            summaryTable.setWidthPercentage(100);
-            summaryTable.setWidths(new float[]{60, 40});
+            PdfPTable summaryTable = table(60, 40);
             summaryTable.setSpacingBefore(10);
-
-            PdfPCell labelCell = new PdfPCell(new Phrase("16. PPh PASAL 21 YANG TELAH DIPOTONG", getBoldFont()));
-            labelCell.setPadding(8);
-            labelCell.setBackgroundColor(new Color(230, 230, 230));
-            labelCell.setBorderWidth(1f);
-            summaryTable.addCell(labelCell);
-
-            PdfPCell valueCell = new PdfPCell(new Phrase("Rp " + formatNumber(summary.totalPph21()), getBoldFont()));
-            valueCell.setPadding(8);
-            valueCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
-            valueCell.setBackgroundColor(new Color(230, 230, 230));
-            valueCell.setBorderWidth(1f);
-            summaryTable.addCell(valueCell);
-
-            document.add(summaryTable);
+            addTotalRow(summaryTable, 1, "16. PPh PASAL 21 YANG TELAH DIPOTONG", "Rp " + formatNumber(summary.totalPph21()));
+            add(document, summaryTable);
 
             if (summary.unprocessedBenefitInKind().signum() > 0) {
                 Paragraph warning = new Paragraph("PERHATIAN: natura Rp " + formatNumber(summary.unprocessedBenefitInKind())
-                        + " belum masuk payroll yang diposting. Nilai ini belum dihitung pada bukti potong ini.", getBoldFont());
+                        + " belum masuk payroll yang diposting. Nilai ini belum dihitung pada bukti potong ini.", BOLD);
                 warning.setSpacingBefore(10);
                 document.add(warning);
             }
 
-            // Footer
-            Paragraph footer = new Paragraph("\n\nDokumen ini dibuat secara otomatis oleh sistem.", getSmallFont());
-            footer.setAlignment(Element.ALIGN_CENTER);
+            Paragraph footer = new Paragraph("Dokumen ini dibuat secara otomatis oleh sistem, "
+                    + "untuk keperluan pelaporan SPT Tahunan PPh Orang Pribadi.", SMALL);
+            footer.setSpacingBefore(12);
             document.add(footer);
-
-            Paragraph note = new Paragraph("Untuk keperluan pelaporan SPT Tahunan PPh Orang Pribadi.", getSmallFont());
-            note.setAlignment(Element.ALIGN_CENTER);
-            document.add(note);
 
             document.close();
 
@@ -742,19 +609,15 @@ public class PayrollReportService {
     }
 
     private void addIncomeRow(PdfPTable table, String label, String value) {
-        PdfPCell labelCell = new PdfPCell(new Phrase(label, getNormalFont()));
-        labelCell.setPadding(5);
-        labelCell.setBorderWidth(0.5f);
-        table.addCell(labelCell);
-
-        PdfPCell valueCell = new PdfPCell(new Phrase(value, getNormalFont()));
-        valueCell.setPadding(5);
-        valueCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
-        valueCell.setBorderWidth(0.5f);
-        table.addCell(valueCell);
+        addTableCell(table, label, Element.ALIGN_LEFT);
+        addTableCell(table, value, Element.ALIGN_RIGHT);
     }
 
     // ==================== HELPER METHODS ====================
+
+    private static String textOrDash(String value) {
+        return value == null || value.isBlank() ? "-" : value;
+    }
 
     private String formatNumber(BigDecimal value) {
         if (value == null || value.compareTo(BigDecimal.ZERO) == 0) {
@@ -763,221 +626,18 @@ public class PayrollReportService {
         return NUMBER_FORMAT.format(value);
     }
 
-    // PDF Fonts
-    private Font getTitleFont() {
-        return new Font(Font.HELVETICA, 14, Font.BOLD);
-    }
-
-    private Font getSubtitleFont() {
-        return new Font(Font.HELVETICA, 10, Font.NORMAL);
-    }
-
-    private Font getHeaderFont() {
-        return new Font(Font.HELVETICA, 9, Font.BOLD);
-    }
-
-    private Font getNormalFont() {
-        return new Font(Font.HELVETICA, 9, Font.NORMAL);
-    }
-
-    private Font getBoldFont() {
-        return new Font(Font.HELVETICA, 9, Font.BOLD);
-    }
-
-    private Font getSmallFont() {
-        return new Font(Font.HELVETICA, 7, Font.ITALIC);
-    }
-
-    private void addReportHeader(Document document, String title, String subtitle, String period)
-            throws DocumentException {
-        Paragraph companyPara = new Paragraph(COMPANY_NAME, getTitleFont());
-        companyPara.setAlignment(Element.ALIGN_CENTER);
-        document.add(companyPara);
-
-        Paragraph titlePara = new Paragraph(title, getTitleFont());
-        titlePara.setAlignment(Element.ALIGN_CENTER);
-        titlePara.setSpacingBefore(10);
-        document.add(titlePara);
-
-        Paragraph subtitlePara = new Paragraph(subtitle, getSubtitleFont());
-        subtitlePara.setAlignment(Element.ALIGN_CENTER);
-        document.add(subtitlePara);
-
-        Paragraph periodPara = new Paragraph(period, getSubtitleFont());
-        periodPara.setAlignment(Element.ALIGN_CENTER);
-        periodPara.setSpacingAfter(10);
-        document.add(periodPara);
-    }
-
-    private void addSummarySection(Document document, PayrollRun payrollRun) throws DocumentException {
-        PdfPTable summary = new PdfPTable(2);
-        summary.setWidthPercentage(50);
-        summary.setHorizontalAlignment(Element.ALIGN_LEFT);
-        summary.setSpacingBefore(10);
-
-        addSummaryRow(summary, "Jumlah Karyawan", String.valueOf(payrollRun.getEmployeeCount()));
-        addSummaryRow(summary, "Total Bruto", "Rp " + formatNumber(payrollRun.getTotalGross()));
-        addSummaryRow(summary, TOTAL_POTONGAN, "Rp " + formatNumber(payrollRun.getTotalDeductions()));
-        addSummaryRow(summary, "Total Neto", "Rp " + formatNumber(payrollRun.getTotalNetPay()));
-
-        document.add(summary);
-    }
-
-    private void addSummaryRow(PdfPTable table, String label, String value) {
-        addInfoRow(table, label, value);
-    }
-
-    private void addTableHeader(PdfPTable table, String... headers) {
-        for (String header : headers) {
-            PdfPCell cell = new PdfPCell(new Phrase(header, getHeaderFont()));
-            cell.setBackgroundColor(new Color(240, 240, 240));
-            cell.setPadding(5);
-            cell.setHorizontalAlignment(Element.ALIGN_CENTER);
-            table.addCell(cell);
-        }
-    }
-
-    private void addTableCell(PdfPTable table, String text, int alignment) {
-        PdfPCell cell = new PdfPCell(new Phrase(text, getNormalFont()));
-        cell.setPadding(4);
-        cell.setHorizontalAlignment(alignment);
-        cell.setBorderWidth(0.5f);
-        table.addCell(cell);
-    }
-
-    private PdfPCell createEmptyCell() {
-        PdfPCell cell = new PdfPCell(new Phrase("", getNormalFont()));
-        cell.setPadding(5);
-        cell.setBackgroundColor(new Color(230, 230, 230));
-        cell.setBorderWidth(1f);
-        return cell;
-    }
-
-    private void addTotalRow(PdfPTable table, PayrollRun payrollRun) {
-        BigDecimal totalEmployeeBpjs = payrollService.getPayrollDetails(payrollRun.getId()).stream()
-            .map(PayrollDetail::getTotalEmployeeBpjs)
-            .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        PdfPCell emptyCell = createEmptyCell();
-        table.addCell(emptyCell);
-
-        PdfPCell labelCell = new PdfPCell(new Phrase(TOTAL_LABEL, getBoldFont()));
-        labelCell.setPadding(5);
-        labelCell.setBackgroundColor(new Color(230, 230, 230));
-        labelCell.setBorderWidth(1f);
-        table.addCell(labelCell);
-
-        table.addCell(emptyCell);
-
-        PdfPCell grossCell = new PdfPCell(new Phrase(formatNumber(payrollRun.getTotalGross()), getBoldFont()));
-        grossCell.setPadding(5);
-        grossCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
-        grossCell.setBackgroundColor(new Color(230, 230, 230));
-        grossCell.setBorderWidth(1f);
-        table.addCell(grossCell);
-
-        PdfPCell bpjsCell = new PdfPCell(new Phrase(formatNumber(totalEmployeeBpjs), getBoldFont()));
-        bpjsCell.setPadding(5);
-        bpjsCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
-        bpjsCell.setBackgroundColor(new Color(230, 230, 230));
-        bpjsCell.setBorderWidth(1f);
-        table.addCell(bpjsCell);
-
-        PdfPCell pphCell = new PdfPCell(new Phrase(formatNumber(payrollRun.getTotalPph21()), getBoldFont()));
-        pphCell.setPadding(5);
-        pphCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
-        pphCell.setBackgroundColor(new Color(230, 230, 230));
-        pphCell.setBorderWidth(1f);
-        table.addCell(pphCell);
-
-        PdfPCell dedCell = new PdfPCell(new Phrase(formatNumber(payrollRun.getTotalDeductions()), getBoldFont()));
-        dedCell.setPadding(5);
-        dedCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
-        dedCell.setBackgroundColor(new Color(230, 230, 230));
-        dedCell.setBorderWidth(1f);
-        table.addCell(dedCell);
-
-        PdfPCell netCell = new PdfPCell(new Phrase(formatNumber(payrollRun.getTotalNetPay()), getBoldFont()));
-        netCell.setPadding(5);
-        netCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
-        netCell.setBackgroundColor(new Color(230, 230, 230));
-        netCell.setBorderWidth(1f);
-        table.addCell(netCell);
-    }
-
-    private void addBpjsTotalRow(PdfPTable table, BigDecimal company, BigDecimal employee) {
-        PdfPCell emptyCell = createEmptyCell();
-        table.addCell(emptyCell);
-
-        PdfPCell labelCell = new PdfPCell(new Phrase(TOTAL_LABEL, getBoldFont()));
-        labelCell.setPadding(5);
-        labelCell.setBackgroundColor(new Color(230, 230, 230));
-        labelCell.setBorderWidth(1f);
-        table.addCell(labelCell);
-
-        table.addCell(emptyCell);
-
-        PdfPCell companyCell = new PdfPCell(new Phrase(formatNumber(company), getBoldFont()));
-        companyCell.setPadding(5);
-        companyCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
-        companyCell.setBackgroundColor(new Color(230, 230, 230));
-        companyCell.setBorderWidth(1f);
-        table.addCell(companyCell);
-
-        PdfPCell employeeCell = new PdfPCell(new Phrase(formatNumber(employee), getBoldFont()));
-        employeeCell.setPadding(5);
-        employeeCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
-        employeeCell.setBackgroundColor(new Color(230, 230, 230));
-        employeeCell.setBorderWidth(1f);
-        table.addCell(employeeCell);
-    }
-
-    private void addBpjsTkTotalRow(PdfPTable table, BigDecimal jkk, BigDecimal jkm,
-            BigDecimal jhtC, BigDecimal jhtE, BigDecimal jpC, BigDecimal jpE) {
-        PdfPCell emptyCell = createEmptyCell();
-        table.addCell(emptyCell);
-
-        PdfPCell labelCell = new PdfPCell(new Phrase(TOTAL_LABEL, getBoldFont()));
-        labelCell.setPadding(5);
-        labelCell.setBackgroundColor(new Color(230, 230, 230));
-        labelCell.setBorderWidth(1f);
-        table.addCell(labelCell);
-
-        table.addCell(emptyCell);
-
-        for (BigDecimal val : new BigDecimal[]{jkk, jkm, jhtC, jhtE, jpC, jpE}) {
-            PdfPCell cell = new PdfPCell(new Phrase(formatNumber(val), getBoldFont()));
-            cell.setPadding(5);
-            cell.setHorizontalAlignment(Element.ALIGN_RIGHT);
-            cell.setBackgroundColor(new Color(230, 230, 230));
-            cell.setBorderWidth(1f);
-            table.addCell(cell);
-        }
-    }
-
-    private void addInfoRow(PdfPTable table, String label, String value) {
-        PdfPCell labelCell = new PdfPCell(new Phrase(label, getNormalFont()));
-        labelCell.setBorder(0);
-        labelCell.setPadding(3);
-        table.addCell(labelCell);
-
-        PdfPCell valueCell = new PdfPCell(new Phrase(": " + value, getNormalFont()));
-        valueCell.setBorder(0);
-        valueCell.setPadding(3);
-        table.addCell(valueCell);
+    private void addSummarySection(Document document, PayrollRun payrollRun) {
+        PdfPTable summary = table(15, 10, 12, 13, 14, 13, 11, 12);
+        summary.setSpacingAfter(8);
+        addInfoRow(summary, "Jumlah Karyawan", String.valueOf(payrollRun.getEmployeeCount()));
+        addInfoRow(summary, "Total Bruto", "Rp " + formatNumber(payrollRun.getTotalGross()));
+        addInfoRow(summary, TOTAL_POTONGAN, "Rp " + formatNumber(payrollRun.getTotalDeductions()));
+        addInfoRow(summary, "Total Neto", "Rp " + formatNumber(payrollRun.getTotalNetPay()));
+        add(document, summary);
     }
 
     private void addPayslipRow(PdfPTable table, String label, BigDecimal value) {
-        PdfPCell labelCell = new PdfPCell(new Phrase(label, getNormalFont()));
-        labelCell.setPadding(4);
-        labelCell.setBorderWidth(0.5f);
-        table.addCell(labelCell);
-
-        PdfPCell valueCell = new PdfPCell(new Phrase("Rp " + formatNumber(value), getNormalFont()));
-        valueCell.setPadding(4);
-        valueCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
-        valueCell.setBorderWidth(0.5f);
-        table.addCell(valueCell);
+        addIncomeRow(table, label, "Rp " + formatNumber(value));
     }
 
     // Excel Helpers
@@ -991,7 +651,7 @@ public class PayrollReportService {
 
         Row companyRow = sheet.createRow(startRow++);
         Cell companyCell = companyRow.createCell(0);
-        companyCell.setCellValue(COMPANY_NAME);
+        companyCell.setCellValue(pdfKit.companyName());
         companyCell.setCellStyle(titleStyle);
         sheet.addMergedRegion(new CellRangeAddress(startRow - 1, startRow - 1, 0, columns - 1));
 

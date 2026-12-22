@@ -2,146 +2,70 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Laporan Penyusutan - <span th:text="${year}">2024</span></title>
-    <style th:attr="nonce=${cspNonce}">
-        @page {
-            size: A4 landscape;
-            margin: 15mm;
-        }
-        body {
-            font-family: Arial, sans-serif;
-            font-size: 10px;
-            line-height: 1.4;
-            margin: 0;
-            padding: 20px;
-        }
-        .header {
-            text-align: center;
-            margin-bottom: 20px;
-        }
-        .company-name {
-            font-size: 14px;
-            font-weight: bold;
-            margin-bottom: 5px;
-        }
-        .report-title {
-            font-size: 12px;
-            font-weight: bold;
-            margin-bottom: 3px;
-        }
-        .report-subtitle {
-            font-size: 10px;
-            color: #666;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 15px;
-        }
-        th, td {
-            border: 1px solid #333;
-            padding: 5px 8px;
-            text-align: left;
-        }
-        th {
-            background-color: #f0f0f0;
-            font-weight: bold;
-            text-align: center;
-        }
-        .text-right {
-            text-align: right;
-        }
-        .text-center {
-            text-align: center;
-        }
-        tfoot td {
-            font-weight: bold;
-            background-color: #f5f5f5;
-        }
-        .footer {
-            margin-top: 30px;
-            text-align: right;
-        }
-        .signature {
-            margin-top: 50px;
-        }
-        @media print {
-            body {
-                print-color-adjust: exact;
-                -webkit-print-color-adjust: exact;
-            }
-        }
-
-        /* Column widths */
-        .w-3 { width: 3%; }
-        .w-7 { width: 7%; }
-        .w-8 { width: 8%; }
-        .w-12 { width: 12%; }
-        .w-18 { width: 18%; }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title >Laporan Penyusutan - <span th:text="${year}">2024</span></title>
+    <style th:insert="~{fragments/print-styles :: base}" th:attr="nonce=${cspNonce}">/* loaded via Thymeleaf */</style>
+    <style th:attr="nonce=${cspNonce}">@page { size: A4 landscape; }</style>
 </head>
 <body>
-    <div class="header">
-        <div class="company-name" th:text="${company.companyName}">PT Artivisi Intermedia</div>
-        <div class="report-title">LAPORAN PENYUSUTAN ASET TETAP</div>
-        <div class="report-subtitle">Tahun Pajak <span th:text="${year}">2024</span></div>
-        <div class="report-subtitle">(Lampiran Khusus 1A SPT Tahunan Badan)</div>
-    </div>
+    <div th:replace="~{fragments/print-styles :: controls(null)}"></div>
 
-    <table>
-        <thead>
-            <tr>
-                <th class="w-3">No</th>
-                <th class="w-18">Nama Aset</th>
-                <th class="w-8">Kategori</th>
-                <th class="w-8">Tgl Perolehan</th>
-                <th class="w-12">Harga Perolehan</th>
-                <th class="w-7">Masa Manfaat</th>
-                <th class="w-8">Metode</th>
-                <th class="w-12">Penyusutan Tahun Ini</th>
-                <th class="w-12">Akum. Penyusutan</th>
-                <th class="w-12">Nilai Buku</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr th:each="item, iterStat : ${report.items()}">
-                <td class="text-center" th:text="${iterStat.count}">1</td>
-                <td th:text="${item.assetName()}">Laptop Dell</td>
-                <td th:text="${item.categoryName()}">Komputer</td>
-                <td class="text-center" th:text="${#temporals.format(item.purchaseDate(), 'dd/MM/yyyy')}">01/01/2024</td>
-                <td class="text-right" th:text="${#numbers.formatDecimal(item.purchaseCost(), 1, 'COMMA', 0, 'POINT')}">0</td>
-                <td class="text-center" th:text="${item.usefulLifeYears() + ' th'}">4 th</td>
-                <td th:text="${item.depreciationMethod()}">Garis Lurus</td>
-                <td class="text-right" th:text="${#numbers.formatDecimal(item.depreciationThisYear(), 1, 'COMMA', 0, 'POINT')}">0</td>
-                <td class="text-right" th:text="${#numbers.formatDecimal(item.accumulatedDepreciation(), 1, 'COMMA', 0, 'POINT')}">0</td>
-                <td class="text-right" th:text="${#numbers.formatDecimal(item.bookValue(), 1, 'COMMA', 0, 'POINT')}">0</td>
-            </tr>
-        </tbody>
-        <tfoot>
-            <tr>
-                <td colspan="4" class="text-right">TOTAL</td>
-                <td class="text-right" th:text="${#numbers.formatDecimal(report.totalPurchaseCost(), 1, 'COMMA', 0, 'POINT')}">0</td>
-                <td colspan="2"></td>
-                <td class="text-right" th:text="${#numbers.formatDecimal(report.totalDepreciationThisYear(), 1, 'COMMA', 0, 'POINT')}">0</td>
-                <td class="text-right" th:text="${#numbers.formatDecimal(report.totalAccumulatedDepreciation(), 1, 'COMMA', 0, 'POINT')}">0</td>
-                <td class="text-right" th:text="${#numbers.formatDecimal(report.totalBookValue(), 1, 'COMMA', 0, 'POINT')}">0</td>
-            </tr>
-        </tfoot>
-    </table>
+    <div class="container wide">
+        <div th:replace="~{fragments/print-styles :: letterhead('LAPORAN PENYUSUTAN ASET TETAP', ${'Tahun Pajak ' + year})}"></div>
 
-    <div class="footer">
-        <div th:text="${#temporals.format(#temporals.createNow(), 'dd MMMM yyyy')}">01 Januari 2024</div>
-        <div class="signature">
-            <div>Direktur</div>
-            <br><br><br><br>
-            <div>(_______________________)</div>
+        <table>
+            <thead>
+                <tr>
+                    <th>No</th>
+                    <th>Nama Aset</th>
+                    <th>Kategori</th>
+                    <th class="text-center">Tgl Perolehan</th>
+                    <th class="num">Harga Perolehan</th>
+                    <th class="text-center">Masa Manfaat</th>
+                    <th>Metode</th>
+                    <th class="num">Penyusutan Tahun Ini</th>
+                    <th class="num">Akum. Penyusutan</th>
+                    <th class="num">Nilai Buku</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="item, iterStat : ${report.items()}">
+                    <td class="text-center" th:text="${iterStat.count}">1</td>
+                    <td th:text="${item.assetName()}">Laptop Dell</td>
+                    <td th:text="${item.categoryName()}">Komputer</td>
+                    <td class="text-center" th:text="${#temporals.format(item.purchaseDate(), 'dd/MM/yyyy')}">01/01/2024</td>
+                    <td class="text-right" th:text="${#numbers.formatDecimal(item.purchaseCost(), 1, 'POINT', 0, 'COMMA')}">0</td>
+                    <td class="text-center" th:text="${item.usefulLifeYears() + ' th'}">4 th</td>
+                    <td th:text="${item.depreciationMethod()}">Garis Lurus</td>
+                    <td class="text-right" th:text="${#numbers.formatDecimal(item.depreciationThisYear(), 1, 'POINT', 0, 'COMMA')}">0</td>
+                    <td class="text-right" th:text="${#numbers.formatDecimal(item.accumulatedDepreciation(), 1, 'POINT', 0, 'COMMA')}">0</td>
+                    <td class="text-right" th:text="${#numbers.formatDecimal(item.bookValue(), 1, 'POINT', 0, 'COMMA')}">0</td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr class="grand">
+                    <td colspan="4">TOTAL</td>
+                    <td class="text-right" th:text="${#numbers.formatDecimal(report.totalPurchaseCost(), 1, 'POINT', 0, 'COMMA')}">0</td>
+                    <td colspan="2"></td>
+                    <td class="text-right" th:text="${#numbers.formatDecimal(report.totalDepreciationThisYear(), 1, 'POINT', 0, 'COMMA')}">0</td>
+                    <td class="text-right" th:text="${#numbers.formatDecimal(report.totalAccumulatedDepreciation(), 1, 'POINT', 0, 'COMMA')}">0</td>
+                    <td class="text-right" th:text="${#numbers.formatDecimal(report.totalBookValue(), 1, 'POINT', 0, 'COMMA')}">0</td>
+                </tr>
+            </tfoot>
+        </table>
+        <p class="note">Lampiran Khusus 1A SPT Tahunan Badan</p>
+
+        <div class="signature-right">
+            <div class="signature-box">
+                <div th:text="${#temporals.format(#temporals.createNow(), 'd MMMM yyyy', idLocale)}">1 Januari 2026</div>
+                <div class="space"></div>
+                <div class="name" th:text="${!#strings.isEmpty(company.signingOfficerName) ? company.signingOfficerName : '\u00a0'}">Nama</div>
+                <div class="title" th:text="${!#strings.isEmpty(company.signingOfficerTitle) ? company.signingOfficerTitle : 'Direktur'}">Direktur</div>
+            </div>
         </div>
-    </div>
 
-    <script th:attr="nonce=${cspNonce}">
-        globalThis.onload = function() {
-            globalThis.print();
-        }
-    </script>
+        <div th:replace="~{fragments/print-styles :: printed}"></div>
+    </div>
+    <script th:attr="nonce=${cspNonce}">globalThis.onload = function() { globalThis.print(); }</script>
 </body>
 </html>

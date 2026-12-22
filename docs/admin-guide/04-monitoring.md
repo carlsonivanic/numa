@@ -1,6 +1,6 @@
 # Monitoring
 
-Panduan pemantauan kesehatan aplikasi, server, dan database Balaka.
+Panduan pemantauan kesehatan aplikasi, server, dan database Numa.
 
 ## Health Check Endpoint
 

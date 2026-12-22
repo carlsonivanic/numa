@@ -1,6 +1,6 @@
 # Persiapan Awal
 
-Panduan untuk memulai menggunakan Balaka — aplikasi akuntansi untuk usaha kecil dan menengah.
+Panduan untuk memulai menggunakan Numa — aplikasi akuntansi untuk usaha kecil dan menengah.
 
 ## Login
 
@@ -35,7 +35,7 @@ Jika Anda baru memulai, gunakan fitur **Import Data** untuk mengimpor:
 3. **Data Karyawan** — untuk fitur payroll
 4. **Data Klien** — pelanggan dan supplier
 
-Balaka menyediakan paket data awal (*seed pack*) untuk 4 jenis usaha:
+Numa menyediakan paket data awal (*seed pack*) untuk 4 jenis usaha:
 - **IT Service** — jasa konsultasi dan pengembangan IT
 - **Online Seller** — penjualan online via marketplace
 - **Coffee Shop** — kedai kopi dengan produksi sendiri

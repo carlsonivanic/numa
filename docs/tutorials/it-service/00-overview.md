@@ -50,5 +50,5 @@ Tutorial ini mengikuti siklus keuangan 1 tahun penuh (Januari–Desember 2025):
 | PPh Badan Terutang | 88.460.240 |
 | PPh 29 Kurang Bayar | 51.860.240 |
 
-Semua angka ini dihasilkan oleh aplikasi Balaka melalui simulasi demo data.
-Anda bisa mengikuti langkah demi langkah menggunakan demo instance di `demo-it.balaka.id`.
+Semua angka ini dihasilkan oleh aplikasi Numa melalui simulasi demo data.
+Anda bisa mengikuti langkah demi langkah menggunakan demo instance di `demo-it.numa.example`.

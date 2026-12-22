@@ -37,7 +37,7 @@ public class OpenApiConfig {
 
         return new OpenAPI()
                 .info(new Info()
-                        .title("Balaka API")
+                        .title("Numa API")
                         .version(version)
                         .description("REST API for Indonesian accounting application. "
                                 + "Supports AI-assisted transaction entry, financial analysis, "

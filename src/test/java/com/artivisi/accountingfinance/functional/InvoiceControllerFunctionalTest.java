@@ -395,8 +395,8 @@ class InvoiceControllerFunctionalTest extends PlaywrightTestBase {
                 .orElseThrow(() -> new IllegalStateException("Seeded company config missing"));
         assertThat(page).hasTitle("Invoice " + invoice.getInvoiceNumber());
         assertThat(page.locator(".company-name")).hasText(company.getCompanyName());
-        assertThat(page.locator(".company-details")).containsText("NPWP: " + company.getTaxId());
-        assertThat(page.locator(".invoice-number")).hasText(invoice.getInvoiceNumber());
+        assertThat(page.locator(".company-details")).containsText("NPWP: " + (company.getTaxId() == null || company.getTaxId().isBlank() ? company.getNpwp() : company.getTaxId()));
+        assertThat(page.locator(".report-period")).hasText(invoice.getInvoiceNumber());
         assertThat(page.locator(".status-badge")).hasText("Draf");
         assertThat(page.locator(".client-name")).hasText(client.getName());
         assertThat(page.locator(".project-name")).hasText(PROJECT_CODE + " - " + project.getName());
@@ -404,16 +404,16 @@ class InvoiceControllerFunctionalTest extends PlaywrightTestBase {
         Locator lineRow = page.locator(".line-items-section tbody tr");
         assertThat(lineRow).hasCount(1);
         assertThat(lineRow.locator("td").nth(1)).hasText("Workshop transformasi digital");
-        assertThat(lineRow.locator("td").nth(2)).hasText("2.00");
-        assertThat(lineRow.locator("td").nth(3)).hasText("Rp 5,000,000");
-        assertThat(lineRow.locator("td").nth(4)).hasText("11.00%");
-        assertThat(lineRow.locator("td").nth(5)).hasText("Rp 10,000,000");
+        assertThat(lineRow.locator("td").nth(2)).hasText("2");
+        assertThat(lineRow.locator("td").nth(3)).hasText("Rp 5.000.000");
+        assertThat(lineRow.locator("td").nth(4)).hasText("11%");
+        assertThat(lineRow.locator("td").nth(5)).hasText("Rp 10.000.000");
         Locator footer = page.locator(".line-items-section tfoot tr");
-        assertThat(footer.nth(0).locator("td").nth(1)).hasText("Rp 10,000,000");
-        assertThat(footer.nth(1).locator("td").nth(1)).hasText("Rp 1,100,000");
-        assertThat(footer.nth(2).locator("td").nth(1)).hasText("Rp 11,100,000");
+        assertThat(footer.nth(0).locator("td").nth(1)).hasText("Rp 10.000.000");
+        assertThat(footer.nth(1).locator("td").nth(1)).hasText("Rp 1.100.000");
+        assertThat(footer.nth(2).locator("td").nth(1)).hasText("Rp 11.100.000");
 
-        assertThat(page.locator(".amount-value")).hasText("Rp 11,100,000");
+        assertThat(page.locator(".amount-value")).hasText("Rp 11.100.000");
         assertThat(page.locator(".amount-words")).hasText(AmountToWordsUtil.toWords(new BigDecimal("11100000")));
         assertThat(page.locator(".notes-content")).hasText("Transfer ke rekening perusahaan");
         assertThat(page.locator(".signature-name")).hasText(company.getSigningOfficerName());
@@ -432,7 +432,7 @@ class InvoiceControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/invoices/" + invoice.getInvoiceNumber() + "/print");
         waitForPageLoad();
 
-        assertThat(page.locator(".invoice-number")).hasText(invoice.getInvoiceNumber());
+        assertThat(page.locator(".report-period")).hasText(invoice.getInvoiceNumber());
         assertLogoRendered();
     }
 

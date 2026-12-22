@@ -1,6 +1,6 @@
 # Template Jurnal
 
-Template jurnal adalah inti dari Balaka. Setiap kali Anda mencatat transaksi, Anda memilih template yang sesuai, mengisi jumlahnya, dan Balaka otomatis membuat jurnal dengan akun yang benar.
+Template jurnal adalah inti dari Numa. Setiap kali Anda mencatat transaksi, Anda memilih template yang sesuai, mengisi jumlahnya, dan Numa otomatis membuat jurnal dengan akun yang benar.
 
 Anda **tidak perlu menghafal** akun mana yang di-debit atau di-kredit. Template mengurus semuanya.
 
@@ -12,7 +12,7 @@ Anda **tidak perlu menghafal** akun mana yang di-debit atau di-kredit. Template 
 
 ![Form transaksi Bayar Beban Sewa](screenshots/tutorials/it-service/tx-form-bayar-beban-sewa.png)
 
-4. Balaka otomatis membuat jurnal:
+4. Numa otomatis membuat jurnal:
 
 | Akun | Debit | Kredit |
 |------|-------|--------|

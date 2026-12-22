@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Panduan menyelesaikan masalah umum pada deployment Balaka.
+Panduan menyelesaikan masalah umum pada deployment Numa.
 
 ## Aplikasi Tidak Bisa Start
 
@@ -246,7 +246,7 @@ sudo -u postgres psql -c "SELECT pg_terminate_backend(pid)
 
 ## CORS Issues
 
-Balaka adalah aplikasi same-origin, CORS dinonaktifkan. Jika muncul CORS error:
+Numa adalah aplikasi same-origin, CORS dinonaktifkan. Jika muncul CORS error:
 
 1. Pastikan akses melalui domain yang sama (bukan mix IP dan domain)
 2. Pastikan Nginx proxy header dikonfigurasi:

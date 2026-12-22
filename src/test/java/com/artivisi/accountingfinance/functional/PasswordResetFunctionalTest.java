@@ -53,7 +53,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import(ServiceTestDataInitializer.class)
 class PasswordResetFunctionalTest extends PlaywrightTestBase {
 
-    private static final String BASE_URL = "https://balaka.example.test";
+    private static final String BASE_URL = "https://numa.example.test";
     private static final String PASSWORD = "Lama#Rahasia2045";
     private static final String NEW_PASSWORD = "Baru#Rahasia2046";
     private static final Pattern LINK = Pattern.compile(Pattern.quote(BASE_URL) + "(/reset-password\\?token=[A-Za-z0-9_-]+)");
@@ -67,7 +67,7 @@ class PasswordResetFunctionalTest extends PlaywrightTestBase {
         }
         registry.add("app.password-reset.enabled", () -> "true");
         registry.add("app.password-reset.base-url", () -> BASE_URL);
-        registry.add("app.password-reset.from", () -> "noreply@balaka.example.test");
+        registry.add("app.password-reset.from", () -> "noreply@numa.example.test");
         registry.add("spring.mail.host", () -> "127.0.0.1");
         registry.add("spring.mail.port", () -> SMTP.getSmtp().getPort());
         registry.add("spring.mail.properties.mail.smtp.auth", () -> "false");
@@ -122,7 +122,7 @@ class PasswordResetFunctionalTest extends PlaywrightTestBase {
 
             MimeMessage mail = awaitSingleMail();
             assertThat(mail.getRecipients(Message.RecipientType.TO)[0]).hasToString(user.getEmail());
-            assertThat(mail.getFrom()[0]).hasToString("noreply@balaka.example.test");
+            assertThat(mail.getFrom()[0]).hasToString("noreply@numa.example.test");
             assertThat(mail.getSubject()).isEqualTo("Reset password akun " + user.getUsername());
             String body = (String) mail.getContent();
             assertThat(body).contains("dalam 30 menit");

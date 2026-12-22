@@ -1,10 +1,10 @@
-# Model Kemitraan Balaka
+# Model Kemitraan Numa
 
-Panduan lengkap tentang program kemitraan Balaka untuk kantor akuntan dan konsultan pajak.
+Panduan lengkap tentang program kemitraan Numa untuk kantor akuntan dan konsultan pajak.
 
-## Apa Itu Partner Balaka
+## Apa Itu Partner Numa
 
-Partner Balaka adalah kantor akuntan, konsultan pajak, atau firma akuntansi yang menjadi mitra resmi untuk mengimplementasikan dan mendukung aplikasi Balaka bagi klien-klien mereka.
+Partner Numa adalah kantor akuntan, konsultan pajak, atau firma akuntansi yang menjadi mitra resmi untuk mengimplementasikan dan mendukung aplikasi Numa bagi klien-klien mereka.
 
 Partner bertindak sebagai perpanjangan tangan ArtiVisi di lapangan: melakukan onboarding klien, konfigurasi sistem, pelatihan, dan dukungan akuntansi sehari-hari. ArtiVisi menangani infrastruktur teknis (server, database, deployment, update aplikasi).
 
@@ -76,7 +76,7 @@ Ini berarti: satu klien mengalami masalah tidak mempengaruhi klien lain.
 
 1. **Ajukan permohonan** — Hubungi ArtiVisi melalui email atau formulir di website
 2. **Diskusi awal** — Review profil partner, diskusi target pasar
-3. **Pelatihan implementor** — Training penggunaan Balaka dari sisi implementor (2-3 hari)
+3. **Pelatihan implementor** — Training penggunaan Numa dari sisi implementor (2-3 hari)
 4. **Penandatanganan perjanjian** — Kontrak kemitraan dan SLA
 5. **Setup demo instance** — ArtiVisi menyediakan instance demo untuk presentasi ke calon klien
 6. **Mulai onboarding klien** — Partner mulai menawarkan ke klien mereka

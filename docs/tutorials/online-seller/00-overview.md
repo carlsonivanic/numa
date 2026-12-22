@@ -63,7 +63,7 @@ Tutorial ini mengikuti siklus keuangan 1 tahun penuh (Januari–Desember 2025):
 | Saldo Bank BCA (31 Des) | 187.925.650 |
 | Modal Disetor | 300.000.000 |
 
-Semua angka ini dihasilkan oleh aplikasi Balaka melalui simulasi demo data.
+Semua angka ini dihasilkan oleh aplikasi Numa melalui simulasi demo data.
 
 ## Perbedaan dengan IT Service
 

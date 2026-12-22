@@ -568,7 +568,7 @@ class BankReconciliationTest extends PlaywrightTestBase {
         takeManualScreenshot("bank-recon/recon-report");
 
         String print = page.request().get(baseUrl() + "/bank-reconciliation/reconciliations/" + reconId + "/report/print").text();
-        assertThat(print).contains("8,690,000.00").contains("2,000,000.00").contains("700,000.00");
+        assertThat(print).contains("8.690.000,00").contains("2.000.000,00").contains("700.000,00");
     }
 
     private void assertCompletedAndLocked(UUID reconId) {

@@ -23,7 +23,7 @@ public class TrustedDeviceRememberMeServices extends TokenBasedRememberMeService
 
     /** Checkbox name on the login form. */
     public static final String FORM_PARAMETER = "rememberDevice";
-    public static final String COOKIE_NAME = "balaka-remember";
+    public static final String COOKIE_NAME = "numa-remember";
     public static final int VALIDITY_SECONDS = 30 * 24 * 60 * 60;
 
     static final String PENDING_SESSION_ATTRIBUTE = "REMEMBER_DEVICE_REQUESTED";
