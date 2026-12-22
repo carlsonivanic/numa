@@ -297,10 +297,13 @@ public class ReportController {
     @GetMapping("/income-statement/export/pdf")
     public ResponseEntity<byte[]> exportIncomeStatementToPdf(
             @RequestParam(required = false) LocalDate startDate,
-            @RequestParam(required = false) LocalDate endDate) {
+            @RequestParam(required = false) LocalDate endDate,
+            @RequestParam(defaultValue = "false") boolean excludeClosing) {
         LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
         LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
-        ReportService.IncomeStatementReport report = reportService.generateIncomeStatement(start, end);
+        ReportService.IncomeStatementReport report = excludeClosing
+                ? reportService.generateIncomeStatementExcludingClosing(start, end)
+                : reportService.generateIncomeStatement(start, end);
         byte[] pdfBytes = reportExportService.exportIncomeStatementToPdf(report);
 
         String filename = "laporan-laba-rugi-" + start.format(FILE_DATE_FORMAT) + "-" + end.format(FILE_DATE_FORMAT) + ".pdf";
@@ -313,10 +316,13 @@ public class ReportController {
     @GetMapping("/income-statement/export/excel")
     public ResponseEntity<byte[]> exportIncomeStatementToExcel(
             @RequestParam(required = false) LocalDate startDate,
-            @RequestParam(required = false) LocalDate endDate) {
+            @RequestParam(required = false) LocalDate endDate,
+            @RequestParam(defaultValue = "false") boolean excludeClosing) {
         LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfMonth(1);
         LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
-        ReportService.IncomeStatementReport report = reportService.generateIncomeStatement(start, end);
+        ReportService.IncomeStatementReport report = excludeClosing
+                ? reportService.generateIncomeStatementExcludingClosing(start, end)
+                : reportService.generateIncomeStatement(start, end);
         byte[] excelBytes = reportExportService.exportIncomeStatementToExcel(report);
 
         String filename = "laporan-laba-rugi-" + start.format(FILE_DATE_FORMAT) + "-" + end.format(FILE_DATE_FORMAT) + FILE_EXT_XLSX;

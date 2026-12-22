@@ -58,6 +58,16 @@ public class NumaSalesController {
         return documents.sales(new NumaDocuments.Filter(group, q, clientId, from, to), page, size);
     }
 
+    public record NextNumber(String number) {}
+
+    /** The number that an empty number field gives now. */
+    @GetMapping("/next-number")
+    @PreAuthorize("hasAuthority('INVOICE_CREATE')")
+    public NextNumber nextNumber(@RequestParam(defaultValue = "INVOICE") String kind) {
+        return new NextNumber(kind.toUpperCase(Locale.ROOT).startsWith("QUOTE")
+                ? quotationService.nextNumber() : invoiceService.nextNumber());
+    }
+
     @GetMapping("/{kind}/{id}")
     @PreAuthorize("hasAuthority('INVOICE_VIEW')")
     public NumaDocuments.SalesDetail detail(@PathVariable String kind, @PathVariable UUID id) {

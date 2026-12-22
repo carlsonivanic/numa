@@ -59,9 +59,8 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
 
     long countByProjectId(UUID projectId);
 
-    @Query("SELECT MAX(CAST(SUBSTRING(i.invoiceNumber, LENGTH(:prefix) + 1) AS int)) " +
-            "FROM Invoice i WHERE i.invoiceNumber LIKE :prefix")
-    Integer findMaxSequenceByPrefix(@Param("prefix") String prefix);
+    @Query("SELECT d.invoiceNumber FROM Invoice d ORDER BY d.invoiceDate DESC, d.invoiceNumber DESC")
+    List<String> findNumbersNewestFirst();
 
     @Query("SELECT i FROM Invoice i JOIN FETCH i.client WHERE " +
             "i.status IN ('SENT', 'PARTIAL', 'OVERDUE')")

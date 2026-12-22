@@ -1,12 +1,17 @@
 package com.artivisi.accountingfinance.controller.api.numa;
 
+import com.artivisi.accountingfinance.dto.DocumentResponse;
 import com.artivisi.accountingfinance.service.BillService;
+import com.artivisi.accountingfinance.service.DocumentService;
 import com.artivisi.accountingfinance.service.numa.NumaBooks;
 import com.artivisi.accountingfinance.service.numa.NumaDocuments;
 import com.artivisi.accountingfinance.service.numa.NumaSales;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.io.IOException;
+import java.security.Principal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -24,6 +29,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/numa/bills")
@@ -35,6 +41,7 @@ public class NumaBillController {
     private final NumaSales sales;
     private final NumaBooks books;
     private final BillService billService;
+    private final DocumentService documentService;
 
     @GetMapping
     @PreAuthorize("hasAuthority('BILL_VIEW')")
@@ -78,6 +85,20 @@ public class NumaBillController {
     public NumaDocuments.BillDetail cancel(@PathVariable UUID id) {
         books.cancelBill(id);
         return documents.billDetail(id);
+    }
+
+    @PostMapping("/{id}/documents")
+    @PreAuthorize("hasAuthority('BILL_EDIT')")
+    @ResponseStatus(HttpStatus.CREATED)
+    public DocumentResponse attach(@PathVariable UUID id, @RequestParam("file") MultipartFile file, Principal user)
+            throws IOException {
+        return DocumentResponse.from(documentService.uploadForBill(id, file, user.getName()));
+    }
+
+    @GetMapping("/{id}/documents")
+    @PreAuthorize("hasAuthority('BILL_VIEW')")
+    public List<DocumentResponse> attachments(@PathVariable UUID id) {
+        return documentService.findByBillId(id).stream().map(DocumentResponse::from).toList();
     }
 
     @DeleteMapping("/{id}")

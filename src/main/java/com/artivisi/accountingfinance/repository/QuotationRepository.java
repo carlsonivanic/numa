@@ -46,7 +46,6 @@ public interface QuotationRepository extends JpaRepository<Quotation, UUID> {
             "AND q.validUntil < :today")
     List<Quotation> findExpired(@Param("today") LocalDate today);
 
-    @Query("SELECT MAX(CAST(SUBSTRING(q.quotationNumber, LENGTH(:prefix) + 1) AS int)) " +
-            "FROM Quotation q WHERE q.quotationNumber LIKE :prefix")
-    Integer findMaxSequenceByPrefix(@Param("prefix") String prefix);
+    @Query("SELECT d.quotationNumber FROM Quotation d ORDER BY d.quotationDate DESC, d.quotationNumber DESC")
+    List<String> findNumbersNewestFirst();
 }

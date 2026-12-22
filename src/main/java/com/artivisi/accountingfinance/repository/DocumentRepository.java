@@ -30,6 +30,8 @@ public interface DocumentRepository extends JpaRepository<Document, UUID> {
 
     long countByInvoiceId(UUID invoiceId);
 
+    List<Document> findByBillIdOrderByUploadedAtAsc(UUID billId);
+
     @Query("SELECT d FROM Document d JOIN FETCH d.transaction t WHERE t.id IN :ids ORDER BY d.uploadedAt")
     List<Document> findByTransactionIds(@Param("ids") Collection<UUID> ids);
 

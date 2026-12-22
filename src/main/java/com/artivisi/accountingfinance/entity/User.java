@@ -120,9 +120,13 @@ public class User extends BaseEntity {
      * Set roles from a set of Role enums (replaces existing roles).
      */
     public void setRoles(Set<Role> roles, String createdBy) {
-        userRoles.clear();
+        // Keep the rows that stay: Hibernate inserts before it deletes, so re-adding a role hits uq (user, role).
+        userRoles.removeIf(userRole -> !roles.contains(userRole.getRole()));
+        Set<Role> kept = userRoles.stream().map(UserRole::getRole).collect(Collectors.toSet());
         for (Role role : roles) {
-            addRole(role, createdBy);
+            if (!kept.contains(role)) {
+                addRole(role, createdBy);
+            }
         }
     }
 

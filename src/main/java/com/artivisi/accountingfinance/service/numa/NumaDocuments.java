@@ -448,8 +448,13 @@ public class NumaDocuments {
 
         BigDecimal subtotal = lines.stream().map(Line::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal tax = lines.stream().map(Line::taxAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        List<NumaTransactions.DocumentRef> documents = new ArrayList<>(jdbc.sql("""
+                        SELECT id, original_filename AS name, content_type, file_size AS size FROM documents
+                        WHERE deleted_at IS NULL AND id_bill = :id ORDER BY uploaded_at""")
+                .param("id", id).query(NumaTransactions.DocumentRef.class).list());
+        documents.addAll(transactions.documents(entries.stream().map(EntryRef::transactionId).toList()));
         return new BillDetail(row, party("vendors", row.vendorId()), lines, subtotal, tax, notes, payments, entries,
-                transactions.documents(entries.stream().map(EntryRef::transactionId).toList()), events,
+                documents, events,
                 allowed(actions, names::contains));
     }
 

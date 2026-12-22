@@ -1,6 +1,8 @@
 package com.artivisi.accountingfinance.service;
 
+import com.artivisi.accountingfinance.entity.Bill;
 import com.artivisi.accountingfinance.entity.Document;
+import com.artivisi.accountingfinance.repository.BillRepository;
 import com.artivisi.accountingfinance.entity.Invoice;
 import com.artivisi.accountingfinance.entity.JournalEntry;
 import com.artivisi.accountingfinance.entity.Transaction;
@@ -36,6 +38,7 @@ public class DocumentService {
     private final TransactionRepository transactionRepository;
     private final JournalEntryRepository journalEntryRepository;
     private final InvoiceRepository invoiceRepository;
+    private final BillRepository billRepository;
     private final TaxDocumentRepository taxDocumentRepository;
     private final BankStatementArchiveRepository statementArchiveRepository;
     private final ContractRepository contractRepository;
@@ -117,6 +120,23 @@ public class DocumentService {
                 LogSanitizer.sanitize(saved.getId().toString()),
                 LogSanitizer.sanitize(invoiceId.toString()));
         return saved;
+    }
+
+    @Transactional(rollbackFor = IOException.class)
+    public Document uploadForBill(UUID billId, MultipartFile file, String uploadedBy) throws IOException {
+        Bill bill = billRepository.findById(billId)
+                .orElseThrow(() -> new EntityNotFoundException("Bill not found with id: " + billId));
+        Document document = createDocument(file, uploadedBy);
+        document.setBill(bill);
+        Document saved = documentRepository.save(document);
+        log.info("Uploaded document {} for bill {}",
+                LogSanitizer.sanitize(saved.getId().toString()),
+                LogSanitizer.sanitize(billId.toString()));
+        return saved;
+    }
+
+    public List<Document> findByBillId(UUID billId) {
+        return documentRepository.findByBillIdOrderByUploadedAtAsc(billId);
     }
 
     /**

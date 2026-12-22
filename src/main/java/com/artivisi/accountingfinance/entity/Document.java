@@ -73,6 +73,10 @@ public class Document extends TimestampedEntity {
     @JoinColumn(name = "id_invoice")
     private Invoice invoice;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_bill")
+    private Bill bill;
+
     @Size(max = 100, message = "Uploaded by must not exceed 100 characters")
     @Column(name = "uploaded_by", length = 100)
     private String uploadedBy;

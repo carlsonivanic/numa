@@ -306,10 +306,20 @@ public class QuotationService {
         return LocalDateTime.now(ZoneId.systemDefault());
     }
 
+    /** The number the next quotation gets when the user gives none. */
+    public String nextNumber() {
+        LocalDate today = LocalDate.now(ZoneId.systemDefault());
+        List<String> all = quotationRepository.findNumbersNewestFirst();
+        String next = DocumentNumbers.next(all, all, today.getYear());
+        if (next != null) {
+            return next;
+        }
+        String prefix = "QUO-" + today.format(DateTimeFormatter.ofPattern("yyyyMM")) + "-";
+        return prefix + String.format("%04d", DocumentNumbers.max(all, prefix) + 1);
+    }
+
     private String generateNumber() {
-        String prefix = "QUO-" + LocalDate.now(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("yyyyMM")) + "-";
-        Integer max = quotationRepository.findMaxSequenceByPrefix(prefix + "%");
-        return prefix + String.format("%04d", (max == null ? 0 : max) + 1);
+        return nextNumber();
     }
 
     private void resolveClient(Quotation q) {

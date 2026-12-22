@@ -463,12 +463,20 @@ public class InvoiceService {
         return invoiceRepository.countByStatus(status);
     }
 
+    /** The number the next invoice gets when the user gives none. */
+    public String nextNumber() {
+        LocalDate today = LocalDate.now(ZoneId.systemDefault());
+        List<String> all = invoiceRepository.findNumbersNewestFirst();
+        String next = DocumentNumbers.next(all, all, today.getYear());
+        if (next != null) {
+            return next;
+        }
+        String prefix = "INV-" + today.format(DateTimeFormatter.ofPattern("yyyyMM")) + "-";
+        return prefix + String.format("%04d", DocumentNumbers.max(all, prefix) + 1);
+    }
+
     private String generateInvoiceNumber() {
-        String yearMonth = LocalDate.now(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("yyyyMM"));
-        String prefix = "INV-" + yearMonth + "-";
-        Integer maxSeq = invoiceRepository.findMaxSequenceByPrefix(prefix + "%");
-        int nextSeq = (maxSeq == null ? 0 : maxSeq) + 1;
-        return prefix + String.format("%04d", nextSeq);
+        return nextNumber();
     }
 
     private void ensureInvoiceNumber(Invoice invoice) {
