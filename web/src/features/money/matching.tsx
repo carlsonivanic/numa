@@ -1,10 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { CaretLeft, CaretRight, Printer, UploadSimple } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import {
-  ConfirmDialog, DateField, EmptyState, ErrorState, Field, FormSheet, Group, ListRow, Money, Section, Segmented, SkeletonRows, StatusDot,
+  BackLink, ConfirmDialog, DateField, EmptyState, ErrorState, Field, FormSheet, Group, ListRow, Money, Section, Segmented, SkeletonRows, StatusDot,
 } from '@/components/kit'
 import { Button } from '@/components/ui/button'
 import { fieldStyles } from '@/components/ui/input'
@@ -385,9 +385,7 @@ function StatementScreen({ bank, statement }: { bank: BankGroup; statement: Stat
 
   const header = (
     <>
-      <Button variant="link" asChild className="mb-1 px-1">
-        <Link to="/money/matching">← All statements</Link>
-      </Button>
+      <BackLink to="/money/matching">All statements</BackLink>
       <Group className="mb-4 p-4 md:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">

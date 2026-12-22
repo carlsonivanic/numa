@@ -1,12 +1,28 @@
 import { X } from '@phosphor-icons/react'
 import { AlertDialog, Dialog } from 'radix-ui'
-import { createContext, type FormEvent, type ReactElement, type ReactNode, useContext, useEffect, useState } from 'react'
+import { createContext, type FormEvent, type ReactElement, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Drawer } from 'vaul'
 import { Button } from '@/components/ui/button'
 import { cn, useIsMobile } from '@/lib/utils'
 
 const InDrawer = createContext(false)
+
+/**
+ * Dialogs here open from rows and URLs, not from a Dialog.Trigger, so Radix has nowhere to put focus on
+ * close. Remember what had it when `open` turned on; give the result to `onCloseAutoFocus`.
+ */
+export function useReturnFocus(open: boolean) {
+  const from = useRef<HTMLElement | null>(null)
+  useLayoutEffect(() => {
+    if (open) from.current = document.activeElement as HTMLElement | null
+  }, [open])
+  return (e: Event) => {
+    if (!from.current?.isConnected || from.current === document.body) return
+    e.preventDefault()
+    from.current.focus()
+  }
+}
 
 /** Draggable bottom sheet (phones). Nests correctly inside another sheet. */
 export function BottomSheet({
@@ -32,6 +48,7 @@ export function BottomSheet({
   bodyClassName?: string
 }) {
   const Root = useContext(InDrawer) ? Drawer.NestedRoot : Drawer.Root
+  const returnFocus = useReturnFocus(open)
   return (
     <Root open={open} onOpenChange={onOpenChange}>
       {trigger && <Drawer.Trigger asChild>{trigger}</Drawer.Trigger>}
@@ -39,6 +56,7 @@ export function BottomSheet({
         <Drawer.Overlay className="fixed inset-0 z-40 bg-scrim" />
         <Drawer.Content
           aria-describedby={undefined}
+          onCloseAutoFocus={returnFocus}
           className={cn(
             'fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-xl bg-surface outline-none',
             tall && 'h-[92dvh]',
@@ -100,6 +118,7 @@ export function DetailPanel({
   const [shown, setShown] = useState(id)
   if (id && id !== shown) setShown(id)
   const open = id !== null
+  const returnFocus = useReturnFocus(open)
 
   useEffect(() => {
     if (!open || mobile) return
@@ -120,6 +139,7 @@ export function DetailPanel({
         <Dialog.Content
           aria-describedby={undefined}
           onInteractOutside={(e) => e.preventDefault()}
+          onCloseAutoFocus={returnFocus}
           className="slide-panel fixed top-2 right-2 bottom-2 z-30 flex w-[420px] flex-col rounded-xl bg-surface shadow-float outline-none"
         >
           <div className="flex h-14 shrink-0 items-center justify-between gap-3 pr-3 pl-5">
@@ -174,6 +194,7 @@ export function FormSheet({
 }) {
   const mobile = useIsMobile()
   const [asking, setAsking] = useState(false)
+  const returnFocus = useReturnFocus(open)
   const change = (next: boolean) => {
     if (!next && dirty) setAsking(true)
     else onOpenChange(next)
@@ -237,6 +258,7 @@ export function FormSheet({
             <Dialog.Overlay className="fade fixed inset-0 z-40 bg-scrim" />
             <Dialog.Content
               aria-describedby={undefined}
+              onCloseAutoFocus={returnFocus}
               className={cn(
                 'pop fixed inset-0 z-50 m-auto flex h-fit max-h-[88dvh] w-[calc(100%-2rem)] flex-col rounded-xl bg-surface shadow-float outline-none',
                 wide ? 'max-w-[720px]' : 'max-w-[460px]',
@@ -299,6 +321,7 @@ export function ConfirmDialog({
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const returnFocus = useReturnFocus(open)
   const confirm = async () => {
     setBusy(true)
     setError('')
@@ -321,7 +344,7 @@ export function ConfirmDialog({
     >
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fade fixed inset-0 z-[60] bg-scrim" />
-        <AlertDialog.Content className="pop pointer-events-auto fixed inset-0 z-[70] m-auto h-fit w-[calc(100%-3rem)] max-w-[360px] rounded-xl bg-surface p-5 shadow-float outline-none">
+        <AlertDialog.Content onCloseAutoFocus={returnFocus} className="pop pointer-events-auto fixed inset-0 z-[70] m-auto h-fit w-[calc(100%-3rem)] max-w-[360px] rounded-xl bg-surface p-5 shadow-float outline-none">
           <AlertDialog.Title className="text-section">{title}</AlertDialog.Title>
           <AlertDialog.Description className="mt-1.5 text-body text-muted">{description}</AlertDialog.Description>
           {error && (

@@ -71,6 +71,24 @@ export function PageHeader({ title, tabs, actions, back }: { title: string; tabs
   )
 }
 
+/** "All reports", "All statements": back to the list from inside a tab. */
+export function BackLink({ to, onClick, children }: { to?: string; onClick?: () => void; children: ReactNode }) {
+  const body = (
+    <>
+      <CaretLeft size={16} weight="bold" /> {children}
+    </>
+  )
+  return to ? (
+    <Button variant="link" asChild className="mb-1 px-0 print:hidden">
+      <Link to={to}>{body}</Link>
+    </Button>
+  ) : (
+    <Button variant="link" className="mb-1 px-0" onClick={onClick}>
+      {body}
+    </Button>
+  )
+}
+
 /** A titled block. Put a Group inside for the white surface. */
 export function Section({ title, action, className, children }: { title?: ReactNode; action?: ReactNode; className?: string; children: ReactNode }) {
   return (

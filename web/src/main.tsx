@@ -24,7 +24,9 @@ function Toasts() {
   return (
     <Toaster
       position={mobile ? 'top-center' : 'bottom-right'}
-      mobileOffset={{ top: 'calc(env(safe-area-inset-top) + 12px)' }}
+      // Phone: one at a time, in the strip above a sheet, so no title or button is covered.
+      visibleToasts={mobile ? 1 : 3}
+      mobileOffset={{ top: 'calc(env(safe-area-inset-top) + 6px)' }}
       toastOptions={{ style: { fontFamily: 'var(--font-sans)', borderRadius: 'var(--radius-lg)', color: 'var(--color-ink)' } }}
     />
   )

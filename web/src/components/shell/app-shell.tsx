@@ -1,5 +1,5 @@
 import { DotsThree, List, MagnifyingGlass, Plus, SidebarSimple, type Icon } from '@phosphor-icons/react'
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useMatches, useNavigate } from 'react-router'
 import { Mark, Wordmark } from '@/components/brand'
 import { EmptyState, ErrorState } from '@/components/kit/feedback'
@@ -10,11 +10,13 @@ import { Tooltip, TooltipProvider } from '@/components/ui/tooltip'
 import { useSession } from '@/lib/session'
 import { cn, useIsMobile } from '@/lib/utils'
 import { useAccountActions } from './account'
-import { CommandMenu } from './command-menu'
 import { ShellContext } from './context'
 import { MY_PAY, NEW_ACTIONS, type NavItem, SECTIONS, SETTINGS } from './nav'
 import { Splash } from './splash'
 import { OfflineNotice } from './status'
+
+// Loaded on the first Cmd+K.
+const CommandMenu = lazy(() => import('./command-menu').then((m) => ({ default: m.CommandMenu })))
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
 
@@ -281,7 +283,11 @@ export function AppShell() {
         </div>
         {mobile && <TabBar sections={sections} canCreate={actions.length > 0} onNew={shell.openNew} />}
         {mobile && <NewSheet open={newOpen} onOpenChange={setNewOpen} actions={actions} />}
-        <CommandMenu open={searchOpen} onOpenChange={setSearchOpen} />
+        {searchOpen && (
+          <Suspense>
+            <CommandMenu open={searchOpen} onOpenChange={setSearchOpen} />
+          </Suspense>
+        )}
         <OfflineNotice />
         <ScrollRestoration />
       </TooltipProvider>

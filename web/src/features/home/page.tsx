@@ -20,14 +20,14 @@ const SPANS = (['1M', '3M', '6M', '1Y'] as const).map((s) => ({ value: s, label:
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
 /** What each task says, and the one place that shows exactly those items. */
-const TASKS: Record<TaskType, { icon: Icon; title: (t: HomeTask) => string; to?: string; href?: string; tone?: string }> = {
+const TASKS: Record<TaskType, { icon: Icon; title: (t: HomeTask) => string; to: string; tone?: string }> = {
   OVERDUE_INVOICES: { icon: WarningCircle, title: (t) => count(t.count, 'overdue invoice'), to: '/sales?group=OVERDUE', tone: 'text-bad' },
   BILLS_DUE: { icon: Receipt, title: (t) => `${count(t.count, 'bill')} to pay`, to: '/purchases?group=TO_PAY' },
   DRAFTS: { icon: NotePencil, title: (t) => `${count(t.count, 'draft')} not in the books`, to: '/money?status=DRAFT' },
   BANK_MATCHING: { icon: Bank, title: (t) => `${count(t.count, 'bank line')} to match`, to: '/money/matching' },
   TAX_DEADLINE: { icon: CalendarBlank, title: (t) => count(t.count, 'tax date'), to: '/taxes' },
   SCHEDULE_ENTRIES: { icon: ArrowsClockwise, title: (t) => `${count(t.count, 'scheduled entry', 'scheduled entries')} to save`, to: '/money/scheduled?tab=spread' },
-  ALERTS: { icon: Bell, title: (t) => count(t.count, 'alert'), href: '/alerts' },
+  ALERTS: { icon: Bell, title: (t) => count(t.count, 'alert'), to: '/preferences/alerts' },
 }
 
 function ToDo({ tasks, today }: { tasks: HomeTask[]; today: string }) {
@@ -41,7 +41,6 @@ function ToDo({ tasks, today }: { tasks: HomeTask[]; today: string }) {
           <ListRow
             key={t.type}
             to={task.to}
-            href={task.href}
             leading={<task.icon size={20} className={task.tone} />}
             title={task.title(t)}
             subtitle={t.dueDate && `${t.type === 'TAX_DEADLINE' ? `${t.label}, ` : ''}${t.dueDate < today ? 'late since' : 'due'} ${formatDate(t.dueDate)}`}

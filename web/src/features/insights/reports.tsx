@@ -3,7 +3,7 @@ import { CaretDown, CaretRight, FilePdf, FileXls, Printer } from '@phosphor-icon
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import {
-  DetailPanel, EmptyState, ErrorState, Group, ListRow, Money, Section, Segmented, SkeletonRows, useDetailParam,
+  BackLink, DetailPanel, EmptyState, ErrorState, Group, ListRow, Money, Section, Segmented, SkeletonRows, useDetailParam,
 } from '@/components/kit'
 import { BalanceArea } from '@/components/kit/charts'
 import { Button } from '@/components/ui/button'
@@ -49,6 +49,12 @@ interface Report {
   totals: { key: string; label: string; amount: number; compareAmount: number | null }[]
   balanced: boolean | null
   exports: { pdf?: string; excel?: string }
+}
+
+/** "Income" then "PENDAPATAN" says the same twice: drop the only top header of a section and pull its rows left. */
+function withoutTop(rows: Row[]) {
+  const top = rows.filter((r) => r.level === 0 && r.isTotal)
+  return top.length === 1 ? rows.filter((r) => r !== top[0]).map((r) => ({ ...r, level: Math.max(0, r.level - 1) })) : rows
 }
 
 const AS_OF = ['balance-sheet', 'trial-balance']
@@ -165,7 +171,7 @@ function ReportView({
   const rows = (section: Report['sections'][number]) => {
     const out: React.ReactNode[] = []
     let hiddenBelow: number | null = null
-    section.rows.forEach((row, i) => {
+    withoutTop(section.rows).forEach((row, i) => {
       if (hiddenBelow !== null && row.level > hiddenBelow) return
       hiddenBelow = null
       const key = row.accountId ?? `${section.key}-${i}`
@@ -211,9 +217,7 @@ function ReportView({
   return (
     <>
       <style>{PRINT_CSS}</style>
-      <Button variant="link" asChild className="mb-1 px-1 print:hidden">
-        <Link to="/insights/reports">← All reports</Link>
-      </Button>
+      <BackLink to="/insights/reports">All reports</BackLink>
       <div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">
         <PeriodPicker value={period} onChange={change} />
         {!trial && (

@@ -21,7 +21,7 @@ export const SECTIONS: NavItem[] = [
   { to: '/taxes', label: 'Taxes', icon: Percent, perm: ['TAX_REPORT_VIEW', 'TAX_CALENDAR_VIEW'] },
   { to: '/insights', label: 'Insights', icon: ChartBar, perm: ['REPORT_VIEW'] },
 ]
-export const SETTINGS: NavItem = { to: '/preferences', label: 'Settings', icon: GearSix, perm: ['SETTINGS_VIEW'] }
+export const SETTINGS: NavItem = { to: '/preferences', label: 'Settings', icon: GearSix, perm: ['SETTINGS_VIEW', 'ACCOUNT_VIEW', 'ALERT_VIEW'] }
 /** Only for people who have no company dashboard (role EMPLOYEE). */
 export const MY_PAY: NavItem = { to: '/me', label: 'My pay', icon: Wallet, perm: ['OWN_PAYSLIP_VIEW'] }
 

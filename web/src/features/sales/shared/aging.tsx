@@ -3,6 +3,7 @@ import { CaretRight } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { AgeBar, type AgeKey, EmptyState, ErrorState, Group, Money, PageHeader, Section, SkeletonChart, SkeletonRows, StatusDot, Term, useDetailParam } from '@/components/kit'
+import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { formatDate, formatRp } from '@/lib/format'
 import type { Aging } from '@/lib/types'
@@ -25,6 +26,7 @@ export function AgingPage({ side, embedded }: { side: Side; /** Inside an accoun
   const detail = useDetailParam('doc')
   const [age, setAge] = useState<AgeKey | null>(null)
   const [expanded, setExpanded] = useState<string[]>([])
+  const [all, setAll] = useState(false)
   const query = useQuery({ queryKey: [side, 'aging'], queryFn: () => api<Aging>(sales ? '/api/numa/receivables' : '/api/numa/payables') })
   const accounts = useAccounts()
   const account = accounts.data?.find((a) => a.role === (sales ? 'RECEIVABLE' : 'PAYABLE'))
@@ -37,6 +39,8 @@ export function AgingPage({ side, embedded }: { side: Side; /** Inside an accoun
       return { ...p, documents, shown: documents.reduce((sum, d) => sum + d.balance, 0) }
     })
     .filter((p) => p.documents.length > 0)
+  // Inside an account page the charts and entries come after, so the list starts short.
+  const listed = embedded && !all ? parties.slice(0, 5) : parties
 
   return (
     <>
@@ -58,10 +62,15 @@ export function AgingPage({ side, embedded }: { side: Side; /** Inside an accoun
         <div className={cn('grid grid-cols-1 items-start gap-x-6', !embedded && 'lg:grid-cols-[22rem_minmax(0,1fr)]')}>
           <Section>
             <Group className="p-4 md:p-5">
-              <p className="text-caption font-medium text-muted">
-                <Term accounting={sales ? 'accounts receivable' : 'accounts payable'}>{title}</Term>
-              </p>
-              <Money value={data.total} size="hero" className="mb-3 block" />
+              {/* The account page above already shows the total. */}
+              {!embedded && (
+                <>
+                  <p className="text-caption font-medium text-muted">
+                    <Term accounting={sales ? 'accounts receivable' : 'accounts payable'}>{title}</Term>
+                  </p>
+                  <Money value={data.total} size="hero" className="mb-3 block" />
+                </>
+              )}
               <AgeBar buckets={data.buckets} selected={age} onSelect={setAge} />
               {data.ledgerBalance != null && Math.abs(data.difference ?? 0) >= 1 && (
                 <p className="mt-3 text-caption text-muted">
@@ -84,7 +93,7 @@ export function AgingPage({ side, embedded }: { side: Side; /** Inside an accoun
                 />
               ) : (
                 <ul className="divide-y divide-line">
-                  {parties.map((p) => {
+                  {listed.map((p) => {
                     const open = expanded.includes(p.id)
                     return (
                       <li key={p.id}>
@@ -136,6 +145,11 @@ export function AgingPage({ side, embedded }: { side: Side; /** Inside an accoun
                     )
                   })}
                 </ul>
+              )}
+              {listed.length < parties.length && (
+                <Button variant="link" className="w-full border-t border-line" onClick={() => setAll(true)}>
+                  Show all {parties.length}
+                </Button>
               )}
             </Group>
           </Section>

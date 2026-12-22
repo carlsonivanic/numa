@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { MagnifyingGlass } from '@phosphor-icons/react'
+import { ClockCounterClockwise, MagnifyingGlass } from '@phosphor-icons/react'
 import { Command } from 'cmdk'
 import { Dialog } from 'radix-ui'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { searchProvider, type SearchHit } from '@/features/search/provider'
+import { forgetSearches, recentSearches, rememberSearch, searchProvider, type SearchHit } from '@/features/search/provider'
 import { useSession } from '@/lib/session'
 import { NEW_ACTIONS, SECTIONS, SETTINGS } from './nav'
 
@@ -19,14 +19,18 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
   const { can } = useSession()
   const results = useQuery({
     queryKey: ['search', query.trim()],
-    queryFn: () => searchProvider(query.trim()),
+    queryFn: () => searchProvider(query.trim(), can),
     enabled: open && query.trim().length > 1,
   })
+  const [recent, setRecent] = useState(recentSearches)
   const change = (next: boolean) => {
     if (!next) setQuery('')
+    else setRecent(recentSearches())
     onOpenChange(next)
   }
   const go = (hit: Pick<SearchHit, 'to' | 'href'>) => {
+    rememberSearch(query)
+    setRecent(recentSearches())
     change(false)
     if (hit.href) location.assign(hit.href)
     else if (hit.to) void navigate(hit.to)
@@ -57,17 +61,46 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
               <Dialog.Close className="h-11 px-1 font-medium text-primary md:hidden">Cancel</Dialog.Close>
             </div>
             <Command.List className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
-              <Command.Empty className="px-3 py-6 text-center text-muted">No match. Try a shorter word.</Command.Empty>
-              {!!results.data?.length && (
-                <Command.Group heading="Results" className={heading}>
-                  {results.data.map((hit) => (
-                    <Command.Item key={hit.id} value={hit.id} onSelect={() => go(hit)} className={item}>
-                      <span className="min-w-0 flex-1 truncate">{hit.title}</span>
-                      <span className="truncate text-caption text-muted">{hit.subtitle}</span>
+              {results.isError ? (
+                <p role="alert" className="px-3 py-3 text-caption text-bad">
+                  {results.error.message}
+                </p>
+              ) : results.isFetching && !results.data ? (
+                <Command.Loading className="px-3 py-3 text-muted">Searching…</Command.Loading>
+              ) : (
+                <Command.Empty className="px-3 py-6 text-center text-muted">No match. Try a shorter word.</Command.Empty>
+              )}
+              {!query && recent.length > 0 && (
+                <Command.Group heading="Recent searches" className={heading}>
+                  {recent.map((text) => (
+                    <Command.Item key={text} value={`recent-${text}`} onSelect={() => setQuery(text)} className={item}>
+                      <ClockCounterClockwise size={18} />
+                      <span className="truncate">{text}</span>
                     </Command.Item>
                   ))}
+                  <Command.Item
+                    value="clear-recent"
+                    onSelect={() => {
+                      forgetSearches()
+                      setRecent([])
+                    }}
+                    className={`${item} text-primary`}
+                  >
+                    Clear recent searches
+                  </Command.Item>
                 </Command.Group>
               )}
+              {query.trim().length > 1 &&
+                results.data?.map((found) => (
+                  <Command.Group key={found.title} heading={found.title} className={heading}>
+                    {found.hits.map((hit) => (
+                      <Command.Item key={hit.id} value={hit.id} onSelect={() => go(hit)} className={item}>
+                        <span className="min-w-0 flex-1 truncate">{hit.title}</span>
+                        <span className="max-w-[45%] shrink-0 truncate text-caption text-muted">{hit.subtitle}</span>
+                      </Command.Item>
+                    ))}
+                  </Command.Group>
+                ))}
               {pages.length > 0 && (
                 <Command.Group heading="Go to" className={heading}>
                   {pages.map((s) => (

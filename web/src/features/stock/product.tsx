@@ -50,10 +50,16 @@ export function ProductDetail({ id, onDeleted }: { id: string; onDeleted: () => 
   return (
     <>
       <p className="text-caption text-muted">{p.name}</p>
-      <p className="num text-stat">{formatQty(balance?.quantity ?? 0, p.unit)}</p>
-      <p className="text-muted">
-        Worth <Money value={balance?.totalValue ?? 0} />
-      </p>
+      {p.trackInventory ? (
+        <>
+          <p className="num text-stat">{formatQty(balance?.quantity ?? 0, p.unit)}</p>
+          <p className="text-muted">
+            Worth <Money value={balance?.totalValue ?? 0} />
+          </p>
+        </>
+      ) : (
+        <p className="text-muted">No stock is counted for this product.</p>
+      )}
       <div className="mt-1 flex flex-wrap gap-x-3">
         {!p.active && <StatusDot>Inactive</StatusDot>}
         {balance?.belowMinimum && <StatusDot tone="warn">Low stock</StatusDot>}

@@ -60,8 +60,8 @@ export default function Products() {
       align: 'right',
       cell: (r) => (
         <span className={r.low ? 'num text-warn' : 'num'}>
-          {!r.active && <span className="text-muted">Inactive, </span>}
-          {formatQty(r.quantity, r.unit)}
+          {!r.active && <span className="text-muted">{r.trackInventory ? 'Inactive, ' : 'Inactive'}</span>}
+          {r.trackInventory ? formatQty(r.quantity, r.unit) : r.active && <span className="text-muted">—</span>}
           {r.low && ', low'}
         </span>
       ),
@@ -73,7 +73,7 @@ export default function Products() {
       cell: (r) => (r.sellingPrice == null ? <span className="text-muted">Not set</span> : formatRp(r.sellingPrice)),
       className: '[html[data-panel]_&]:max-2xl:hidden',
     },
-    { key: 'value', header: 'Value', slot: 'value', align: 'right', cell: (r) => <Money value={r.value} muted={r.value === 0} /> },
+    { key: 'value', header: 'Value', slot: 'value', align: 'right', cell: (r) => (r.trackInventory ? <Money value={r.value} muted={r.value === 0} /> : <span className="text-muted">—</span>) },
   ]
 
   const addButton = can('PRODUCT_CREATE') && (

@@ -1,6 +1,5 @@
 import { createBrowserRouter } from 'react-router'
-import { AppShell } from '@/components/shell/app-shell'
-import { MorePage, NotFound, RouteError } from '@/components/shell/pages'
+import { NotFound, RouteError } from '@/components/shell/pages'
 import { Splash } from '@/components/shell/splash'
 import { routes as home } from '@/features/home/routes'
 import { routes as insights } from '@/features/insights/routes'
@@ -23,7 +22,8 @@ export const router = createBrowserRouter([
   },
   {
     path: '/',
-    Component: AppShell,
+    // Lazy, so sign-in does not load the navigation, sheets and menus.
+    lazy: () => import('@/components/shell/app-shell').then((m) => ({ Component: m.AppShell })),
     HydrateFallback: Splash,
     ErrorBoundary: RouteError,
     children: [
@@ -32,7 +32,7 @@ export const router = createBrowserRouter([
         ErrorBoundary: RouteError,
         children: [
           ...home, ...money, ...sales, ...purchases, ...stock, ...team, ...taxes, ...insights, ...preferences, ...me, ...search,
-          { path: 'more', Component: MorePage },
+          { path: 'more', lazy: () => import('@/components/shell/more').then((m) => ({ Component: m.default })) },
           { path: '*', Component: NotFound },
         ],
       },

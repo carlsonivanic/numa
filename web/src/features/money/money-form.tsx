@@ -42,6 +42,8 @@ export function presetOf(tx: TransactionDetail, asNew: boolean): MoneyPreset {
 const LAST_ACCOUNT = 'numa-money-account'
 const TITLE = { IN: 'Money in', OUT: 'Money out', TRANSFER: 'Move money' }
 
+const TYPE_WORD = { ASSET: 'Things you own', LIABILITY: 'Debts', EQUITY: "Owner's money", REVENUE: 'Income', EXPENSE: 'Expenses' }
+
 /** Categories grouped by their parent, the ones used most first. */
 async function loadCategories(kind: 'IN' | 'OUT', accounts: Account[], query: string): Promise<PickerOption[]> {
   const recent = await api<Page<TransactionRow>>(`/api/numa/transactions?direction=${kind}&size=200`)
@@ -62,7 +64,12 @@ async function loadCategories(kind: 'IN' | 'OUT', accounts: Account[], query: st
         .slice(0, 5)
   return [
     ...often.map((a) => option(a, 'Used most')),
-    ...all.filter((a) => !often.includes(a)).map((a) => option(a, byId.get(a.parentId ?? '')?.name ?? 'Other')),
+    ...all
+      .filter((a) => !often.includes(a))
+      .map((a) => {
+        const parent = byId.get(a.parentId ?? '')
+        return option(a, parent?.parentId ? parent.name : TYPE_WORD[a.type])
+      }),
   ]
 }
 

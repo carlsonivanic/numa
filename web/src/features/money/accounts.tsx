@@ -1,7 +1,7 @@
 import { ArrowDownLeft, ArrowsLeftRight, ArrowUpRight, Bank } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { ErrorState, Group, ListRow, Money, Section, SkeletonRows, Sparkline } from '@/components/kit'
+import { BackLink, ErrorState, Group, ListRow, Money, Section, SkeletonRows, Sparkline } from '@/components/kit'
 import { Button } from '@/components/ui/button'
 import { useAccounts, useOpenKey } from '@/features/sales/shared/data'
 import { useSession } from '@/lib/session'
@@ -67,9 +67,7 @@ export function Accounts() {
   if (current)
     return (
       <>
-        <Button variant="link" className="mb-2 px-1" onClick={() => setParams({})}>
-          ← All accounts
-        </Button>
+        <BackLink onClick={() => setParams({})}>All accounts</BackLink>
         <AccountDetail
           key={current.id}
           account={current}

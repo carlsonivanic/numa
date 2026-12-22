@@ -86,13 +86,16 @@ export default function MePage() {
     // The server needs a year. shortcut: the last 5 years; add a year picker for older slips.
     queryFn: async () => {
       const now = new Date().getFullYear()
-      return (await Promise.all([0, 1, 2, 3, 4].map((n) => api<Payslip[]>(`/api/numa/me/payslips?year=${now - n}`)))).flat()
+      const year = (n: number) => api<Payslip[]>(`/api/numa/me/payslips?year=${now - n}`)
+      // One request first: a login with no employee gets one 404, not five.
+      const first = await year(0)
+      return [first, ...(await Promise.all([1, 2, 3, 4].map(year)))].flat()
     },
   })
   const profile = useQuery({
     queryKey: ['me', 'profile'],
     queryFn: () => api<Profile>('/api/numa/me/profile'),
-    enabled: can('OWN_PROFILE_VIEW'),
+    enabled: slips.isSuccess && can('OWN_PROFILE_VIEW'),
     retry: false,
   })
 
