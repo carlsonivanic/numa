@@ -87,6 +87,7 @@ class AccountPasswordFunctionalTest extends PlaywrightTestBase {
             assertThat(submitLogin(otherPage, user.getUsername(), PASSWORD)).endsWith(landing);
 
             assertThat(submitLogin(page, user.getUsername(), PASSWORD)).endsWith(landing);
+            page.locator("#user-menu-button").click();
             page.locator("#nav-account-password").click();
             waitForPageLoad();
             assertThat(page).hasURL(baseUrl() + "/account/password");
@@ -221,6 +222,7 @@ class AccountPasswordFunctionalTest extends PlaywrightTestBase {
         User user = createUser(Role.STAFF, true);
         assertThat(submitLogin(page, user.getUsername(), PASSWORD)).endsWith("/account/password");
 
+        page.locator("#user-menu-button").click();
         page.locator("form[action='/logout'] button").first().click();
         waitForPageLoad();
         assertThat(page).hasURL(baseUrl() + "/login?logout");

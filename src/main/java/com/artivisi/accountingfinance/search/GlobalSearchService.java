@@ -40,11 +40,11 @@ public class GlobalSearchService {
     private static final int EMPTY_QUERY_ACTIONS = 5;
 
     private static final Map<String, String> LABELS = Map.ofEntries(
-            Map.entry("PAGE", "Halaman"), Map.entry("ACTION", "Aksi cepat"), Map.entry("ACCOUNT", "Akun"),
-            Map.entry("TRANSACTION", "Transaksi"), Map.entry("INVOICE", "Faktur"), Map.entry("BILL", "Tagihan"),
-            Map.entry("CLIENT", "Klien"), Map.entry("VENDOR", "Vendor"), Map.entry("PRODUCT", "Produk"),
-            Map.entry("EMPLOYEE", "Karyawan"), Map.entry("ASSET", "Aset Tetap"), Map.entry("PROJECT", "Proyek"),
-            Map.entry("TEMPLATE", "Template Jurnal"));
+            Map.entry("PAGE", "Pages"), Map.entry("ACTION", "Quick actions"), Map.entry("ACCOUNT", "Accounts"),
+            Map.entry("TRANSACTION", "Entries"), Map.entry("INVOICE", "Invoices"), Map.entry("BILL", "Bills"),
+            Map.entry("CLIENT", "Customers"), Map.entry("VENDOR", "Vendors"), Map.entry("PRODUCT", "Products"),
+            Map.entry("EMPLOYEE", "People"), Map.entry("ASSET", "Equipment"), Map.entry("PROJECT", "Projects"),
+            Map.entry("TEMPLATE", "Entry templates"));
 
     /** What people call a record of this type, so "invoice budi" and "transaksi tokopedia" match on both words. */
     private static final Map<String, String> TYPE_WORDS = Map.ofEntries(

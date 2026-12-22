@@ -162,10 +162,10 @@ class TaxReportDetailTest extends PlaywrightTestBase {
     @DisplayName("Report index links each tax detail report to its page")
     void shouldLinkTaxDetailReportsFromIndex() {
         List<String[]> reports = List.of(
-                new String[]{"/reports/ppn-detail", "Rincian PPN"},
-                new String[]{"/reports/pph23-detail", "Rincian PPh 23"},
-                new String[]{"/reports/ppn-crosscheck", "Cross-check PPN"},
-                new String[]{"/reports/rekonsiliasi-fiskal", "Rekonsiliasi Fiskal"});
+                new String[]{"/reports/ppn-detail", "Rincian PPN", "PPN"},
+                new String[]{"/reports/pph23-detail", "Rincian PPh 23", "Rincian PPh 23"},
+                new String[]{"/reports/ppn-crosscheck", "Cross-check PPN", "PPN"},
+                new String[]{"/reports/rekonsiliasi-fiskal", "Rekonsiliasi Fiskal", "Rekonsiliasi Fiskal"});
         for (String[] report : reports) {
             navigateTo("/reports");
             waitForPageLoad();
@@ -174,7 +174,7 @@ class TaxReportDetailTest extends PlaywrightTestBase {
             assertThat(link.locator("h3")).hasText(report[1]);
             link.click();
             page.waitForURL(url -> url.endsWith(report[0]));
-            assertThat(page.locator("#page-title")).hasText(report[1]);
+            assertThat(page.locator("#page-title")).hasText(report[2]);
         }
     }
 
@@ -187,23 +187,23 @@ class TaxReportDetailTest extends PlaywrightTestBase {
         assertThat(page.locator("#endDate")).hasValue(LocalDate.now().toString());
         submitRange("/reports/ppn-detail", MARCH_START, MARCH_END);
 
-        assertThat(page.locator("#report-period")).hasText("Periode: 1 Maret " + YEAR + " - 31 Maret " + YEAR);
+        assertThat(page.locator("#report-period")).hasText("1 Mar " + YEAR + " to 31 Mar " + YEAR);
         Locator keluaran = page.locator("#keluaran-items tr");
         assertThat(keluaran).hasCount(2);
-        assertCells(keluaran.nth(0), fakturKeluaran1, "05/03/" + YEAR, "01", "PT Klien Rincian Satu",
-                "01.111.222.3-444.000", "30.000.000", "3.300.000");
-        assertCells(keluaran.nth(1), fakturKeluaran2, "18/03/" + YEAR, "01", "PT Klien Rincian Dua",
-                "02.333.444.5-666.000", "10.000.000", "1.100.000");
+        assertCells(keluaran.nth(0), fakturKeluaran1, "5 Mar " + YEAR, "01", "PT Klien Rincian Satu",
+                "01.111.222.3-444.000", "Rp 30.000.000", "Rp 3.300.000");
+        assertCells(keluaran.nth(1), fakturKeluaran2, "18 Mar " + YEAR, "01", "PT Klien Rincian Dua",
+                "02.333.444.5-666.000", "Rp 10.000.000", "Rp 1.100.000");
         assertThat(page.locator("#ppn-detail-content")).not().containsText(fakturVoided);
-        assertThat(page.locator("#total-dpp-keluaran")).hasText("40.000.000");
-        assertThat(page.locator("#total-ppn-keluaran")).hasText("4.400.000");
+        assertThat(page.locator("#total-dpp-keluaran")).hasText("Rp 40.000.000");
+        assertThat(page.locator("#total-ppn-keluaran")).hasText("Rp 4.400.000");
 
         Locator masukan = page.locator("#masukan-items tr");
         assertThat(masukan).hasCount(1);
-        assertCells(masukan.nth(0), fakturMasukan, "12/03/" + YEAR, "01", "PT Pemasok Rincian",
-                "03.555.666.7-888.000", "4.000.000", "440.000");
-        assertThat(page.locator("#total-dpp-masukan")).hasText("4.000.000");
-        assertThat(page.locator("#total-ppn-masukan")).hasText("440.000");
+        assertCells(masukan.nth(0), fakturMasukan, "12 Mar " + YEAR, "01", "PT Pemasok Rincian",
+                "03.555.666.7-888.000", "Rp 4.000.000", "Rp 440.000");
+        assertThat(page.locator("#total-dpp-masukan")).hasText("Rp 4.000.000");
+        assertThat(page.locator("#total-ppn-masukan")).hasText("Rp 440.000");
 
         assertThat(page.locator("#btn-export-pdf")).hasAttribute("href",
                 "/reports/ppn-detail/export/pdf?startDate=" + MARCH_START + "&endDate=" + MARCH_END);
@@ -218,12 +218,12 @@ class TaxReportDetailTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page.locator("#keluaran-items tr")).hasCount(1);
-        assertThat(page.locator("#keluaran-items")).hasText("Tidak ada data faktur keluaran");
-        assertThat(page.locator("#masukan-items")).hasText("Tidak ada data faktur masukan");
-        assertThat(page.locator("#total-dpp-keluaran")).hasText("0");
-        assertThat(page.locator("#total-ppn-keluaran")).hasText("0");
-        assertThat(page.locator("#total-dpp-masukan")).hasText("0");
-        assertThat(page.locator("#total-ppn-masukan")).hasText("0");
+        assertThat(page.locator("#keluaran-items")).hasText("No Faktur in this period");
+        assertThat(page.locator("#masukan-items")).hasText("No Faktur in this period");
+        assertThat(page.locator("#total-dpp-keluaran")).hasText("Rp 0");
+        assertThat(page.locator("#total-ppn-keluaran")).hasText("Rp 0");
+        assertThat(page.locator("#total-dpp-masukan")).hasText("Rp 0");
+        assertThat(page.locator("#total-ppn-masukan")).hasText("Rp 0");
     }
 
     @Test
@@ -290,24 +290,24 @@ class TaxReportDetailTest extends PlaywrightTestBase {
         waitForPageLoad();
         submitRange("/reports/ppn-crosscheck", MARCH_START, MARCH_END);
 
-        assertThat(page.locator("#faktur-ppn-keluaran")).hasText("4.400.000");
-        assertThat(page.locator("#ledger-ppn-keluaran")).hasText("4.400.000");
-        assertThat(page.locator("#keluaran-diff")).hasText("0");
-        assertThat(page.locator("#faktur-ppn-masukan")).hasText("440.000");
-        assertThat(page.locator("#ledger-ppn-masukan")).hasText("440.000");
-        assertThat(page.locator("#masukan-diff")).hasText("0");
-        assertThat(page.locator("#crosscheck-status")).hasText("Data faktur pajak sesuai dengan buku besar.");
+        assertThat(page.locator("#faktur-ppn-keluaran")).hasText("Rp 4.400.000");
+        assertThat(page.locator("#ledger-ppn-keluaran")).hasText("Rp 4.400.000");
+        assertThat(page.locator("#keluaran-diff")).hasText("Rp 0");
+        assertThat(page.locator("#faktur-ppn-masukan")).hasText("Rp 440.000");
+        assertThat(page.locator("#ledger-ppn-masukan")).hasText("Rp 440.000");
+        assertThat(page.locator("#masukan-diff")).hasText("Rp 0");
+        assertThat(page.locator("#crosscheck-status")).hasText("The Faktur and the books agree.");
 
         String end = YEAR + "-04-30";
         navigateTo("/reports/ppn-crosscheck?startDate=" + MARCH_START + "&endDate=" + end);
         waitForPageLoad();
-        assertThat(page.locator("#faktur-ppn-keluaran")).hasText("4.400.000");
-        assertThat(page.locator("#ledger-ppn-keluaran")).hasText("4.620.000");
-        assertThat(page.locator("#keluaran-diff")).hasText("-220.000");
-        assertThat(page.locator("#keluaran-diff")).hasClass(java.util.regex.Pattern.compile(".*text-red-600.*"));
-        assertThat(page.locator("#masukan-diff")).hasText("0");
+        assertThat(page.locator("#faktur-ppn-keluaran")).hasText("Rp 4.400.000");
+        assertThat(page.locator("#ledger-ppn-keluaran")).hasText("Rp 4.620.000");
+        assertThat(page.locator("#keluaran-diff")).hasText("−Rp 220.000");
+        assertThat(page.locator("#keluaran-diff")).hasClass(java.util.regex.Pattern.compile(".*text-bad.*"));
+        assertThat(page.locator("#masukan-diff")).hasText("Rp 0");
         assertThat(page.locator("#crosscheck-status")).hasText(
-                "Terdapat selisih antara data faktur dan buku besar. Periksa kembali entri jurnal.");
+                "The Faktur and the books do not agree. Check the journal entries.");
 
         String pdf = pdfText(download("#btn-export-pdf", "application/pdf",
                 "crosscheck-ppn-" + YEAR + "0301-" + YEAR + "0430.pdf"));
@@ -444,6 +444,7 @@ class TaxReportDetailTest extends PlaywrightTestBase {
     }
 
     private void submitRange(String path, String start, String end) {
+        page.locator("#period-select").selectOption("custom");
         page.locator("#startDate").fill(start);
         page.locator("#endDate").fill(end);
         page.locator("#btn-generate").click();

@@ -6,7 +6,7 @@ import { chromium } from 'playwright'
 const BASE = process.env.BASE_URL ?? 'http://localhost:3181'
 const [out = '/tmp/numa-shots/tools', ...given] = process.argv.slice(2)
 const source = readFileSync(new URL('../src/features/preferences/tools-data.ts', import.meta.url), 'utf8')
-const paths = given.length ? given : [...source.matchAll(/tool\(\s*'([^']+)'/g)].map((m) => m[1])
+const paths = given.length ? given : [...source.matchAll(/\b(?:page|one)\((?:\s*\w+,)?\s*'(\/[^']*)'/g)].map((m) => m[1])
 const env = Object.fromEntries(
   readFileSync(new URL('../../dev/.env', import.meta.url), 'utf8').split('\n').filter((l) => l.includes('='))
     .map((l) => [l.slice(0, l.indexOf('=')).trim(), l.slice(l.indexOf('=') + 1).trim().replace(/^["']|["']$/g, '')]),

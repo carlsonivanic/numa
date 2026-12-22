@@ -104,15 +104,15 @@ class ExportReportTest extends PlaywrightTestBase {
     void shouldShowPpnSummary() {
         navigateTo("/reports/ppn-summary");
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Ringkasan PPN");
+        assertThat(page.locator("#page-title")).hasText("PPN");
         submitRange("/reports/ppn-summary");
 
-        assertThat(page.locator("#report-period")).hasText(PERIOD);
-        assertThat(page.locator("#ppn-keluaran")).hasText("5.500.000");
-        assertThat(page.locator("#ppn-masukan")).hasText("(440.000)");
-        assertThat(page.locator("#net-ppn")).hasText("5.060.000");
-        assertThat(page.locator("#ppn-summary-content")).containsText("PPN KURANG BAYAR");
-        assertThat(page.locator("#ppn-message")).hasText("PPN harus disetor ke negara sebelum tanggal jatuh tempo");
+        assertThat(page.locator("#report-period")).hasText("1 Apr " + YEAR + " to 30 Apr " + YEAR);
+        assertThat(page.locator("#ppn-keluaran")).hasText("Rp 5.500.000");
+        assertThat(page.locator("#ppn-masukan")).hasText("Rp 440.000");
+        assertThat(page.locator("#net-ppn")).hasText("Rp 5.060.000");
+        assertThat(page.locator("#ppn-summary-content")).containsText("To pay");
+        assertThat(page.locator("#ppn-message")).hasText("Pay this PPN before the due date.");
         assertThat(page.locator("#btn-print")).hasAttribute("href",
                 "/reports/ppn-summary/print?startDate=" + START + "&endDate=" + END);
         takeManualScreenshot("reports-ppn-summary");
@@ -240,6 +240,7 @@ class ExportReportTest extends PlaywrightTestBase {
     }
 
     private void submitRange(String path) {
+        page.locator("#period-select").selectOption("custom");
         page.locator("#startDate").fill(START);
         page.locator("#endDate").fill(END);
         page.locator("#btn-generate").click();

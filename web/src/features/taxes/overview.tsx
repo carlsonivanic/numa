@@ -12,7 +12,7 @@ import { api } from '@/lib/api'
 import { formatDate, formatDay, formatNumber } from '@/lib/format'
 import { useSession } from '@/lib/session'
 import { cn } from '@/lib/utils'
-import { toolGroups } from '../preferences/tools-data'
+import { rememberTool, toolGroups } from '../preferences/tools-data'
 import { type Deadline, explain, type Filing, shortMonth, STATUS, type TaxMonth, type TaxOverview } from './data'
 
 function DoneForm({ deadline, onClose }: { deadline: Deadline; onClose: () => void }) {
@@ -165,7 +165,7 @@ export function Overview() {
     queryFn: () => api<Filing[]>(`/api/tax-filings?year=${year}`),
     enabled: can('TAX_CALENDAR_VIEW'),
   })
-  const tools = toolGroups(can).find((g) => g.title === 'Tax')?.tools ?? []
+  const tools = toolGroups(can).filter((g) => g.slug === 'monthly-tax' || g.slug === 'yearly-tax')
 
   if (query.isError)
     return (
@@ -272,16 +272,16 @@ export function Overview() {
             </Group>
           </Section>
         )}
-        {tools.length > 0 && (
-          <Section title="More tax tools">
-            <p className="px-1 pb-2 text-caption text-muted">These pages are in Indonesian.</p>
-            <Group>
-              {tools.map((t) => (
-                <ListRow key={t.href} href={t.href} title={t.name} chevron />
+        {tools.map((g) => (
+          <Section key={g.slug} title={`${g.title} tools`}>
+            <Group onClickCapture={(e) => rememberTool((e.target as Element).closest('a')?.getAttribute('href') ?? '')}>
+              {g.rows.map((r) => (
+                // A plain link: the tools are server pages.
+                <ListRow key={r.href} href={r.href} title={r.name} chevron className="min-h-11" />
               ))}
             </Group>
           </Section>
-        )}
+        ))}
         {data.deadlines.length > 0 && <p className="px-1 text-caption text-muted">Tax dates show last month and this month. Today is {formatDate(today())}.</p>}
       </div>
     </div>

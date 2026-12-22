@@ -82,13 +82,14 @@ class PeriodReportTest extends PlaywrightTestBase {
     }
 
     @Test
-    @DisplayName("Without a period the page offers the year's presets and asks for a period")
+    @DisplayName("Without a period the page offers the year's periods and asks for a period")
     void shouldDisplayPeriodSelector() {
         navigateTo("/reports/period");
         waitForPageLoad();
 
         assertThat(page.locator("#page-title")).hasText("Laporan Periode");
-        assertThat(yearRow().locator("button.period-preset")).hasText(new String[] {"Tahun", "Q1", "Q2", "Q3", "Q4"});
+        assertThat(page.locator("#period-select option[value^='" + YEAR + "-Q']")).hasCount(4);
+        assertThat(page.locator("#period-select option[value='" + YEAR + "']")).hasCount(1);
         assertThat(page.locator("#startDate")).hasValue("");
         assertThat(page.locator("#endDate")).hasValue("");
         assertThat(page.getByText("Pilih periode untuk menampilkan laporan keuangan")).isVisible();
@@ -96,12 +97,12 @@ class PeriodReportTest extends PlaywrightTestBase {
     }
 
     @Test
-    @DisplayName("Tahun preset reports the full year's revenue and expenses without the closing journal")
+    @DisplayName("Year option reports the full year's revenue and expenses without the closing journal")
     void shouldGenerateYearlyReportViaPreset() {
         navigateTo("/reports/period");
         waitForPageLoad();
 
-        yearRow().locator("button.period-preset:text-is('Tahun')").click();
+        page.locator("#period-select").selectOption(String.valueOf(YEAR));
         waitForPageLoad();
 
         assertThat(page.locator("#startDate")).hasValue(YEAR + "-01-01");
@@ -114,12 +115,12 @@ class PeriodReportTest extends PlaywrightTestBase {
     }
 
     @Test
-    @DisplayName("Q1 preset reports January to March")
+    @DisplayName("Q1 option reports January to March")
     void shouldGenerateQuarterlyReportViaPreset() {
         navigateTo("/reports/period");
         waitForPageLoad();
 
-        yearRow().locator("button.period-preset:text-is('Q1')").click();
+        page.locator("#period-select").selectOption(YEAR + "-Q1");
         waitForPageLoad();
 
         assertThat(page.locator("#startDate")).hasValue(YEAR + "-01-01");
@@ -129,16 +130,11 @@ class PeriodReportTest extends PlaywrightTestBase {
     }
 
     @Test
-    @DisplayName("Month toggle reveals the months; Jan reports January only")
+    @DisplayName("The January option reports January only")
     void shouldGenerateMonthlyReportViaPreset() {
         navigateTo("/reports/period");
         waitForPageLoad();
-        Locator months = page.locator("#months-" + YEAR);
-        assertThat(months).isHidden();
-
-        yearRow().locator("button.month-toggle").click();
-        assertThat(months).isVisible();
-        months.locator("button.period-preset:text-is('Jan')").click();
+        page.locator("#period-select").selectOption(YEAR + "-01");
         waitForPageLoad();
 
         assertThat(page.locator("#startDate")).hasValue(YEAR + "-01-01");
@@ -153,6 +149,7 @@ class PeriodReportTest extends PlaywrightTestBase {
         navigateTo("/reports/period");
         waitForPageLoad();
 
+        page.locator("#period-select").selectOption("custom");
         page.locator("#startDate").fill(YEAR + "-02-01");
         page.locator("#endDate").fill(YEAR + "-02-28");
         page.locator("#btn-generate").click();
@@ -173,10 +170,6 @@ class PeriodReportTest extends PlaywrightTestBase {
         assertThat(page.getByText("Tidak ada pendapatan")).isVisible();
         assertThat(page.getByText("Tidak ada beban")).isVisible();
         assertIncomeStatement(Map.of(), Map.of(), "0", "(0)", "LABA BERSIH", "0");
-    }
-
-    private Locator yearRow() {
-        return page.locator("div.flex:has(> span.text-xs:text-is('" + YEAR + "'))");
     }
 
     private void assertIncomeStatement(Map<String, String> revenue, Map<String, String> expense,

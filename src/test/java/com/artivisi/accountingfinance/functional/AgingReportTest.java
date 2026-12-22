@@ -125,6 +125,7 @@ class AgingReportTest extends PlaywrightTestBase {
         assertRow(client.getCode(), client.getName(), "1,000,000", "2,000,000", "0", "4,000,000", "0", "7,000,000");
 
         LocalDate later = AS_OF.plusMonths(1);
+        page.locator("#period-select").selectOption("custom");
         page.locator("#asOfDate").fill(later.toString());
         page.locator("#btn-generate").click();
         waitForPageLoad();
@@ -160,25 +161,19 @@ class AgingReportTest extends PlaywrightTestBase {
     }
 
     @Test
-    @DisplayName("Sidebar links open both aging reports as of today")
-    void shouldOpenAgingReportsFromSidebar() {
+    @DisplayName("Both aging reports open as of today")
+    void shouldOpenAgingReportsAsOfToday() {
         String today = LocalDate.now().toString();
         String heading = "Per tanggal " + LocalDate.now().format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.of("id", "ID")));
 
-        navigateTo("/dashboard");
-        waitForPageLoad();
-        page.locator("#nav-group-laporan").click();
-        page.locator("#nav-aging-receivables").click();
+        navigateTo("/reports/aging/receivables");
         waitForPageLoad();
         assertThat(page).hasURL(baseUrl() + "/reports/aging/receivables");
         assertThat(page.locator("#page-title")).hasText("Umur Piutang");
         assertThat(page.locator("#asOfDate")).hasValue(today);
         assertThat(page.locator("[data-testid='aging-receivables'] h2 + p")).hasText(heading);
 
-        navigateTo("/dashboard");
-        waitForPageLoad();
-        page.locator("#nav-group-laporan").click();
-        page.locator("#nav-aging-payables").click();
+        navigateTo("/reports/aging/payables");
         waitForPageLoad();
         assertThat(page).hasURL(baseUrl() + "/reports/aging/payables");
         assertThat(page.locator("#page-title")).hasText("Umur Hutang");

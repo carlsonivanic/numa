@@ -1,6 +1,6 @@
 import { DotsThree, List, MagnifyingGlass, Plus, SidebarSimple, type Icon } from '@phosphor-icons/react'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useMatches, useNavigate } from 'react-router'
+import { Link, Navigate, Outlet, ScrollRestoration, useLocation, useMatches, useNavigate } from 'react-router'
 import { Mark, Wordmark } from '@/components/brand'
 import { EmptyState, ErrorState } from '@/components/kit/feedback'
 import { BottomSheet } from '@/components/kit/sheets'
@@ -11,7 +11,7 @@ import { useSession } from '@/lib/session'
 import { cn, useIsMobile } from '@/lib/utils'
 import { useAccountActions } from './account'
 import { ShellContext } from './context'
-import { MY_PAY, NEW_ACTIONS, type NavItem, SECTIONS, SETTINGS } from './nav'
+import { MY_PAY, NEW_ACTIONS, type NavItem, SECTIONS, SETTINGS, TOOLS } from './nav'
 import { Splash } from './splash'
 import { OfflineNotice } from './status'
 
@@ -20,27 +20,25 @@ const CommandMenu = lazy(() => import('./command-menu').then((m) => ({ default: 
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
 
+// Tools lives under /preferences but is its own place in the menu.
 function SideLink({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
+  const { pathname } = useLocation()
+  const under = (to: string) => pathname === to || pathname.startsWith(`${to}/`)
+  const isActive = item.to === '/' ? pathname === '/' : under(item.to) && !(item === SETTINGS && under(TOOLS.to))
   const link = (
-    <NavLink
+    <Link
       to={item.to}
-      end={item.to === '/'}
+      aria-current={isActive ? 'page' : undefined}
       aria-label={collapsed ? item.label : undefined}
-      className={({ isActive }) =>
-        cn(
-          'flex h-9 items-center gap-2.5 rounded-md font-medium -outline-offset-2',
-          collapsed ? 'justify-center' : 'px-2.5',
-          isActive ? 'bg-primary-soft text-primary' : 'text-ink [@media(hover:hover)]:hover:bg-subtle',
-        )
-      }
-    >
-      {({ isActive }) => (
-        <>
-          <item.icon size={20} weight={isActive ? 'fill' : 'regular'} className={isActive ? '' : 'text-muted'} />
-          {!collapsed && item.label}
-        </>
+      className={cn(
+        'flex h-9 items-center gap-2.5 rounded-md font-medium -outline-offset-2',
+        collapsed ? 'justify-center' : 'px-2.5',
+        isActive ? 'bg-primary-soft text-primary' : 'text-ink [@media(hover:hover)]:hover:bg-subtle',
       )}
-    </NavLink>
+    >
+      <item.icon size={20} weight={isActive ? 'fill' : 'regular'} className={isActive ? '' : 'text-muted'} />
+      {!collapsed && item.label}
+    </Link>
   )
   return collapsed ? <Tooltip label={item.label}>{link}</Tooltip> : link
 }
@@ -61,6 +59,7 @@ function Sidebar({ sections, settings }: { sections: NavItem[]; settings: boolea
           <SideLink key={item.to} item={item} collapsed={collapsed} />
         ))}
         <div className="mt-auto flex flex-col gap-0.5">
+          <SideLink item={TOOLS} collapsed={collapsed} />
           {settings && <SideLink item={SETTINGS} collapsed={collapsed} />}
           <Button
             variant="ghost"

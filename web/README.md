@@ -27,6 +27,7 @@ GET `/login` and `/mfa-verify` to `/signin`, send everything else to the backend
 ## Rules of thumb
 
 - Data: `useQuery` + `api<T>('/api/numa/…')`. `ApiError.message` is safe to show; `fieldErrors` go under fields.
+- Tools (`/preferences/tools`): server pages, listed in `features/preferences/tools-data.ts`. A new page goes into one of the ten groups (`one`, or a page of a `family`).
 - Permissions: `const { can } = useSession()`; hide what the user cannot do.
 - New menu: actions open `/money?new=in|out|transfer|journal`, `/sales?new=quote|invoice`, `/purchases?new=bill`,
   `…?new=customer|vendor`. Your page reads `new` and opens its FormSheet.

@@ -1,13 +1,13 @@
 import { Group, ListRow, PageHeader, Section } from '@/components/kit/page'
 import { useSession } from '@/lib/session'
 import { useAccountActions } from './account'
-import { SECTIONS, SETTINGS } from './nav'
+import { SECTIONS, SETTINGS, TOOLS } from './nav'
 
 /** Phone "More" tab: the sections that are not in the tab bar, then the account. */
 export default function MorePage() {
   const { can, session } = useSession()
   const account = useAccountActions()
-  const rest = [...SECTIONS.filter((s) => !['/', '/money', '/sales'].includes(s.to)), SETTINGS].filter((s) => can(...s.perm))
+  const rest = [...SECTIONS.filter((s) => !['/', '/money', '/sales'].includes(s.to)), TOOLS, SETTINGS].filter((s) => can(...s.perm))
   return (
     <>
       <PageHeader title="More" />

@@ -53,6 +53,7 @@ public class CashFlowPage {
     }
 
     public CashFlowPage generateReport(String startDate, String endDate) {
+        page.locator("#period-select").selectOption("custom");
         page.locator(START_DATE).fill(startDate);
         page.locator(END_DATE).fill(endDate);
         page.locator(BTN_GENERATE).click();

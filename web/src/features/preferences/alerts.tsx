@@ -60,7 +60,7 @@ export function Alerts() {
       </Section>
       <Section>
         <Group>
-          <ListRow href="/alerts/config" title="Alert rules" subtitle="Choose what makes an alert. This page is in Indonesian." chevron />
+          <ListRow href="/alerts/config" title="Alert rules" subtitle="Choose what makes an alert." chevron />
           <ListRow href="/alerts/history" title="Old alerts" chevron />
         </Group>
       </Section>

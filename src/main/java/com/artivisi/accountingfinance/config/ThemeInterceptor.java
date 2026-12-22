@@ -1,5 +1,7 @@
 package com.artivisi.accountingfinance.config;
 
+import com.artivisi.accountingfinance.entity.User;
+import com.artivisi.accountingfinance.repository.UserRepository;
 import com.artivisi.accountingfinance.service.CompanyConfigService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -17,12 +19,14 @@ public class ThemeInterceptor implements HandlerInterceptor {
     private final DemoModeConfig demoModeConfig;
 
     private final CompanyConfigService companyConfigService;
+    private final UserRepository userRepository;
 
     public ThemeInterceptor(ThemeConfig themeConfig, DemoModeConfig demoModeConfig,
-                            CompanyConfigService companyConfigService) {
+                            CompanyConfigService companyConfigService, UserRepository userRepository) {
         this.themeConfig = themeConfig;
         this.demoModeConfig = demoModeConfig;
         this.companyConfigService = companyConfigService;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -31,6 +35,13 @@ public class ThemeInterceptor implements HandlerInterceptor {
         if (modelAndView != null && !isRedirect(modelAndView)) {
             modelAndView.addObject("theme", themeConfig);
             modelAndView.addObject("demoMode", demoModeConfig.isDemoMode());
+            // The account menu shows what the app shows: full name and company.
+            if (request.getUserPrincipal() != null) {
+                String username = request.getUserPrincipal().getName();
+                modelAndView.addObject("shellUser", userRepository.findByUsername(username)
+                        .map(User::getFullName).filter(n -> !n.isBlank()).orElse(username));
+                modelAndView.addObject("shellCompany", companyConfigService.getConfig().getCompanyName());
+            }
             if (modelAndView.getViewName() != null && modelAndView.getViewName().endsWith("print")) {
                 // The letterhead of fragments/print-styles.html. Printed documents are in Indonesian for every reader.
                 modelAndView.addObject("company", companyConfigService.getConfig());

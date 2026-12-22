@@ -80,7 +80,7 @@ class GlobalSearchServiceTest {
         assertThat(r.query()).isEqualTo("gaji");
         Item first = r.groups().get(0).items().get(0);
         assertThat(first.type()).isEqualTo("PAGE");
-        assertThat(first.title()).isEqualTo("Penggajian");
+        assertThat(first.title()).isEqualTo("Payroll");
         assertThat(first.url()).isEqualTo("/payroll");
         assertThat(first.matched()).containsExactly("gaji");
         assertThat(items(r, "TRANSACTION")).extracting(Item::id).contains(TRANSACTION_ID.toString());
@@ -134,7 +134,7 @@ class GlobalSearchServiceTest {
                     .isSubsetOf("/self-service/payslips", "/self-service/bukti-potong", "/self-service/profile",
                             "/settings/mfa", "/account/password");
         }
-        assertThat(items(service.search("gaji", EMPLOYEE), "PAGE")).extracting(Item::title).contains("Slip Gaji Saya");
+        assertThat(items(service.search("gaji", EMPLOYEE), "PAGE")).extracting(Item::title).contains("My payslips");
     }
 
     @Test

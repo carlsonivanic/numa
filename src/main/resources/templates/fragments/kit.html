@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<!-- Server kit: docs/numa/tools/KIT.md. Icons: <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#plus"/></svg> -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+<head><title>Kit</title></head>
+<body>
+
+<svg th:fragment="icon(name)" class="n-icon" aria-hidden="true"><use th:attr="href=|/img/icons.svg#${name}|"/></svg>
+
+<!-- The two flash attributes of the controllers -->
+<th:block th:fragment="flash">
+    <div th:if="${successMessage}" data-testid="flash-success" role="status" class="n-notice n-good">
+        <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#check-circle"/></svg><span th:text="${successMessage}">Saved</span></div>
+    <div th:if="${errorMessage}" data-testid="flash-error" role="alert" class="n-notice n-bad">
+        <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#warning-circle"/></svg><span th:text="${errorMessage}">Error</span></div>
+</th:block>
+
+<!-- tone: info, good, warn, bad -->
+<div th:fragment="notice(tone, text)" th:class="|n-notice n-${tone}|">
+    <svg class="n-icon" aria-hidden="true"><use th:attr="href=|/img/icons.svg#${tone == 'info' ? 'info' : tone == 'good' ? 'check-circle' : 'warning-circle'}|"/></svg>
+    <span th:text="${text}">Text</span>
+</div>
+
+<!-- body, href and label may be null -->
+<div th:fragment="empty(title, body, href, label)" class="n-empty">
+    <p class="n-empty-title" th:text="${title}">Nothing yet</p>
+    <p th:if="${body != null}" class="n-empty-body" th:text="${body}">What this is for.</p>
+    <a th:if="${href != null}" th:href="${href}" class="n-btn" th:text="${label}">Add</a>
+</div>
+
+<!-- mode 'range' (startDate, endDate) or 'as-of' (asOfDate). Put it inside a GET form. -->
+<div th:fragment="period(mode)" class="n-period" data-period
+     th:with="extra=${yearPresets != null ? yearPresets.![year] : null}">
+    <label class="n-field n-period-select">
+        <span class="n-label">Period</span>
+        <select id="period-select" class="n-select" data-period-select>
+            <option value="">Choose a period</option>
+            <th:block th:each="group : ${@ui.periods(mode, extra)}">
+                <option th:if="${group.label() == null}" th:each="o : ${group.options()}" th:value="${o.value()}"
+                        th:data-start="${o.start()}" th:data-end="${o.end()}" th:text="${o.label()}">This month</option>
+                <optgroup th:if="${group.label() != null}" th:label="${group.label()}">
+                    <option th:each="o : ${group.options()}" th:value="${o.value()}"
+                            th:data-start="${o.start()}" th:data-end="${o.end()}" th:text="${o.label()}">Jan</option>
+                </optgroup>
+            </th:block>
+            <option value="custom">Own dates</option>
+        </select>
+    </label>
+    <div class="n-period-custom" data-period-custom>
+        <th:block th:if="${mode == 'range'}">
+            <label class="n-field"><span class="n-label">From</span>
+                <input type="date" id="startDate" name="startDate" th:value="${startDate}" class="n-input"></label>
+            <label class="n-field"><span class="n-label">To</span>
+                <input type="date" id="endDate" name="endDate" th:value="${endDate}" class="n-input"></label>
+        </th:block>
+        <label th:if="${mode == 'as-of'}" class="n-field"><span class="n-label">On date</span>
+            <input type="date" id="asOfDate" name="asOfDate" th:value="${asOfDate}" class="n-input"></label>
+        <button id="btn-generate" type="submit" class="n-btn">Show</button>
+    </div>
+</div>
+
+<!-- Year stepper inside a GET form. Range: from..to, default the last 6 years and the next one. -->
+<div th:fragment="year(name, value)" class="n-stepper" th:with="now=${#temporals.createToday().getYear()},
+        first=${value != null and value < now - 5 ? value : now - 5}, last=${value != null and value > now + 1 ? value : now + 1}">
+    <button type="button" class="n-icon-btn" data-step="1" aria-label="Previous year"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg></button>
+    <select th:id="${name}" th:name="${name}" class="n-select" aria-label="Year" data-autosubmit>
+        <option th:each="y : ${#numbers.sequence(last, first, -1)}" th:value="${y}" th:text="${y}" th:selected="${y == value}">2026</option>
+    </select>
+    <button type="button" class="n-icon-btn" data-step="-1" aria-label="Next year"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-right"/></svg></button>
+    <noscript><button type="submit" class="n-btn">Show</button></noscript>
+</div>
+
+<!-- Month stepper inside a GET form; value is "2026-12" or a YearMonth. -->
+<div th:fragment="month(name, value)" class="n-stepper">
+    <button type="button" class="n-icon-btn" data-step="1" aria-label="Previous month"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg></button>
+    <select th:id="${name}" th:name="${name}" class="n-select" aria-label="Month" data-autosubmit>
+        <option th:each="m : ${@ui.months(value)}" th:value="${m.value()}" th:text="${m.label()}"
+                th:selected="${value != null and m.value() == value.toString()}">Dec 2026</option>
+    </select>
+    <button type="button" class="n-icon-btn" data-step="-1" aria-label="Next month"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-right"/></svg></button>
+    <noscript><button type="submit" class="n-btn">Show</button></noscript>
+</div>
+
+<!-- One "Download" button. Pass null for what the page does not have. -->
+<details th:fragment="export(pdf, excel, print)" class="n-menu no-print">
+    <summary id="btn-download" class="n-btn"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#download-simple"/></svg>Download</summary>
+    <div class="n-menu-panel">
+        <a th:if="${pdf != null}" th:href="${pdf}" id="btn-export-pdf" class="n-menu-item"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#file-pdf"/></svg>PDF</a>
+        <a th:if="${excel != null}" th:href="${excel}" id="btn-export-excel" class="n-menu-item"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#file-csv"/></svg>Excel</a>
+        <a th:if="${print != null}" th:href="${print}" id="btn-print" target="_blank" class="n-menu-item"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#printer"/></svg>Print</a>
+    </div>
+</details>
+
+<!-- Shared dialog for data-confirm; the layout includes it once -->
+<dialog th:fragment="confirm" id="n-confirm" class="n-dialog" aria-labelledby="n-confirm-title">
+    <form method="dialog">
+        <p id="n-confirm-title" class="text-section" data-confirm-title>Are you sure?</p>
+        <p class="mt-1.5 text-muted" data-confirm-body></p>
+        <div class="mt-5 grid grid-cols-2 gap-2">
+            <button class="n-btn" value="">Cancel</button>
+            <button class="n-btn n-btn-danger" value="ok" data-confirm-ok>Confirm</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- One underlined tab; put them in <nav class="n-tabs" aria-label="..."> -->
+<a th:fragment="tab(href, label, active)" th:href="${href}" th:aria-current="${active} ? 'page'" th:text="${label}">Tab</a>
+
+<!-- Search field with the filters inside. Put it in a GET form. filters: ~{::#my-filters} or null. count: filters that are on. -->
+<div th:fragment="search(name, value, placeholder, filters, count)" class="n-search">
+    <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#magnifying-glass"/></svg>
+    <input type="search" th:id="${name}" th:name="${name}" th:value="${value}" th:placeholder="${placeholder}" th:aria-label="${placeholder}" enterkeyhint="search">
+    <details th:if="${filters != null}" class="n-menu">
+        <summary class="n-icon-btn n-sm" th:classappend="${count > 0} ? 'n-on'" th:aria-label="${count > 0} ? |Filters, ${count} on| : 'Filters'">
+            <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#funnel-simple"/></svg>
+        </summary>
+        <div class="n-menu-panel n-filters">
+            <th:block th:replace="${filters}"/>
+            <button type="submit" class="n-btn n-btn-primary">Apply</button>
+        </div>
+    </details>
+</div>
+
+<!-- page: a Spring Page; url: the list URL with its filters, e.g. @{/x(q=${q})} -->
+<nav th:fragment="pagination(page, url)" th:if="${page.totalPages > 1}" class="n-pagination" aria-label="Pages"
+     th:with="sep=${#strings.contains(url, '?') ? '&amp;' : '?'}">
+    <a th:if="${page.hasPrevious()}" th:href="|${url}${sep}page=${page.number - 1}|" class="n-btn n-sm" rel="prev">Previous</a>
+    <span class="num text-caption text-muted" th:text="|${page.number + 1} of ${page.totalPages}|">1 of 2</span>
+    <a th:if="${page.hasNext()}" th:href="|${url}${sep}page=${page.number + 1}|" class="n-btn n-sm" rel="next">Next</a>
+</nav>
+
+</body>
+</html>

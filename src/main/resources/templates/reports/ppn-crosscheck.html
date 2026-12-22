@@ -1,129 +1,56 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/main :: layout('Cross-check PPN', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
+      th:replace="~{layouts/main :: layout('PPN cross-check', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
 <head>
-    <title>Cross-check PPN</title>
+    <title>PPN cross-check</title>
 </head>
 <body>
-    <h1 id="page-title">Cross-check PPN</h1>
-
-    <section id="ppn-crosscheck-content" class="h-full flex flex-col overflow-y-auto">
-        <div class="max-w-4xl">
-            <!-- Breadcrumb -->
-            <nav class="flex items-center space-x-2 text-sm text-gray-500 mb-6">
-                <a th:href="@{/reports}" class="hover:text-primary-600 transition-colors">Laporan</a>
-                <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-                <span class="text-gray-900">Cross-check PPN</span>
-            </nav>
-
-            <!-- Filter Section -->
-            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6">
-                <form th:action="@{/reports/ppn-crosscheck}" method="get" class="space-y-3">
-                    <div th:replace="~{reports/fragments/period-selector :: period-selector('range')}"></div>
-                </form>
-            </div>
-
-            <!-- Report -->
-            <div th:if="${report != null}" class="space-y-6">
-                <!-- Report Header with Export -->
-                <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-                    <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <h2 id="report-title" class="text-lg font-bold text-gray-900">CROSS-CHECK PPN</h2>
-                                <p class="text-sm text-gray-600">Perbandingan PPN Faktur vs Buku Besar</p>
-                                <p id="report-period" class="text-sm text-gray-500 mt-1"
-                                   th:text="|Periode: ${#temporals.format(startDate, 'd MMMM yyyy')} - ${#temporals.format(endDate, 'd MMMM yyyy')}|">
-                                    Periode
-                                </p>
-                            </div>
-                            <div class="flex items-center space-x-2">
-                                <a id="btn-export-pdf" th:href="@{/reports/ppn-crosscheck/export/pdf(startDate=${startDate}, endDate=${endDate})}"
-                                   class="px-3 py-1.5 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors">
-                                    PDF
-                                </a>
-                                <a id="btn-export-excel" th:href="@{/reports/ppn-crosscheck/export/excel(startDate=${startDate}, endDate=${endDate})}"
-                                   class="px-3 py-1.5 text-xs font-medium text-green-700 bg-green-50 border border-green-200 rounded-lg hover:bg-green-100 transition-colors">
-                                    Excel
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- PPN Keluaran Comparison -->
-                <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-                    <div class="px-6 py-3 bg-blue-50 border-b border-blue-200">
-                        <h3 class="text-sm font-semibold text-blue-800">PPN Keluaran</h3>
-                    </div>
-                    <div class="p-6 space-y-3">
-                        <div class="flex justify-between items-center">
-                            <span class="text-sm text-gray-600">Total PPN dari Faktur Pajak</span>
-                            <span id="faktur-ppn-keluaran" class="font-mono text-sm"
-                                  th:text="${#numbers.formatDecimal(report.fakturPpnKeluaran, 1, 'POINT', 0, 'COMMA')}">0</span>
-                        </div>
-                        <div class="flex justify-between items-center">
-                            <span class="text-sm text-gray-600">Saldo Buku Besar (2.1.03 Hutang PPN)</span>
-                            <span id="ledger-ppn-keluaran" class="font-mono text-sm"
-                                  th:text="${#numbers.formatDecimal(report.ledgerPpnKeluaran, 1, 'POINT', 0, 'COMMA')}">0</span>
-                        </div>
-                        <div class="flex justify-between items-center pt-3 border-t border-gray-200">
-                            <span class="text-sm font-semibold text-gray-800">Selisih</span>
-                            <span id="keluaran-diff" class="font-mono text-sm font-semibold"
-                                  th:classappend="${report.keluaranDifference.compareTo(T(java.math.BigDecimal).ZERO) != 0} ? 'text-red-600' : 'text-green-600'"
-                                  th:text="${#numbers.formatDecimal(report.keluaranDifference, 1, 'POINT', 0, 'COMMA')}">0</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- PPN Masukan Comparison -->
-                <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-                    <div class="px-6 py-3 bg-green-50 border-b border-green-200">
-                        <h3 class="text-sm font-semibold text-green-800">PPN Masukan</h3>
-                    </div>
-                    <div class="p-6 space-y-3">
-                        <div class="flex justify-between items-center">
-                            <span class="text-sm text-gray-600">Total PPN dari Faktur Pajak</span>
-                            <span id="faktur-ppn-masukan" class="font-mono text-sm"
-                                  th:text="${#numbers.formatDecimal(report.fakturPpnMasukan, 1, 'POINT', 0, 'COMMA')}">0</span>
-                        </div>
-                        <div class="flex justify-between items-center">
-                            <span class="text-sm text-gray-600">Saldo Buku Besar (1.1.25 PPN Masukan)</span>
-                            <span id="ledger-ppn-masukan" class="font-mono text-sm"
-                                  th:text="${#numbers.formatDecimal(report.ledgerPpnMasukan, 1, 'POINT', 0, 'COMMA')}">0</span>
-                        </div>
-                        <div class="flex justify-between items-center pt-3 border-t border-gray-200">
-                            <span class="text-sm font-semibold text-gray-800">Selisih</span>
-                            <span id="masukan-diff" class="font-mono text-sm font-semibold"
-                                  th:classappend="${report.masukanDifference.compareTo(T(java.math.BigDecimal).ZERO) != 0} ? 'text-red-600' : 'text-green-600'"
-                                  th:text="${#numbers.formatDecimal(report.masukanDifference, 1, 'POINT', 0, 'COMMA')}">0</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Status Summary -->
-                <div th:with="hasDiscrepancy=${report.keluaranDifference.compareTo(T(java.math.BigDecimal).ZERO) != 0 or report.masukanDifference.compareTo(T(java.math.BigDecimal).ZERO) != 0}"
-                     class="p-4 rounded-lg border text-center"
-                     th:classappend="${hasDiscrepancy} ? 'bg-red-50 border-red-200' : 'bg-green-50 border-green-200'">
-                    <div class="flex items-center justify-center"
-                         th:classappend="${hasDiscrepancy} ? 'text-red-700' : 'text-green-700'">
-                        <svg aria-hidden="true" th:if="${hasDiscrepancy}" class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                        </svg>
-                        <svg aria-hidden="true" th:unless="${hasDiscrepancy}" class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                        </svg>
-                        <span id="crosscheck-status" class="font-medium"
-                              th:text="${hasDiscrepancy} ? 'Terdapat selisih antara data faktur dan buku besar. Periksa kembali entri jurnal.' : 'Data faktur pajak sesuai dengan buku besar.'">
-                            Status
-                        </span>
-                    </div>
-                </div>
-            </div>
+    <div id="page-head" class="n-head">
+        <h1 id="page-title">PPN</h1>
+        <div class="n-actions">
+            <details th:replace="~{fragments/kit :: export(@{/reports/ppn-crosscheck/export/pdf(startDate=${startDate}, endDate=${endDate})},
+                    @{/reports/ppn-crosscheck/export/excel(startDate=${startDate}, endDate=${endDate})}, null)}"></details>
         </div>
+        <nav th:replace="~{fragments/tool-tabs :: ppn('crosscheck')}"></nav>
+    </div>
+
+    <section id="ppn-crosscheck-content" class="n-stack n-narrow">
+        <form th:action="@{/reports/ppn-crosscheck}" method="get">
+            <div th:replace="~{reports/fragments/period-selector :: period-selector('range')}"></div>
+        </form>
+
+        <th:block th:if="${report != null}" th:with="differs=${report.keluaranDifference.signum() != 0 or report.masukanDifference.signum() != 0}">
+            <div th:class="|n-notice ${differs ? 'n-bad' : 'n-good'}|" role="status">
+                <svg class="n-icon" aria-hidden="true"><use th:attr="href=${differs} ? '/img/icons.svg#warning-circle' : '/img/icons.svg#check-circle'"/></svg>
+                <span id="crosscheck-status" th:text="${differs} ? 'The Faktur and the books do not agree. Check the journal entries.' : 'The Faktur and the books agree.'">Status</span>
+            </div>
+            <p id="report-period" class="-mb-3 px-1 text-caption font-normal text-muted" th:text="|${@ui.date(startDate)} to ${@ui.date(endDate)}|">1 Dec 2026 to 22 Dec 2026</p>
+            <div class="n-section">
+                <h2>PPN out</h2>
+                <div class="n-group">
+                    <dl class="n-kv">
+                        <div><dt>Total of the Faktur</dt><dd id="faktur-ppn-keluaran" th:text="${@ui.money(report.fakturPpnKeluaran)}">Rp 0</dd></div>
+                        <div><dt>Ledger, 2.1.03 Hutang PPN</dt><dd id="ledger-ppn-keluaran" th:text="${@ui.money(report.ledgerPpnKeluaran)}">Rp 0</dd></div>
+                        <div class="n-total"><dt>Difference</dt>
+                            <dd id="keluaran-diff" th:classappend="${report.keluaranDifference.signum() != 0} ? '!text-bad' : '!text-good'"
+                                th:text="${@ui.money(report.keluaranDifference)}">Rp 0</dd></div>
+                    </dl>
+                </div>
+            </div>
+            <div class="n-section">
+                <h2>PPN in</h2>
+                <div class="n-group">
+                    <dl class="n-kv">
+                        <div><dt>Total of the Faktur</dt><dd id="faktur-ppn-masukan" th:text="${@ui.money(report.fakturPpnMasukan)}">Rp 0</dd></div>
+                        <div><dt>Ledger, 1.1.25 PPN Masukan</dt><dd id="ledger-ppn-masukan" th:text="${@ui.money(report.ledgerPpnMasukan)}">Rp 0</dd></div>
+                        <div class="n-total"><dt>Difference</dt>
+                            <dd id="masukan-diff" th:classappend="${report.masukanDifference.signum() != 0} ? '!text-bad' : '!text-good'"
+                                th:text="${@ui.money(report.masukanDifference)}">Rp 0</dd></div>
+                    </dl>
+                </div>
+            </div>
+        </th:block>
     </section>
 </body>
 </html>

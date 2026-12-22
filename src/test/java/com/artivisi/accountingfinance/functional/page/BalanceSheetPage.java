@@ -69,6 +69,7 @@ public class BalanceSheetPage {
      * Fill date and generate report.
      */
     public BalanceSheetPage generateReport(String asOfDate) {
+        page.locator("#period-select").selectOption("custom");
         page.locator(AS_OF_DATE).fill(asOfDate);
         page.locator(BTN_GENERATE).click();
         page.waitForLoadState();

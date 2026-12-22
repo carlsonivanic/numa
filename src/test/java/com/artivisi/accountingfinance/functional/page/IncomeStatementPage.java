@@ -66,6 +66,7 @@ public class IncomeStatementPage {
      * Fill date range and generate report.
      */
     public IncomeStatementPage generateReport(String startDate, String endDate) {
+        page.locator("#period-select").selectOption("custom");
         page.locator(START_DATE).fill(startDate);
         page.locator(END_DATE).fill(endDate);
         page.locator(BTN_GENERATE).click();

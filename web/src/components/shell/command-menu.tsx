@@ -6,10 +6,11 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { CATALOG } from '@/features/search/catalog'
 import { rank } from '@/features/search/match'
+import { rememberTool } from '@/features/preferences/tools-data'
 import { forgetSearches, recentSearches, rememberSearch, searchProvider, type SearchHit } from '@/features/search/provider'
 import { useSession } from '@/lib/session'
 import { useAccountActions } from './account'
-import { NEW_ACTIONS, SECTIONS, SETTINGS } from './nav'
+import { NEW_ACTIONS, SECTIONS, SETTINGS, TOOLS } from './nav'
 
 const item =
   'flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-3 select-none data-[selected=true]:bg-primary-soft md:min-h-10 [&>svg]:text-muted'
@@ -37,11 +38,12 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
     rememberSearch(query)
     setRecent(recentSearches())
     change(false)
+    if (hit.href) rememberTool(hit.href)
     if (hit.href) location.assign(hit.href)
     else if (hit.to) void navigate(hit.to)
   }
   const typed = query.trim()
-  const pages = [...SECTIONS, SETTINGS].filter((s) => can(...s.perm))
+  const pages = [...SECTIONS, TOOLS, SETTINGS].filter((s) => can(...s.perm))
   const actions = NEW_ACTIONS.filter((a) => can(...a.perm))
   const signOut = {
     id: 'sign-out', title: 'Sign out', words: 'logout, log out, keluar, keluar akun', place: 'Account', icon: SignOut, perm: [], to: undefined, href: undefined,

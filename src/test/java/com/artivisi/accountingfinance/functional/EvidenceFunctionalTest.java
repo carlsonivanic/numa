@@ -168,7 +168,7 @@ class EvidenceFunctionalTest extends PlaywrightTestBase {
         page.locator("#startDate").fill("2191-01-01");
         page.locator("#btn-save-contract").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-error")).hasText("Pilih tepat satu pihak: klien atau vendor");
+        assertThat(page.getByTestId("flash-error")).hasText("Choose a customer or a vendor, not both");
 
         page.locator("#contractNumber").fill("K-" + marker);
         page.locator("#title").fill("Sewa ruang server " + marker);
@@ -177,14 +177,14 @@ class EvidenceFunctionalTest extends PlaywrightTestBase {
         page.locator("#endDate").fill("2191-12-31");
         page.locator("#btn-save-contract").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).hasText("Kontrak tersimpan");
-        assertThat(page.locator("#contract-party")).hasText("Klien: Klien Kontrak " + marker);
+        assertThat(page.getByTestId("flash-success")).hasText("Contract saved");
+        assertThat(page.locator("#contract-party")).hasText("Klien Kontrak " + marker);
         assertThat(page.locator("#contract-file-missing")).isVisible();
 
         page.locator("#transactionNumber").fill(trxNumber);
         page.locator("#btn-link-transaction").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).hasText("Transaksi ditautkan");
+        assertThat(page.getByTestId("flash-success")).hasText("Entry linked");
         assertThat(page.locator("[data-testid='linked-transaction'][data-number='" + trxNumber + "']")).hasCount(1);
         assertThat(queryService.evidenceFor(trx).missing()).containsExactly(EvidenceType.CONTRACT);
         assertThat(queryService.evidenceFor(trx).notes()).contains("Kontrak K-" + marker + " belum memiliki dokumen");
@@ -193,13 +193,13 @@ class EvidenceFunctionalTest extends PlaywrightTestBase {
                 "%PDF-1.4 kontrak".getBytes(StandardCharsets.UTF_8)));
         page.locator("#btn-upload-contract-file").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).hasText("Dokumen kontrak tersimpan");
+        assertThat(page.getByTestId("flash-success")).hasText("Contract file saved");
         assertThat(page.locator("#contract-file-link")).hasText("kontrak.pdf");
         assertThat(queryService.evidenceFor(trx).missing()).isEmpty();
 
         navigateTo("/contracts");
         waitForPageLoad();
-        assertThat(page.locator("[data-testid='contract-row'][data-number='K-" + marker + "']")).containsText("Ada");
+        assertThat(page.locator("[data-testid='contract-row'][data-number='K-" + marker + "']")).containsText("File added");
         Contract stored = contractRepository.findByContractNumber("K-" + marker).orElseThrow();
         assertThat(stored.getEndDate()).isEqualTo(LocalDate.of(2191, 12, 31));
     }

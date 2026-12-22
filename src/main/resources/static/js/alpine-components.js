@@ -924,7 +924,7 @@ function registerCommandPalette() {
                 return this.flat.length > 0 ? 'palette-opt-' + this.active : ''
             },
             get emptyText() {
-                return 'Tidak ada hasil untuk “' + this.query.trim() + '”'
+                return 'No results for “' + this.query.trim() + '”'
             },
             iconPath(type) {
                 return ICONS[type] || ICONS.PAGE
@@ -1059,8 +1059,8 @@ function registerCommandPalette() {
             showIdle() {
                 const sections = []
                 const recents = readRecents()
-                if (recents.length > 0) sections.push({ key: 'recent', label: 'Terakhir dibuka', items: recents })
-                if (actions.length > 0) sections.push({ key: 'actions', label: 'Aksi cepat', items: actions })
+                if (recents.length > 0) sections.push({ key: 'recent', label: 'Recent', items: recents })
+                if (actions.length > 0) sections.push({ key: 'actions', label: 'Quick actions', items: actions })
                 this.setSections(sections, false)
             },
             setSections(sections, highlight) {

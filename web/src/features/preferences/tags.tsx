@@ -43,7 +43,7 @@ export function Tags() {
       )}
       <Section>
         <Group>
-          <ListRow href="/tags/types" title="Add or change tags" subtitle="This page is in Indonesian." chevron />
+          <ListRow href="/tags/types" title="Add or change tags" chevron />
         </Group>
       </Section>
     </div>

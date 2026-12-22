@@ -310,6 +310,7 @@ class ServiceReportsTest extends PlaywrightTestBase {
     }
 
     private void submitRange(String startDate, String endDate) {
+        page.locator("#period-select").selectOption("custom");
         page.locator("#startDate").fill(startDate);
         page.locator("#endDate").fill(endDate);
         page.locator("#btn-generate").click();
