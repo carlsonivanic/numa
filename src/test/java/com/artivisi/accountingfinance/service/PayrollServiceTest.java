@@ -295,7 +295,7 @@ class PayrollServiceTest {
             // Act & Assert
             assertThatThrownBy(() -> payrollService.postPayroll(payrollId))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("APPROVED");
+                    .hasMessageContaining("Approve the run");
         }
 
         @Test

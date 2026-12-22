@@ -101,7 +101,7 @@ class QuotationServiceTest {
         service.send(q.getQuotationNumber());
         assertThat(service.findByNumber(q.getQuotationNumber()).getSentAt()).isNotNull();
         assertThatThrownBy(() -> service.update(q.getQuotationNumber(), q, List.of()))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("Draf");
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("only a draft quote");
         assertThatThrownBy(() -> service.delete(q.getQuotationNumber())).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> service.send(q.getQuotationNumber())).isInstanceOf(IllegalStateException.class);
     }

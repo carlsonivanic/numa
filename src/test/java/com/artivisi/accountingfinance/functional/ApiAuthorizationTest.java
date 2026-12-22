@@ -301,22 +301,26 @@ class ApiAuthorizationTest extends PlaywrightTestBase {
     // ==================== session requests ====================
 
     @Test
-    @DisplayName("Browser session cannot call /api/** endpoints, with or without CSRF token")
-    void sessionCannotCallApi() {
+    @DisplayName("Browser session calls /api/** by its permissions; a write needs the CSRF token")
+    void sessionCallsApiWithCsrfAndPermission() {
         loginAsAdmin();
         String csrf = csrfToken();
-        String marker = uid();
+        String refused = uid();
+        String accepted = uid();
 
-        APIResponse withCsrf = page.request().post(baseUrl() + "/api/fiscal-adjustments",
-                RequestOptions.create().setHeader("X-CSRF-TOKEN", csrf).setData(fiscalAdjustment(marker)));
-        assertThat(withCsrf.status()).isEqualTo(403);
         APIResponse withoutCsrf = page.request().post(baseUrl() + "/api/fiscal-adjustments",
-                RequestOptions.create().setData(fiscalAdjustment(marker)));
+                RequestOptions.create().setData(fiscalAdjustment(refused)));
         assertThat(withoutCsrf.status()).isEqualTo(403);
-        assertThat(page.request().get(baseUrl() + "/api/templates").status()).isEqualTo(403);
+        APIResponse withCsrf = page.request().post(baseUrl() + "/api/fiscal-adjustments",
+                RequestOptions.create().setHeader("X-CSRF-TOKEN", csrf).setData(fiscalAdjustment(accepted)));
+        assertThat(withCsrf.status()).isEqualTo(201);
+        assertThat(page.request().get(baseUrl() + "/api/templates").status()).isEqualTo(200);
 
-        assertThat(fiscalAdjustmentRepository.findByYearOrderByAdjustmentCategoryAscDescriptionAsc(ADJUSTMENT_YEAR))
-                .noneMatch(a -> a.getDescription().contains(marker));
+        var stored = fiscalAdjustmentRepository.findByYearOrderByAdjustmentCategoryAscDescriptionAsc(ADJUSTMENT_YEAR);
+        assertThat(stored).noneMatch(a -> a.getDescription().contains(refused));
+        var created = stored.stream().filter(a -> a.getDescription().contains(accepted)).toList();
+        assertThat(created).hasSize(1);
+        fiscalAdjustmentRepository.deleteAll(created);
     }
 
     @Test

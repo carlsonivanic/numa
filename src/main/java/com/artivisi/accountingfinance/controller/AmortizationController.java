@@ -273,8 +273,8 @@ public class AmortizationController {
             RedirectAttributes redirectAttributes) {
 
         try {
-            entryService.postAllPending(id, LocalDate.now(ZoneId.systemDefault()));
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Semua entry jatuh tempo berhasil diposting");
+            entryService.postAllPending(id, null);
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Semua entry pending berhasil diposting");
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, e.getMessage());
         }

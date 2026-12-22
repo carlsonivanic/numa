@@ -151,7 +151,7 @@ class AmortizationApiTest extends PlaywrightTestBase {
         JsonNode skipped = parse(post("/api/amortization/schedules/" + id + "/entries/" + skipId + "/skip", Map.of()));
         assertThat(skipped.get("status").asText()).isEqualTo("SKIPPED");
 
-        JsonNode all = parse(post("/api/amortization/schedules/" + id + "/entries/post-all", Map.of()));
+        JsonNode all = parse(post("/api/amortization/schedules/" + id + "/entries/post-all?all=true", Map.of()));
         assertThat(all.get("entries").get(0).get("status").asText()).isEqualTo("SKIPPED");
         for (int i = 1; i < 4; i++) {
             assertThat(all.get("entries").get(i).get("status").asText()).isEqualTo("POSTED");

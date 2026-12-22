@@ -206,12 +206,13 @@ class PayrollReconciliationServiceTest {
         assertThat(reconciliationService.warningsForRun(postedRun.getId())).hasSize(2);
         assertThat(reconciliationService.warningsForTransaction(postedRun.getTransaction().getId())).isEmpty();
 
-        payrollService.cancelPayroll(approvedRun(YearMonth.of(2166, 3)).getId(), "Batal");
+        UUID cancelledId = approvedRun(YearMonth.of(2166, 3)).getId();
+        payrollService.cancelPayroll(cancelledId, "Batal");
         flush();
         journal(LocalDate.of(2166, 3, 1), "5.1.01", "Setelah batal", "1000");
         flush();
-        PayrollRun cancelled = payrollService.findByPeriod("2166-03").orElseThrow();
-        assertThat(reconciliationService.warningsForRun(cancelled.getId())).isEmpty();
+        assertThat(payrollService.findByPeriod("2166-03")).isEmpty();
+        assertThat(reconciliationService.warningsForRun(cancelledId)).isEmpty();
     }
 
     @Test

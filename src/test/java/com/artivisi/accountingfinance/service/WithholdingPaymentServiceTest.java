@@ -379,7 +379,7 @@ class WithholdingPaymentServiceTest {
         assertThatThrownBy(() -> paymentService.create(command(payee, null, "1000", LocalDate.of(2135, 6, 11))
                 .expenseAccountId(null).billId(bill.getId()).settledAmount(new BigDecimal("1000"))
                 .paymentMethod(PaymentMethod.TRANSFER).build()))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("more than the bill total");
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("melebihi total tagihan");
 
         paymentService.post(payment.getId(), "tester");
         entityManager.flush();
