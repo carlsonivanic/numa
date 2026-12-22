@@ -73,3 +73,9 @@ Server page with a native screen: link to the native one. Transaction `/money?tx
 
 ## 6. Out of scope
 New features, schema changes, API changes, permission changes, PDF/Excel/print layouts, old pages that are fully replaced by native screens (they get the new shell and tokens, nothing more).
+
+## Revision 1 (owner, 2026-12-23)
+- "Make sure mobile view also good."
+- "Fix the sidebar, this is not neat. Put the Cmd+K in the sidebar, the New button in the sidebar, the sidebar toggle at the top right of the sidebar, not bottom left. At the bottom I also need app version tracking."
+
+Decision: the desktop top bar goes away in both shells (React and server). Sidebar from top to bottom: wordmark + toggle; New; Search; sections; Tools, Settings; account row; version line. The version line shows the release and the build, and opens the version details. Phones: the version is at the end of More.
