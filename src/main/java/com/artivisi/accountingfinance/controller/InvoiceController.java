@@ -447,6 +447,12 @@ public class InvoiceController {
         }
     }
 
+    /** For numbers with "/" (INV/2026/0001), which cannot travel in a path segment. */
+    @GetMapping("/print")
+    public String printByNumber(@RequestParam("number") String number, Model model) {
+        return print(number, model);
+    }
+
     @GetMapping("/{invoiceNumber}/print")
     public String print(@PathVariable String invoiceNumber, Model model) {
         Invoice invoice = invoiceService.findByInvoiceNumber(invoiceNumber);

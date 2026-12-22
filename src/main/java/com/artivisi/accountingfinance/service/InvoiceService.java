@@ -1,5 +1,10 @@
 package com.artivisi.accountingfinance.service;
 
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.EntityManager;
+import com.artivisi.accountingfinance.security.CurrentUser;
+import com.artivisi.accountingfinance.enums.VoidReason;
+import com.artivisi.accountingfinance.repository.TransactionRepository;
 import com.artivisi.accountingfinance.entity.ChartOfAccount;
 import com.artivisi.accountingfinance.entity.Client;
 import com.artivisi.accountingfinance.entity.CompanyConfig;
@@ -49,12 +54,28 @@ public class InvoiceService {
     private final ProductRepository productRepository;
     private final DocumentPostingService documentPostingService;
     private final CompanyConfigService companyConfigService;
+    private final TransactionService transactionService;
+    private final TransactionRepository transactionRepository;
+    private final FiscalPeriodService fiscalPeriodService;
+    private final EntityManager entityManager;
 
     private final @Lazy InvoiceService self;
 
     public Invoice findById(UUID id) {
         return invoiceRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Invoice not found with id: " + id));
+    }
+
+    /** Locks the row so that two payments, or a payment and a cancel, cannot run at the same time (L7). */
+    private Invoice lock(UUID id) {
+        // Flush first, so that a row this transaction just made can be locked. find() does not reload an
+        // entity that is already loaded; the payment sums below are always read from the database.
+        entityManager.flush();
+        Invoice invoice = entityManager.find(Invoice.class, id, LockModeType.PESSIMISTIC_WRITE);
+        if (invoice == null) {
+            throw new EntityNotFoundException("Invoice not found with id: " + id);
+        }
+        return invoice;
     }
 
     public Invoice findByInvoiceNumber(String invoiceNumber) {
@@ -244,11 +265,14 @@ public class InvoiceService {
 
         for (InvoiceLine line : invoice.getLines()) {
             Product product = line.getProduct();
-            if (product == null) {
+            ChartOfAccount revenueAccount = line.getIncomeAccount();
+            if (revenueAccount == null && product == null) {
                 throw new IllegalStateException("Baris invoice '" + line.getDescription()
                         + "' belum terkait produk/jasa; akun pendapatan tidak dapat ditentukan");
             }
-            ChartOfAccount revenueAccount = product.getSalesAccount();
+            if (revenueAccount == null) {
+                revenueAccount = product.getSalesAccount();
+            }
             if (revenueAccount == null) {
                 throw new IllegalStateException("Produk/jasa '" + product.getName()
                         + "' belum memiliki Akun Penjualan");
@@ -331,7 +355,7 @@ public class InvoiceService {
 
     @Transactional
     public Invoice recordPayment(UUID invoiceId, InvoicePayment payment) {
-        Invoice invoice = findById(invoiceId);
+        Invoice invoice = lock(invoiceId);
 
         if (invoice.getStatus() != InvoiceStatus.SENT && invoice.getStatus() != InvoiceStatus.OVERDUE
                 && invoice.getStatus() != InvoiceStatus.PARTIAL) {
@@ -368,16 +392,51 @@ public class InvoiceService {
         return invoicePaymentRepository.findByInvoiceIdOrderByPaymentDateAsc(invoiceId);
     }
 
+    /** Removes a recorded payment and puts the invoice back to PARTIAL or SENT. */
+    @Transactional
+    public Invoice reversePayment(UUID invoiceId, UUID paymentId) {
+        Invoice invoice = lock(invoiceId);
+        InvoicePayment payment = invoicePaymentRepository.findById(paymentId)
+                .filter(p -> p.getInvoice().getId().equals(invoiceId))
+                .orElseThrow(() -> new EntityNotFoundException("Invoice payment not found: " + paymentId));
+        invoice.getPayments().remove(payment);
+        invoicePaymentRepository.delete(payment);
+        invoicePaymentRepository.flush();
+
+        BigDecimal remaining = invoicePaymentRepository.sumPaymentsByInvoiceId(invoiceId);
+        invoice.setStatus(remaining.signum() > 0 ? InvoiceStatus.PARTIAL : InvoiceStatus.SENT);
+        invoice.setPaidAt(null);
+        return invoiceRepository.save(invoice);
+    }
+
     @Transactional
     public Invoice cancel(UUID id) {
-        Invoice invoice = findById(id);
+        Invoice invoice = lock(id);
 
         if (invoice.getStatus() == InvoiceStatus.PAID) {
             throw new IllegalStateException("Paid invoices cannot be cancelled");
         }
+        if (!invoicePaymentRepository.findByInvoiceIdOrderByPaymentDateAsc(id).isEmpty()) {
+            throw new IllegalStateException("This invoice has payments. Delete the payments first.");
+        }
 
+        removeBookEntries(id);
         invoice.setStatus(InvoiceStatus.CANCELLED);
         return invoiceRepository.save(invoice);
+    }
+
+    /** Draft entries of the invoice are deleted, posted ones are voided (L4). */
+    private void removeBookEntries(UUID invoiceId) {
+        for (Transaction entry : transactionRepository
+                .findBySourceDocumentTypeAndSourceDocumentIdOrderByTransactionDateAsc("INVOICE", invoiceId)) {
+            if (entry.isDraft()) {
+                transactionService.delete(entry.getId());
+            } else if (entry.isPosted()) {
+                fiscalPeriodService.validatePeriodOpenForPosting(entry.getTransactionDate());
+                transactionService.voidTransaction(entry.getId(), VoidReason.CANCELLED,
+                        "Invoice cancelled", CurrentUser.name());
+            }
+        }
     }
 
     @Transactional

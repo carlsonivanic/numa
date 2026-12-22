@@ -615,6 +615,12 @@ public class TransactionApiService {
      */
     public Transaction createJournalEntryDraft(JournalEntryRequest request, String username,
                                                String sourceDocumentType, UUID sourceDocumentId) {
+        return createJournalEntryDraft(request, username, sourceDocumentType, sourceDocumentId, null);
+    }
+
+    public Transaction createJournalEntryDraft(JournalEntryRequest request, String username,
+                                               String sourceDocumentType, UUID sourceDocumentId,
+                                               String idempotencyKey) {
         List<ChartOfAccount> accounts = validateJournalLines(request.lines());
         BigDecimal totalDebits = request.lines().stream()
                 .map(JournalEntryRequest.JournalLineRequest::debit)
@@ -638,6 +644,7 @@ public class TransactionApiService {
         transaction.setCreatedBy(username);
         transaction.setSourceDocumentType(sourceDocumentType);
         transaction.setSourceDocumentId(sourceDocumentId);
+        transaction.setIdempotencyKey(idempotencyKey);
 
         // Create JournalEntry per line (pre-created, journalNumber deferred to posting)
         for (int i = 0; i < request.lines().size(); i++) {

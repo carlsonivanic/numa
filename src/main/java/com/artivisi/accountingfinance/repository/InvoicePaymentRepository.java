@@ -32,4 +32,8 @@ public interface InvoicePaymentRepository extends JpaRepository<InvoicePayment, 
     BigDecimal sumPaymentsBeforeDate(
             @Param("clientId") UUID clientId,
             @Param("date") LocalDate date);
+
+    boolean existsByTransactionId(UUID transactionId);
+
+    java.util.Optional<InvoicePayment> findByIdempotencyKey(String idempotencyKey);
 }

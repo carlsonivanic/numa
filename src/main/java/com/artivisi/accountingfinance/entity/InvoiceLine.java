@@ -24,6 +24,12 @@ public class InvoiceLine extends DocumentLine {
     @JoinColumn(name = "id_invoice", nullable = false)
     private Invoice invoice;
 
+    /** Income account chosen on the line. It wins over the product's sales account. */
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_income_account")
+    private ChartOfAccount incomeAccount;
+
     // Transient view helpers for the form's combobox (no JPA mapping; Jackson-friendly).
     public java.util.UUID getProductId() {
         return getProduct() != null ? getProduct().getId() : null;

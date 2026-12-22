@@ -106,7 +106,7 @@ public class Bill extends TimestampedEntity {
 
     public boolean isOverdue() {
         return status == BillStatus.OVERDUE ||
-                (status == BillStatus.APPROVED && dueDate != null && LocalDate.now(ZoneId.systemDefault()).isAfter(dueDate));
+                ((status == BillStatus.APPROVED || status == BillStatus.PARTIAL) && dueDate != null && LocalDate.now(ZoneId.systemDefault()).isAfter(dueDate));
     }
 
     public boolean isCancelled() {

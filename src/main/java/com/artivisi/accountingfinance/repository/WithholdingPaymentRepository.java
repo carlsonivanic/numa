@@ -83,4 +83,6 @@ public interface WithholdingPaymentRepository extends JpaRepository<WithholdingP
 
     record UndocumentedRow(UUID transactionId, String transactionNumber, LocalDate transactionDate, String description,
                            String accountCode, String accountName, BigDecimal amount) {}
+
+    boolean existsByBillPaymentId(java.util.UUID billPaymentId);
 }

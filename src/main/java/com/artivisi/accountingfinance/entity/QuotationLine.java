@@ -24,6 +24,12 @@ public class QuotationLine extends DocumentLine {
     @JoinColumn(name = "id_quotation", nullable = false)
     private Quotation quotation;
 
+    /** Income account chosen on the line. It wins over the product's sales account. */
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_income_account")
+    private ChartOfAccount incomeAccount;
+
     // Transient view helpers for the form's combobox (same as InvoiceLine).
     public java.util.UUID getProductId() {
         return getProduct() != null ? getProduct().getId() : null;

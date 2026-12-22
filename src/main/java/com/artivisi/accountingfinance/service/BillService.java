@@ -1,5 +1,10 @@
 package com.artivisi.accountingfinance.service;
 
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.EntityManager;
+import com.artivisi.accountingfinance.enums.VoidReason;
+import com.artivisi.accountingfinance.repository.TransactionRepository;
+import com.artivisi.accountingfinance.entity.Transaction;
 import com.artivisi.accountingfinance.entity.Bill;
 import com.artivisi.accountingfinance.entity.BillLine;
 import com.artivisi.accountingfinance.entity.BillPayment;
@@ -44,10 +49,26 @@ public class BillService {
     private final ProductRepository productRepository;
     private final DocumentPostingService documentPostingService;
     private final CompanyConfigService companyConfigService;
+    private final TransactionService transactionService;
+    private final TransactionRepository transactionRepository;
+    private final FiscalPeriodService fiscalPeriodService;
+    private final EntityManager entityManager;
 
     public Bill findById(UUID id) {
         return billRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Tagihan tidak ditemukan: " + id));
+    }
+
+    /** Locks the row so that two payments, or a payment and a cancel, cannot run at the same time (L7). */
+    private Bill lock(UUID id) {
+        // Flush first, so that a row this transaction just made can be locked. find() does not reload an
+        // entity that is already loaded; the payment sums below are always read from the database.
+        entityManager.flush();
+        Bill bill = entityManager.find(Bill.class, id, LockModeType.PESSIMISTIC_WRITE);
+        if (bill == null) {
+            throw new EntityNotFoundException("Tagihan tidak ditemukan: " + id);
+        }
+        return bill;
     }
 
     public Bill findByBillNumber(String billNumber) {
@@ -264,7 +285,7 @@ public class BillService {
 
     @Transactional
     public Bill recordPayment(UUID billId, BillPayment payment) {
-        Bill bill = findById(billId);
+        Bill bill = lock(billId);
 
         if (bill.getStatus() != BillStatus.APPROVED && bill.getStatus() != BillStatus.OVERDUE
                 && bill.getStatus() != BillStatus.PARTIAL) {
@@ -298,7 +319,8 @@ public class BillService {
     public Bill reversePayment(UUID billPaymentId) {
         BillPayment payment = billPaymentRepository.findById(billPaymentId)
                 .orElseThrow(() -> new EntityNotFoundException("Pembayaran tagihan tidak ditemukan: " + billPaymentId));
-        Bill bill = payment.getBill();
+        Bill bill = lock(payment.getBill().getId());
+        bill.getPayments().remove(payment);
         billPaymentRepository.delete(payment);
         billPaymentRepository.flush();
 
@@ -314,14 +336,32 @@ public class BillService {
 
     @Transactional
     public Bill cancel(UUID id) {
-        Bill bill = findById(id);
+        Bill bill = lock(id);
 
         if (bill.getStatus() == BillStatus.PAID) {
             throw new IllegalStateException("Tagihan lunas tidak dapat dibatalkan");
         }
+        if (!billPaymentRepository.findByBillIdOrderByPaymentDateAsc(id).isEmpty()) {
+            throw new IllegalStateException("This bill has payments. Delete the payments first.");
+        }
 
+        removeBookEntries(id);
         bill.setStatus(BillStatus.CANCELLED);
         return billRepository.save(bill);
+    }
+
+    /** Draft entries of the bill are deleted, posted ones are voided (L4). */
+    private void removeBookEntries(UUID billId) {
+        for (Transaction entry : transactionRepository
+                .findBySourceDocumentTypeAndSourceDocumentIdOrderByTransactionDateAsc("BILL", billId)) {
+            if (entry.isDraft()) {
+                transactionService.delete(entry.getId());
+            } else if (entry.isPosted()) {
+                fiscalPeriodService.validatePeriodOpenForPosting(entry.getTransactionDate());
+                transactionService.voidTransaction(entry.getId(), VoidReason.CANCELLED,
+                        "Bill cancelled", CurrentUser.name());
+            }
+        }
     }
 
     @Transactional

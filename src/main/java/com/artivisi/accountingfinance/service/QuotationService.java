@@ -225,6 +225,7 @@ public class QuotationService {
         List<InvoiceLine> lines = q.getLines().stream().map(src -> {
             InvoiceLine l = new InvoiceLine();
             l.setProduct(src.getProduct());
+            l.setIncomeAccount(src.getIncomeAccount());
             l.setDescription(src.getDescription());
             l.setQuantity(src.getQuantity());
             l.setUnitPrice(src.getUnitPrice());
@@ -262,6 +263,7 @@ public class QuotationService {
         List<QuotationLine> lines = src.getLines().stream().map(s -> {
             QuotationLine l = new QuotationLine();
             l.setProduct(s.getProduct());
+            l.setIncomeAccount(s.getIncomeAccount());
             l.setDescription(s.getDescription());
             l.setQuantity(s.getQuantity());
             l.setUnitPrice(s.getUnitPrice());

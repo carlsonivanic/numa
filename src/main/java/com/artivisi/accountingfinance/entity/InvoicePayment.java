@@ -55,6 +55,16 @@ public class InvoicePayment extends TimestampedEntity {
     @Column(name = "reference_number", length = 100)
     private String referenceNumber;
 
+    /** The book entry of this payment; empty when it was already in the books. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_transaction")
+    @JsonIgnore
+    private Transaction transaction;
+
+    @Column(name = "idempotency_key", length = 100, updatable = false)
+    @JsonIgnore
+    private String idempotencyKey;
+
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
 

@@ -73,6 +73,8 @@ public class TransactionService {
     private final WithholdingDepositRepository withholdingDepositRepository;
     private final com.artivisi.accountingfinance.repository.AssetDisposalRepository assetDisposalRepository;
     private final com.artivisi.accountingfinance.repository.PayrollPaymentRepository payrollPaymentRepository;
+    private final com.artivisi.accountingfinance.repository.InvoicePaymentRepository invoicePaymentRepository;
+    private final com.artivisi.accountingfinance.repository.BillPaymentRepository billPaymentRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final JournalTemplateService journalTemplateService;
     private final FormulaEvaluator formulaEvaluator;
@@ -412,6 +414,7 @@ public class TransactionService {
             throw new IllegalStateException("Transaksi memuat natura yang sudah masuk payroll. "
                     + "Hitung ulang atau batalkan payroll tersebut sebelum membatalkan transaksi.");
         }
+        assertNotPaymentEntry(id);
 
         String reversalJournalNumber = generateJournalNumber();
         int lineIndex = 0;
@@ -439,6 +442,14 @@ public class TransactionService {
         Transaction voided = transactionRepository.save(transaction);
         eventPublisher.publishEvent(new TransactionVoidedEvent(voided));
         return voided;
+    }
+
+    /** Voiding or deleting it alone would leave the document paid with nothing in the books. */
+    private void assertNotPaymentEntry(UUID transactionId) {
+        if (invoicePaymentRepository.existsByTransactionId(transactionId)
+                || billPaymentRepository.existsByTransactionId(transactionId)) {
+            throw new IllegalStateException("This entry belongs to a payment. Delete the payment on the invoice or bill.");
+        }
     }
 
     public void assertEditable(UUID transactionId) {
@@ -604,6 +615,7 @@ public class TransactionService {
             throw new IllegalStateException("Only draft transactions can be deleted");
         }
         assertNotManagedByWithholding(id);
+        assertNotPaymentEntry(id);
 
         // Clear DraftTransaction FK reference if this transaction was created from a draft
         draftTransactionRepository.findByTransactionId(id).ifPresent(draft -> {
