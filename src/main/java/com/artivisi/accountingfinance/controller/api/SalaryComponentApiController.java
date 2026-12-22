@@ -30,7 +30,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/salary-components")
 @Tag(name = "Salary Components", description = "CRUD for salary component master data")
-@PreAuthorize("hasAuthority('SCOPE_tax-export:read') and hasAuthority('SALARY_COMPONENT_VIEW')")
+@PreAuthorize("hasAnyAuthority('SCOPE_tax-export:read', 'SCOPE_payroll:write') and hasAuthority('SALARY_COMPONENT_VIEW')")
 @RequiredArgsConstructor
 @Slf4j
 public class SalaryComponentApiController {

@@ -1,27 +1,42 @@
 # Payroll API
 
 Payroll management, PPh 21 calculation, and 1721-A1 generation. All endpoints require `Authorization: Bearer <token>`.
-Read endpoints need the `tax-export:read` scope; write endpoints need `payroll:write`. The token user's
+Read endpoints need the `tax-export:read` or the `payroll:write` scope; write endpoints need `payroll:write`. The token user's
 role must also hold the permission (see [Authentication](01-authentication.md#scopes-and-authorization)):
 
 | Endpoint | Scope | Permission |
 |----------|-------|------------|
-| `GET /api/payroll/**` | `tax-export:read` | `PAYROLL_VIEW` |
+| `GET /api/payroll/**` | `tax-export:read` or `payroll:write` | `PAYROLL_VIEW` |
 | `POST /api/payroll`, `POST /api/payroll/{id}/calculate`, `DELETE /api/payroll/{id}` | `payroll:write` | `PAYROLL_CREATE` |
 | `POST /api/payroll/{id}/approve` | `payroll:write` | `PAYROLL_APPROVE` |
 | `POST /api/payroll/{id}/post` | `payroll:write` | `PAYROLL_POST` |
 | `POST /api/payroll/{id}/cancel` | `payroll:write` | `PAYROLL_CANCEL` |
 | `POST /api/payroll/{id}/payments`, `POST /api/payroll/{id}/payments/reclassify`, `DELETE /api/payroll/{id}/payments/{paymentId}` | `payroll:write` | `PAYROLL_POST` |
 | `POST /api/payroll/{id}/payments/from-bank-line` | `payroll:write` and `bank-recon:write` | `PAYROLL_POST` and `BANK_RECONCILIATION_MATCH` |
-| `GET /api/payroll/{id}/export/**`, `GET /api/payroll/{id}/payslip/**`, `GET /api/payroll/employees/{id}/1721-a1/pdf` | `tax-export:read` | `PAYROLL_VIEW` and `PAYROLL_EXPORT` |
+| `GET /api/payroll/{id}/export/**`, `GET /api/payroll/{id}/payslip/**`, `GET /api/payroll/employees/{id}/1721-a1/pdf` | `tax-export:read` or `payroll:write` | `PAYROLL_VIEW` and `PAYROLL_EXPORT` |
 | `POST /api/payroll/schedule`, `DELETE /api/payroll/schedule` | `payroll:write` | `PAYROLL_CREATE` and `PAYROLL_APPROVE` |
-| `GET /api/employees/**` | `tax-export:read` | `EMPLOYEE_VIEW` |
+| `GET /api/employees/**` | `tax-export:read` or `payroll:write` | `EMPLOYEE_VIEW` |
 | `POST /api/employees` | `payroll:write` | `EMPLOYEE_CREATE` |
 | `PUT /api/employees/{id}`, `POST/PUT /api/employees/{id}/salary-components/**` | `payroll:write` | `EMPLOYEE_EDIT` |
-| `GET /api/salary-components` | `tax-export:read` | `SALARY_COMPONENT_VIEW` |
+| `GET /api/salary-components` | `tax-export:read` or `payroll:write` | `SALARY_COMPONENT_VIEW` |
 | `POST/PUT/DELETE /api/salary-components/**` | `payroll:write` | `SALARY_COMPONENT_MANAGE` |
 
 Base URL: `/api/payroll`
+
+## Pay From Salary Components
+
+Calculate uses the salary components that apply to each employee at the end of the period:
+
+- `GAPOK` is the base salary. An employee without it gets the request's `baseSalary`.
+- `LEMBUR`, `BONUS` and `THR` components are variable allowances. Other `EARNING` components are fixed
+  allowances. Fixed allowances are part of the BPJS wage.
+- Earnings with `isTaxable=false` are paid but are not in the PPh 21 base (`nonTaxableIncome`).
+- `DEDUCTION` components lower the net pay (`otherDeductions`). Posting needs a template line with formula
+  `otherDeductions`. BPJS and `PPH21` components are ignored: the run calculates them.
+- `COMPANY_CONTRIBUTION` components are ignored.
+- A percentage component is a percentage of the base salary.
+
+A cancelled run does not block a new run for the same month.
 
 ## Payroll Run Lifecycle
 

@@ -749,7 +749,7 @@ public class DataExportService {
     private String exportPayrollRuns() {
         StringBuilder csv = new StringBuilder();
         csv.append("payroll_period,period_start,period_end,status,total_gross,total_deductions,total_net_pay,");
-        csv.append("total_company_bpjs,total_pph21,employee_count,notes,posted_at,cancelled_at,cancel_reason,created_at\n");
+        csv.append("total_company_bpjs,total_pph21,employee_count,notes,posted_at,cancelled_at,cancel_reason,created_at,base_salary\n");
 
         List<PayrollRun> payrollRuns = payrollRunRepository.findAll(Sort.by("payrollPeriod"));
         for (PayrollRun pr : payrollRuns) {
@@ -767,7 +767,8 @@ public class DataExportService {
             csv.append(pr.getPostedAt() != null ? pr.getPostedAt().format(DATETIME_FORMATTER) : "").append(",");
             csv.append(pr.getCancelledAt() != null ? pr.getCancelledAt().format(DATETIME_FORMATTER) : "").append(",");
             csv.append(escapeCsv(pr.getCancelReason())).append(",");
-            csv.append(pr.getCreatedAt() != null ? pr.getCreatedAt().format(DATETIME_FORMATTER) : "").append("\n");
+            csv.append(pr.getCreatedAt() != null ? pr.getCreatedAt().format(DATETIME_FORMATTER) : "").append(",");
+            csv.append(pr.getBaseSalary() != null ? pr.getBaseSalary() : "").append("\n");
         }
         return csv.toString();
     }
@@ -779,10 +780,16 @@ public class DataExportService {
         StringBuilder csv = new StringBuilder();
         csv.append("payroll_period,employee_id,gross_salary,total_deductions,net_pay,");
         csv.append("bpjs_kes_employee,bpjs_kes_company,bpjs_jht_employee,bpjs_jht_company,");
-        csv.append("bpjs_jp_employee,bpjs_jp_company,bpjs_jkk,bpjs_jkm,pph21,benefit_in_kind,base_salary,bonus,thr\n");
+        csv.append("bpjs_jp_employee,bpjs_jp_company,bpjs_jkk,bpjs_jkm,pph21,benefit_in_kind,base_salary,bonus,thr,");
+        csv.append("fixed_allowances,variable_allowances,non_taxable_income,other_deductions\n");
 
         List<PayrollRun> payrollRuns = payrollRunRepository.findAll(Sort.by("payrollPeriod"));
         for (PayrollRun pr : payrollRuns) {
+            // The file keys rows by period: a cancelled run must not add rows to the run that replaced it
+            if (pr.getStatus() == PayrollStatus.CANCELLED && payrollRunRepository
+                    .existsByPayrollPeriodAndStatusNot(pr.getPayrollPeriod(), PayrollStatus.CANCELLED)) {
+                continue;
+            }
             List<PayrollDetail> details = payrollDetailRepository.findByPayrollRunId(pr.getId());
             for (PayrollDetail pd : details) {
                 csv.append(escapeCsv(pr.getPayrollPeriod())).append(",");
@@ -802,7 +809,11 @@ public class DataExportService {
                 csv.append(pd.getBenefitInKind()).append(",");
                 csv.append(pd.getBaseSalary()).append(",");
                 csv.append(pd.getBonus()).append(",");
-                csv.append(pd.getThr()).append("\n");
+                csv.append(pd.getThr()).append(",");
+                csv.append(pd.getFixedAllowances()).append(",");
+                csv.append(pd.getVariableAllowances()).append(",");
+                csv.append(pd.getNonTaxableIncome()).append(",");
+                csv.append(pd.getOtherDeductions()).append("\n");
             }
         }
         return csv.toString();

@@ -1581,8 +1581,17 @@ public class DataImportService {
             pr.setCancelReason(getField(row, 13));
             // column 14 = created_at (ignored, auto-generated)
 
+            // Exports made before V035 have no base_salary column
+            String runBaseSalary = getField(row, 15);
+            if (runBaseSalary != null && !runBaseSalary.isBlank()) {
+                pr.setBaseSalary(parseBigDecimal(runBaseSalary));
+            }
+
             payrollRunRepository.save(pr);
-            payrollRunMap.put(pr.getPayrollPeriod(), pr);
+            // Detail rows carry only the period: they belong to the run that is not cancelled
+            if (pr.getStatus() != PayrollStatus.CANCELLED || !payrollRunMap.containsKey(pr.getPayrollPeriod())) {
+                payrollRunMap.put(pr.getPayrollPeriod(), pr);
+            }
         }
         return rows.size();
     }
@@ -1625,6 +1634,14 @@ public class DataImportService {
                 pd.setThr(parseBigDecimal(getField(row, 17)));
             } else {
                 pd.setBaseSalary(pd.getGrossSalary());
+            }
+            // Exports made before V035 have no salary component columns; the amounts were zero then
+            String fixedAllowances = getField(row, 18);
+            if (fixedAllowances != null && !fixedAllowances.isBlank()) {
+                pd.setFixedAllowances(parseBigDecimal(fixedAllowances));
+                pd.setVariableAllowances(parseBigDecimal(getField(row, 19)));
+                pd.setNonTaxableIncome(parseBigDecimal(getField(row, 20)));
+                pd.setOtherDeductions(parseBigDecimal(getField(row, 21)));
             }
 
             payrollDetailRepository.save(pd);

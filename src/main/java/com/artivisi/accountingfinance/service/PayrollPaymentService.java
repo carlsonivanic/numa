@@ -434,14 +434,14 @@ public class PayrollPaymentService {
                 }
             }
             if (found.size() != 1) {
-                throw new IllegalStateException("Template payroll \"" + template.getTemplateName() + "\" harus punya tepat satu "
-                        + "akun kredit untuk " + liability.getLabel() + " (formula " + liability.getFormula() + "), ditemukan "
-                        + found.size());
+                throw new IllegalStateException("The template " + template.getTemplateName() + " needs one credit account "
+                        + "for " + liability.getLabel() + " (formula " + liability.getFormula() + "). It has " + found.size()
+                        + ". Change the template.");
             }
             ChartOfAccount account = found.values().iterator().next();
             if (accounts.containsValue(account)) {
-                throw new IllegalStateException("Template payroll memakai akun " + account.getAccountCode()
-                        + " untuk lebih dari satu hutang payroll");
+                throw new IllegalStateException("The template " + template.getTemplateName() + " uses account "
+                        + account.getAccountCode() + " for two payroll payables. Give each payable its own account.");
             }
             accounts.put(liability, account);
         }

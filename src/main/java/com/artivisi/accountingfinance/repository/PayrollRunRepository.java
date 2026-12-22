@@ -18,6 +18,11 @@ public interface PayrollRunRepository extends JpaRepository<PayrollRun, UUID> {
 
     Optional<PayrollRun> findByPayrollPeriod(String payrollPeriod);
 
+    // A cancelled run stays in the table; a month has at most one run that is not cancelled
+    Optional<PayrollRun> findByPayrollPeriodAndStatusNot(String payrollPeriod, PayrollStatus status);
+
+    boolean existsByPayrollPeriodAndStatusNot(String payrollPeriod, PayrollStatus status);
+
     /** Serializes payments of one run, so two concurrent payments cannot both pass the outstanding check. */
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM PayrollRun p WHERE p.id = :id")

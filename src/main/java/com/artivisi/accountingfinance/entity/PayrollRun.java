@@ -70,6 +70,10 @@ public class PayrollRun extends TimestampedEntity {
     @Column(name = "employee_count")
     private Integer employeeCount = 0;
 
+    // Salary for people without salary components; needed again when a run is recalculated
+    @Column(name = "base_salary", precision = 19, scale = 2)
+    private BigDecimal baseSalary;
+
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
 

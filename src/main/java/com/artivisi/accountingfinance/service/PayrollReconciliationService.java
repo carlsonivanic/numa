@@ -324,8 +324,7 @@ public class PayrollReconciliationService {
     // ==================== Helpers ====================
 
     private Optional<PayrollRun> activeRun(YearMonth period) {
-        return payrollRunRepository.findByPayrollPeriod(period.toString())
-                .filter(r -> r.getStatus() != PayrollStatus.CANCELLED);
+        return payrollRunRepository.findByPayrollPeriodAndStatusNot(period.toString(), PayrollStatus.CANCELLED);
     }
 
     private boolean isRunJournal(PayrollRun run, Transaction transaction) {

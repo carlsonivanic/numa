@@ -35,11 +35,26 @@ public class PayrollDetail extends TimestampedEntity {
     @Column(name = "base_salary", nullable = false, precision = 19, scale = 2)
     private BigDecimal baseSalary = BigDecimal.ZERO;
 
-    // Cash gross: base salary + bonus + THR
+    // Cash gross: base salary + allowances + bonus + THR
     @Column(name = "gross_salary", nullable = false, precision = 19, scale = 2)
     private BigDecimal grossSalary = BigDecimal.ZERO;
 
-    // Bonus and THR of this run: cash income on top of the base salary. BPJS stays on the base salary.
+    // Salary components of the person. Fixed allowances are part of the BPJS wage; variable ones are not.
+    @Column(name = "fixed_allowances", nullable = false, precision = 19, scale = 2)
+    private BigDecimal fixedAllowances = BigDecimal.ZERO;
+
+    @Column(name = "variable_allowances", nullable = false, precision = 19, scale = 2)
+    private BigDecimal variableAllowances = BigDecimal.ZERO;
+
+    // Part of the cash gross that PPh 21 does not count
+    @Column(name = "non_taxable_income", nullable = false, precision = 19, scale = 2)
+    private BigDecimal nonTaxableIncome = BigDecimal.ZERO;
+
+    // Deduction components other than BPJS and PPh 21
+    @Column(name = "other_deductions", nullable = false, precision = 19, scale = 2)
+    private BigDecimal otherDeductions = BigDecimal.ZERO;
+
+    // Bonus and THR of this run: cash income on top of the base salary. BPJS stays on the fixed wage.
     @Column(name = "bonus", nullable = false, precision = 19, scale = 2)
     private BigDecimal bonus = BigDecimal.ZERO;
 
@@ -83,7 +98,7 @@ public class PayrollDetail extends TimestampedEntity {
     @Column(name = "pph21", precision = 15, scale = 2)
     private BigDecimal pph21 = BigDecimal.ZERO;
 
-    // Total deductions (BPJS employee + PPh 21)
+    // Total deductions (BPJS employee + PPh 21 + other deductions)
     @Column(name = "total_deductions", precision = 19, scale = 2)
     private BigDecimal totalDeductions = BigDecimal.ZERO;
 
@@ -99,10 +114,17 @@ public class PayrollDetail extends TimestampedEntity {
     private String notes;
 
     /**
-     * PPh 21 base for this run: cash gross plus benefit-in-kind.
+     * PPh 21 base for this run: taxable cash gross plus benefit-in-kind.
      */
     public BigDecimal getTaxableGross() {
-        return grossSalary.add(benefitInKind);
+        return grossSalary.subtract(nonTaxableIncome).add(benefitInKind);
+    }
+
+    /**
+     * BPJS wage: base salary plus fixed allowances.
+     */
+    public BigDecimal getBpjsBase() {
+        return baseSalary.add(fixedAllowances);
     }
 
     /**
@@ -136,7 +158,7 @@ public class PayrollDetail extends TimestampedEntity {
      * Calculate totals based on components.
      */
     public void calculateTotals() {
-        this.totalDeductions = getTotalEmployeeBpjs().add(pph21);
+        this.totalDeductions = getTotalEmployeeBpjs().add(pph21).add(otherDeductions);
         this.netPay = grossSalary.subtract(totalDeductions);
     }
 

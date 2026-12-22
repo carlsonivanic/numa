@@ -34,7 +34,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/benefits-in-kind")
 @Tag(name = "Benefit in Kind", description = "Natura recipients on posted transactions, feeding PPh 21 and 1721-A1")
-@PreAuthorize("hasAuthority('SCOPE_tax-export:read') and hasAuthority('PAYROLL_VIEW')")
+@PreAuthorize("hasAnyAuthority('SCOPE_tax-export:read', 'SCOPE_payroll:write') and hasAuthority('PAYROLL_VIEW')")
 @RequiredArgsConstructor
 @Slf4j
 public class BenefitInKindApiController {

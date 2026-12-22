@@ -37,6 +37,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import com.artivisi.accountingfinance.entity.EmployeeSalaryComponent;
+import com.artivisi.accountingfinance.entity.SalaryComponent;
+import com.artivisi.accountingfinance.entity.SalaryComponentType;
+import com.artivisi.accountingfinance.repository.EmployeeSalaryComponentRepository;
+import java.math.RoundingMode;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -62,6 +67,11 @@ public class PayrollService {
     static final String VAR_BONUS = "bonus";
     static final String VAR_THR = "thr";
     static final String VAR_PPH21_OVERPAID = "pph21Overpaid";
+    static final String VAR_OTHER_DEDUCTIONS = "otherDeductions";
+
+    private static final String CODE_BASE_SALARY = "GAPOK";
+    private static final String CODE_PPH21 = "PPH21";
+    private static final Set<String> VARIABLE_EARNINGS = Set.of("LEMBUR", "BONUS", "THR");
 
     private final PayrollRunRepository payrollRunRepository;
     private final PayrollDetailRepository payrollDetailRepository;
@@ -73,6 +83,7 @@ public class PayrollService {
     private final BenefitInKindRepository benefitInKindRepository;
     private final PayrollAdditionRepository payrollAdditionRepository;
     private final PayrollReconciliationService payrollReconciliationService;
+    private final EmployeeSalaryComponentRepository salaryComponentRepository;
 
     public PayrollService(
             PayrollRunRepository payrollRunRepository,
@@ -84,7 +95,8 @@ public class PayrollService {
             TransactionService transactionService,
             BenefitInKindRepository benefitInKindRepository,
             PayrollAdditionRepository payrollAdditionRepository,
-            PayrollReconciliationService payrollReconciliationService) {
+            PayrollReconciliationService payrollReconciliationService,
+            EmployeeSalaryComponentRepository salaryComponentRepository) {
         this.payrollRunRepository = payrollRunRepository;
         this.payrollDetailRepository = payrollDetailRepository;
         this.payrollScheduleRepository = payrollScheduleRepository;
@@ -95,14 +107,15 @@ public class PayrollService {
         this.benefitInKindRepository = benefitInKindRepository;
         this.payrollAdditionRepository = payrollAdditionRepository;
         this.payrollReconciliationService = payrollReconciliationService;
+        this.salaryComponentRepository = salaryComponentRepository;
     }
 
     /**
      * Create a new payroll run for a given period.
      */
     public PayrollRun createPayrollRun(YearMonth period) {
-        if (payrollRunRepository.existsByPayrollPeriod(period.toString())) {
-            throw new IllegalArgumentException("Payroll untuk periode " + period + " sudah ada");
+        if (existsByPeriod(period.toString())) {
+            throw new IllegalArgumentException("A payroll run for " + period + " exists. Cancel it first.");
         }
 
         PayrollRun payrollRun = new PayrollRun();
@@ -153,6 +166,10 @@ public class PayrollService {
 
         // Calculate for each employee
         YearMonth period = payrollRun.getPeriod();
+        payrollRun.setBaseSalary(baseSalary);
+        Map<UUID, List<EmployeeSalaryComponent>> components = salaryComponentRepository
+                .findAllActiveComponentsForActiveEmployees(period.atEndOfMonth()).stream()
+                .collect(Collectors.groupingBy(c -> c.getEmployee().getId()));
         Map<UUID, List<BenefitInKind>> benefits = new java.util.HashMap<>();
         for (Employee employee : activeEmployees) {
             List<BenefitInKind> pending = benefitInKindRepository.findPendingForPayroll(
@@ -163,7 +180,8 @@ public class PayrollService {
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
             BigDecimal bonus = sumAdditions(additions, employee, PayrollAdditionType.BONUS);
             BigDecimal thr = sumAdditions(additions, employee, PayrollAdditionType.THR);
-            PayrollDetail detail = calculateEmployeePayroll(employee, baseSalary, bonus, thr, benefitInKind, jkkRiskClass, period);
+            Pay pay = payOf(components.getOrDefault(employee.getId(), List.of()), baseSalary);
+            PayrollDetail detail = calculateEmployeePayroll(employee, pay, bonus, thr, benefitInKind, jkkRiskClass, period);
             payrollRun.addDetail(detail);
         }
 
@@ -243,7 +261,9 @@ public class PayrollService {
     private void recalculateIfCalculated(PayrollRun payrollRun) {
         if (payrollRun.isCalculated()) {
             PayrollDetail first = payrollDetailRepository.findByPayrollRunId(payrollRun.getId()).getFirst();
-            calculatePayroll(payrollRun.getId(), first.getBaseSalary(), first.getJkkRiskClass());
+            // Runs calculated before V035 have no stored salary: their rows all carry the same one
+            BigDecimal baseSalary = payrollRun.getBaseSalary() != null ? payrollRun.getBaseSalary() : first.getBaseSalary();
+            calculatePayroll(payrollRun.getId(), baseSalary, first.getJkkRiskClass());
         }
     }
 
@@ -253,26 +273,86 @@ public class PayrollService {
         benefitInKindRepository.flush();
     }
 
+    private record Pay(BigDecimal base, BigDecimal fixed, BigDecimal variable,
+                       BigDecimal nonTaxable, BigDecimal deductions) {
+    }
+
+    /**
+     * Monthly pay of one person from the salary components that apply at the end of the period.
+     * GAPOK is the base salary; a person without it gets the run's base salary. LEMBUR, BONUS and THR
+     * are variable; other earnings are fixed. BPJS and PPh 21 are calculated by the run, so the BPJS and
+     * PPH21 components are ignored.
+     */
+    // shortcut: full month even when a component starts mid-month; prorate when someone asks for it
+    private static Pay payOf(List<EmployeeSalaryComponent> components, BigDecimal defaultBase) {
+        BigDecimal base = components.stream()
+                .filter(c -> c.getSalaryComponent().getCode().equals(CODE_BASE_SALARY))
+                .map(EmployeeSalaryComponent::getEffectiveAmount)
+                .filter(java.util.Objects::nonNull)
+                .findFirst().orElse(defaultBase);
+        BigDecimal fixed = BigDecimal.ZERO;
+        BigDecimal variable = BigDecimal.ZERO;
+        BigDecimal nonTaxable = BigDecimal.ZERO;
+        BigDecimal deductions = BigDecimal.ZERO;
+        for (EmployeeSalaryComponent c : components) {
+            SalaryComponent sc = c.getSalaryComponent();
+            if (sc.getCode().equals(CODE_BASE_SALARY) || sc.getBpjsCategory() != null
+                    || sc.getCode().equals(CODE_PPH21)
+                    || sc.getComponentType() == SalaryComponentType.COMPANY_CONTRIBUTION) {
+                continue;
+            }
+            BigDecimal amount = componentAmount(c, base);
+            if (sc.getComponentType() == SalaryComponentType.DEDUCTION) {
+                deductions = deductions.add(amount);
+                continue;
+            }
+            if (VARIABLE_EARNINGS.contains(sc.getCode())) {
+                variable = variable.add(amount);
+            } else {
+                fixed = fixed.add(amount);
+            }
+            if (!Boolean.TRUE.equals(sc.getIsTaxable())) {
+                nonTaxable = nonTaxable.add(amount);
+            }
+        }
+        return new Pay(base, fixed, variable, nonTaxable, deductions);
+    }
+
+    /** Percentage rates are in percent of the base salary (4.0 is 4%). */
+    private static BigDecimal componentAmount(EmployeeSalaryComponent c, BigDecimal base) {
+        if (c.getSalaryComponent().isPercentageBased()) {
+            BigDecimal rate = c.getEffectiveRate();
+            return rate == null ? BigDecimal.ZERO
+                    : base.multiply(rate).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+        }
+        BigDecimal amount = c.getEffectiveAmount();
+        return amount == null ? BigDecimal.ZERO : amount;
+    }
+
     /**
      * Calculate payroll for a single employee using TER method (PMK 168/2023).
      * Jan-Nov: TER rate × all income of the month: base salary, bonus, THR and natura. The rate is looked
      * up on that total, not on the base salary alone.
      * December: annual reconciliation (progressive brackets minus Jan-Nov withholdings).
      */
-    private PayrollDetail calculateEmployeePayroll(Employee employee, BigDecimal baseSalary, BigDecimal bonus, BigDecimal thr,
+    private PayrollDetail calculateEmployeePayroll(Employee employee, Pay pay, BigDecimal bonus, BigDecimal thr,
                                                     BigDecimal benefitInKind, int jkkRiskClass, YearMonth period) {
         PayrollDetail detail = new PayrollDetail();
         detail.setEmployee(employee);
-        detail.setBaseSalary(baseSalary);
+        detail.setBaseSalary(pay.base());
+        detail.setFixedAllowances(pay.fixed());
+        detail.setVariableAllowances(pay.variable());
+        detail.setNonTaxableIncome(pay.nonTaxable());
+        detail.setOtherDeductions(pay.deductions());
         detail.setBonus(bonus);
         detail.setThr(thr);
-        detail.setGrossSalary(baseSalary.add(bonus).add(thr));
+        detail.setGrossSalary(pay.base().add(pay.fixed()).add(pay.variable()).add(bonus).add(thr));
         detail.setBenefitInKind(benefitInKind);
         detail.setJkkRiskClass(jkkRiskClass);
 
         // BPJS is on the fixed wage: bonus and THR are not part of it (PP 44/2015 Pasal 1 and
         // Perpres 82/2018 define upah as gaji pokok plus tunjangan tetap)
-        var bpjsResult = bpjsCalculationService.calculate(baseSalary, jkkRiskClass, period);
+        var bpjsResult = bpjsCalculationService.calculate(detail.getBpjsBase(), jkkRiskClass, period);
         detail.setBpjsKesCompany(bpjsResult.kesehatanCompany());
         detail.setBpjsKesEmployee(bpjsResult.kesehatanEmployee());
         detail.setBpjsJkk(bpjsResult.jkk());
@@ -311,6 +391,10 @@ public class PayrollService {
 
         // Calculate totals
         detail.calculateTotals();
+        if (detail.getNetPay().signum() < 0) {
+            throw new IllegalStateException("The deductions of " + employee.getName()
+                    + " are larger than the pay. Change the salary components.");
+        }
 
         return detail;
     }
@@ -366,6 +450,7 @@ public class PayrollService {
      * - totalBpjs: total BPJS payable (liability)
      * - pph21: PPh 21 withheld (liability), zero when December reconciliation returns more than it withholds
      * - pph21Overpaid: net PPh 21 returned to employees in the run (debit on the same liability)
+     * - otherDeductions: deduction components held back from the pay (liability)
      */
     public PayrollRun postPayroll(UUID payrollRunId) {
         PayrollRun payrollRun = payrollRunRepository.findById(payrollRunId)
@@ -386,7 +471,9 @@ public class PayrollService {
         BigDecimal employeeBpjsTk = BigDecimal.ZERO;
         BigDecimal totalBonus = BigDecimal.ZERO;
         BigDecimal totalThr = BigDecimal.ZERO;
+        BigDecimal otherDeductions = BigDecimal.ZERO;
         for (PayrollDetail d : details) {
+            otherDeductions = otherDeductions.add(d.getOtherDeductions());
             totalBonus = totalBonus.add(d.getBonus());
             totalThr = totalThr.add(d.getThr());
             companyBpjsKes = companyBpjsKes.add(d.getBpjsKesCompany());
@@ -415,8 +502,9 @@ public class PayrollService {
         variables.put(VAR_PPH21, payrollRun.getTotalPph21().max(BigDecimal.ZERO));
         variables.put(VAR_PPH21_OVERPAID, payrollRun.getTotalPph21().negate().max(BigDecimal.ZERO));
         variables.put(VAR_NET_PAY, payrollRun.getTotalNetPay());
+        variables.put(VAR_OTHER_DEDUCTIONS, otherDeductions);
 
-        requireTemplateLines(payrollTemplate, variables, VAR_BONUS, VAR_THR, VAR_PPH21_OVERPAID);
+        requireTemplateLines(payrollTemplate, variables, VAR_BONUS, VAR_THR, VAR_PPH21_OVERPAID, VAR_OTHER_DEDUCTIONS);
 
         FormulaContext payrollContext = FormulaContext.of(payrollRun.getTotalGross(), variables);
 
@@ -469,7 +557,7 @@ public class PayrollService {
      */
     @Transactional(readOnly = true)
     public Optional<PayrollRun> findByPeriod(String period) {
-        return payrollRunRepository.findByPayrollPeriod(period);
+        return payrollRunRepository.findByPayrollPeriodAndStatusNot(period, PayrollStatus.CANCELLED);
     }
 
     /**
@@ -510,7 +598,7 @@ public class PayrollService {
      */
     @Transactional(readOnly = true)
     public boolean existsByPeriod(String period) {
-        return payrollRunRepository.existsByPayrollPeriod(period);
+        return payrollRunRepository.existsByPayrollPeriodAndStatusNot(period, PayrollStatus.CANCELLED);
     }
 
     /**
@@ -557,7 +645,7 @@ public class PayrollService {
 
         Employee employee = details.get(0).getEmployee();
         BigDecimal totalGross = details.stream()
-            .map(PayrollDetail::getGrossSalary)
+            .map(d -> d.getGrossSalary().subtract(d.getNonTaxableIncome()))
             .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal totalPph21 = details.stream()
             .map(PayrollDetail::getPph21)

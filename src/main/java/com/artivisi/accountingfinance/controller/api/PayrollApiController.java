@@ -71,7 +71,7 @@ import java.util.UUID;
         + "Posting creates a journal entry using the 'Post Gaji Bulanan' template (loaded via industry seed data). "
         + "A run that is not POSTED can be cancelled (POST /{id}/cancel). "
         + "Summary and 1721-A1 endpoints only return data from POSTED payroll runs.")
-@PreAuthorize("hasAuthority('SCOPE_tax-export:read') and hasAuthority('PAYROLL_VIEW')")
+@PreAuthorize("hasAnyAuthority('SCOPE_tax-export:read', 'SCOPE_payroll:write') and hasAuthority('PAYROLL_VIEW')")
 @RequiredArgsConstructor
 @Slf4j
 public class PayrollApiController {
@@ -773,7 +773,11 @@ public class PayrollApiController {
             BigDecimal bpjsJhtEmployee,
             BigDecimal bpjsJpCompany,
             BigDecimal bpjsJpEmployee,
-            int jkkRiskClass
+            int jkkRiskClass,
+            BigDecimal fixedAllowances,
+            BigDecimal variableAllowances,
+            BigDecimal nonTaxableIncome,
+            BigDecimal otherDeductions
     ) {
         public static PayrollDetailResponse from(PayrollDetail d) {
             return new PayrollDetailResponse(
@@ -796,7 +800,11 @@ public class PayrollApiController {
                     d.getBpjsJhtEmployee(),
                     d.getBpjsJpCompany(),
                     d.getBpjsJpEmployee(),
-                    d.getJkkRiskClass()
+                    d.getJkkRiskClass(),
+                    d.getFixedAllowances(),
+                    d.getVariableAllowances(),
+                    d.getNonTaxableIncome(),
+                    d.getOtherDeductions()
             );
         }
     }
