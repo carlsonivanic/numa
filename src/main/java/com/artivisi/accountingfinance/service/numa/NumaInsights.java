@@ -39,7 +39,7 @@ public class NumaInsights {
     public record Statement(UUID id, LocalDate from, LocalDate to, String filename, LocalDateTime importedAt,
                             long items, long unmatched, UUID reconciliationId, String status) {}
 
-    public record BankMatching(UUID bankAccountId, String bankName, String accountName, long unmatched,
+    public record BankMatching(UUID bankAccountId, UUID glAccountId, String bankName, String accountName, long unmatched,
                                List<Statement> statements) {}
 
     public record Deadline(UUID deadlineId, String name, int year, int month, LocalDate dueDate, boolean completed,
@@ -103,11 +103,11 @@ public class NumaInsights {
     }
 
     public List<BankMatching> bankMatching() {
-        record Raw(UUID bankAccountId, String bankName, String accountName, UUID id, LocalDate from, LocalDate to,
+        record Raw(UUID bankAccountId, UUID glAccountId, String bankName, String accountName, UUID id, LocalDate from, LocalDate to,
                    String filename, LocalDateTime importedAt, long items, long unmatched, UUID reconciliationId,
                    String status) {}
         List<Raw> rows = jdbc.sql("""
-                        SELECT b.id AS bank_account_id, b.bank_name, b.account_name, s.id,
+                        SELECT b.id AS bank_account_id, b.id_gl_account AS gl_account_id, b.bank_name, b.account_name, s.id,
                                s.statement_period_start AS "from", s.statement_period_end AS "to",
                                s.original_filename AS filename, s.imported_at,
                                (SELECT COUNT(*) FROM bank_statement_items i WHERE i.id_bank_statement = s.id) AS items,
@@ -130,7 +130,7 @@ public class NumaInsights {
                             r.unmatched(), r.reconciliationId(), r.status()))
                     .toList();
             Raw first = group.getFirst();
-            return new BankMatching(first.bankAccountId(), first.bankName(), first.accountName(),
+            return new BankMatching(first.bankAccountId(), first.glAccountId(), first.bankName(), first.accountName(),
                     statements.stream().mapToLong(Statement::unmatched).sum(), statements);
         }).toList();
     }

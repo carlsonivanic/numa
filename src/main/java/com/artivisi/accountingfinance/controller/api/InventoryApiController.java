@@ -20,6 +20,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,6 +34,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 @RestController
 @RequestMapping("/api/inventory")
@@ -48,17 +50,17 @@ public class InventoryApiController {
     @PreAuthorize("hasAuthority('SCOPE_inventory:write') and hasAuthority('INVENTORY_PURCHASE')")
     public ResponseEntity<InventoryTransactionResponse> purchase(@Valid @RequestBody InventoryMovementRequest r) {
         requireUnitCost(r);
-        InventoryTransaction t = inventoryService.recordPurchase(productId(r), date(r), r.quantity(), r.unitCost(),
-                r.referenceNumber(), r.notes());
-        return created(t);
+        UUID product = productId(r);
+        return created(record(() -> inventoryService.recordPurchase(product, date(r), r.quantity(), r.unitCost(),
+                r.referenceNumber(), r.notes()), r.accountId()));
     }
 
     @PostMapping("/sales")
     @PreAuthorize("hasAuthority('SCOPE_inventory:write') and hasAuthority('INVENTORY_SALE')")
     public ResponseEntity<InventoryTransactionResponse> sale(@Valid @RequestBody InventoryMovementRequest r) {
-        InventoryTransaction t = inventoryService.recordSale(productId(r), date(r), r.quantity(), r.unitPrice(),
-                r.referenceNumber(), r.notes());
-        return created(t);
+        UUID product = productId(r);
+        return created(record(() -> inventoryService.recordSale(product, date(r), r.quantity(), r.unitPrice(),
+                r.referenceNumber(), r.notes()), r.accountId()));
     }
 
     @PostMapping("/adjustments")
@@ -133,6 +135,16 @@ public class InventoryApiController {
                 .orElseThrow(() -> new EntityNotFoundException("Produk tidak ditemukan: " + productId));
         return ResponseEntity.ok(inventoryService.getFifoLayers(productId).stream()
                 .map(InventoryFifoLayerResponse::from).toList());
+    }
+
+    /** Without accountId the entry stays a draft. With it, a user who may post also saves the entry to the books. */
+    private InventoryTransaction record(Supplier<InventoryTransaction> movement, UUID accountId) {
+        if (accountId == null) {
+            return movement.get();
+        }
+        boolean post = SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
+                .anyMatch(a -> "TRANSACTION_POST".equals(a.getAuthority()));
+        return inventoryService.recordWithMoney(movement, accountId, post);
     }
 
     private ResponseEntity<InventoryTransactionResponse> created(InventoryTransaction t) {

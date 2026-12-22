@@ -1,5 +1,6 @@
 package com.artivisi.accountingfinance.service;
 
+import com.artivisi.accountingfinance.entity.ChartOfAccount;
 import com.artivisi.accountingfinance.entity.CostingMethod;
 import com.artivisi.accountingfinance.dto.FormulaContext;
 import com.artivisi.accountingfinance.entity.InventoryBalance;
@@ -10,6 +11,7 @@ import com.artivisi.accountingfinance.entity.JournalTemplate;
 import com.artivisi.accountingfinance.entity.JournalTemplateLine;
 import com.artivisi.accountingfinance.entity.Product;
 import com.artivisi.accountingfinance.entity.Transaction;
+import com.artivisi.accountingfinance.repository.ChartOfAccountRepository;
 import com.artivisi.accountingfinance.repository.InventoryBalanceRepository;
 import com.artivisi.accountingfinance.repository.InventoryFifoLayerRepository;
 import com.artivisi.accountingfinance.repository.InventoryTransactionRepository;
@@ -45,12 +47,48 @@ public class InventoryService {
     private final ProductRepository productRepository;
     private final JournalTemplateRepository journalTemplateRepository;
     private final TransactionService transactionService;
+    private final ChartOfAccountRepository accountRepository;
 
     // Template names for inventory journal entries (lookup by name, not hardcoded UUID)
     private static final String PURCHASE_TEMPLATE_NAME = "Pembelian Persediaan";
     private static final String SALE_TEMPLATE_NAME = "Penjualan Persediaan";
     private static final String ADJUSTMENT_IN_TEMPLATE_NAME = "Penyesuaian Persediaan Masuk";
     private static final String ADJUSTMENT_OUT_TEMPLATE_NAME = "Penyesuaian Persediaan Keluar";
+
+    /**
+     * Record a movement and name the money account of its journal. With {@code post} the journal goes to the
+     * books in the same database transaction, so a refused entry also undoes the stock movement.
+     */
+    @Transactional
+    public InventoryTransaction recordWithMoney(java.util.function.Supplier<InventoryTransaction> movement,
+                                                UUID moneyAccountId, boolean post) {
+        InventoryTransaction recorded = movement.get();
+        Transaction journal = recorded.getTransaction();
+        if (journal == null) {
+            throw new IllegalArgumentException("This product makes no entry. Set its inventory account, "
+                    + "or leave the money account out.");
+        }
+        ChartOfAccount money = accountRepository.findById(moneyAccountId)
+                .filter(a -> Boolean.TRUE.equals(a.getIsCashBank()))
+                .orElseThrow(() -> new IllegalArgumentException("Choose a cash or bank account."));
+        JournalTemplate template = journalTemplateRepository
+                .findByTemplateNameWithLines(journal.getJournalTemplate().getTemplateName()).orElseThrow();
+        Map<UUID, UUID> mappings = new HashMap<>();
+        journal.getAccountMappings().forEach(m -> mappings.put(m.getTemplateLine().getId(), m.getAccount().getId()));
+        List<JournalTemplateLine> moneyLines = template.getLines().stream()
+                .filter(l -> l.getAccount() == null ? "BANK".equals(l.getAccountHint())
+                        : Boolean.TRUE.equals(l.getAccount().getIsCashBank()))
+                .toList();
+        if (moneyLines.isEmpty()) {
+            throw new IllegalStateException("The template " + template.getTemplateName() + " has no money line.");
+        }
+        moneyLines.forEach(l -> mappings.put(l.getId(), money.getId()));
+        transactionService.replaceAccountMappings(journal, mappings);
+        if (post) {
+            transactionService.post(journal.getId(), getCurrentUsername());
+        }
+        return recorded;
+    }
 
     /**
      * Record an inventory purchase.

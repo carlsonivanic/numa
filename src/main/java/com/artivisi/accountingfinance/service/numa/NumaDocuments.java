@@ -168,10 +168,46 @@ public class NumaDocuments {
         return ordered;
     }
 
-    public Listing<SalesRow> sales(Filter filter, int page, int size) {
+    /** {@code paidFrom} and {@code paidTo} keep the invoices with a payment in that range. */
+    public Listing<SalesRow> sales(Filter filter, LocalDate paidFrom, LocalDate paidTo, int page, int size) {
         NumaSql.Where where = where(filter, "client_name", "client_id");
+        if (paidFrom != null || paidTo != null) {
+            where.and("id IN (SELECT id_invoice FROM invoice_payments WHERE payment_date BETWEEN :paidFrom AND :paidTo)");
+            where.params.put("paidFrom", paidFrom != null ? paidFrom : LocalDate.of(1900, 1, 1));
+            where.params.put("paidTo", paidTo != null ? paidTo : LocalDate.of(9999, 12, 31));
+        }
         return listing(SALES_ROWS, where, SALES_GROUPS, filter.group(), page, size, NumaDocuments::salesRow,
                 paidThisMonth("invoice_payments p JOIN invoices d ON d.id = p.id_invoice", "d.id_client", filter.partyId()));
+    }
+
+    public record PartySummary(UUID id, String code, String name, String contactPerson, String email, String phone,
+                               boolean active, LocalDate lastDocumentDate, BigDecimal open, BigDecimal overdue) {}
+
+    /** Customers or vendors with their document figures. No encrypted column is read. */
+    public NumaPage<PartySummary> parties(boolean customers, String q, Boolean active, int page, int size) {
+        String table = customers ? "clients" : "vendors";
+        String figures = (customers ? SALES_ROWS : BILL_ROWS) + """
+                , figures AS (
+                    SELECT %s AS party, MAX(date) FILTER (WHERE stage <> 'CANCELLED') AS last_date,
+                           SUM(balance) AS open, SUM(balance) FILTER (WHERE stage = 'OVERDUE') AS overdue
+                    FROM rows GROUP BY 1
+                )""".formatted(customers ? "client_id" : "vendor_id");
+        NumaSql.Where where = new NumaSql.Where()
+                .add(q == null || q.isBlank() ? null : NumaSql.like(q), "q", "(c.name ILIKE :q OR c.code ILIKE :q)")
+                .add(active, "active", "c.active = :active");
+        where.params.put("today", NumaSql.today());
+        int limit = NumaSql.size(size);
+        int offset = Math.max(page, 0) * limit;
+        List<PartySummary> items = jdbc.sql(figures + """
+                         SELECT c.id, c.code, c.name, c.contact_person, c.email, c.phone, c.active,
+                                f.last_date AS last_document_date, COALESCE(f.open, 0) AS open,
+                                COALESCE(f.overdue, 0) AS overdue
+                         FROM %s c LEFT JOIN figures f ON f.party = c.id""".formatted(table) + where
+                        + " ORDER BY c.name, c.id LIMIT " + limit + " OFFSET " + offset)
+                .params(where.params).query(PartySummary.class).list();
+        long total = jdbc.sql("SELECT COUNT(*) FROM " + table + " c" + where).params(where.params)
+                .query(Long.class).single();
+        return new NumaPage<>(items, Math.max(page, 0), limit, total);
     }
 
     private static NumaSql.Where where(Filter filter, String partyName, String partyId) {
@@ -270,7 +306,7 @@ public class NumaDocuments {
 
         String printUrl = invoice
                 ? "/invoices/print?number=" + UriUtils.encode(row.number(), StandardCharsets.UTF_8)
-                : "/quotations/" + row.number() + "/print";
+                : "/quotations/print?number=" + UriUtils.encode(row.number(), StandardCharsets.UTF_8);
         return new SalesDetail(row, party("clients", row.clientId()), lines, subtotal, tax, extra, payments, entries,
                 documents, invoice ? invoiceTimeline(id, payments) : quoteTimeline(id), faktur, printUrl,
                 invoice ? invoiceActions(row, payments) : quoteActions(row));
@@ -311,6 +347,12 @@ public class NumaDocuments {
                 .param("types", List.of(type, paymentType)).param("id", id).query(EntryRef.class).list();
     }
 
+    /** By day, then in the order the steps happen: a payment has a date only and must not come before "made". */
+    static final Comparator<Event> TIMELINE = Comparator.<Event, LocalDate>comparing(e -> e.at().toLocalDate())
+            .thenComparingInt(e -> List.of("CREATED", "APPROVED", "SENT", "ACCEPTED", "REJECTED", "PAYMENT", "PAID",
+                    "CANCELLED").indexOf(e.type()))
+            .thenComparing(Event::at);
+
     private static void event(List<Event> events, LocalDateTime at, String type, String text) {
         if (at != null) {
             events.add(new Event(at, type, text));
@@ -328,7 +370,7 @@ public class NumaDocuments {
         payments.forEach(p -> event(events, p.date().atStartOfDay(), "PAYMENT", "Payment recorded"));
         event(events, at.paidAt(), "PAID", "Paid in full");
         event(events, at.cancelledAt(), "CANCELLED", "Cancelled");
-        events.sort(Comparator.comparing(Event::at));
+        events.sort(TIMELINE);
         return events;
     }
 
@@ -341,7 +383,7 @@ public class NumaDocuments {
         event(events, at.sentAt(), "SENT", "Marked as sent");
         event(events, at.acceptedAt(), "ACCEPTED", "Accepted");
         event(events, at.rejectedAt(), "REJECTED", "Rejected");
-        events.sort(Comparator.comparing(Event::at));
+        events.sort(TIMELINE);
         return events;
     }
 
@@ -443,7 +485,7 @@ public class NumaDocuments {
         payments.forEach(p -> event(events, p.date().atStartOfDay(), "PAYMENT", "Payment recorded"));
         event(events, at.paidAt(), "PAID", "Paid in full");
         event(events, at.cancelledAt(), "CANCELLED", "Cancelled");
-        events.sort(Comparator.comparing(Event::at));
+        events.sort(TIMELINE);
 
         Map<String, String> actions = new LinkedHashMap<>();
         actions.put("EDIT", Permission.BILL_EDIT);

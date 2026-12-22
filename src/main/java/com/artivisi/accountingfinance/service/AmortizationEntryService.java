@@ -135,9 +135,12 @@ public class AmortizationEntryService {
         return entryRepository.save(entry);
     }
 
+    /** Posts the pending entries whose period has ended on or before {@code until}; null posts all of them. */
     @Transactional
-    public List<AmortizationEntry> postAllPending(UUID scheduleId) {
-        List<AmortizationEntry> pendingEntries = findPendingByScheduleId(scheduleId);
+    public List<AmortizationEntry> postAllPending(UUID scheduleId, LocalDate until) {
+        List<AmortizationEntry> pendingEntries = findPendingByScheduleId(scheduleId).stream()
+                .filter(e -> until == null || !e.getPeriodEnd().isAfter(until))
+                .toList();
 
         for (AmortizationEntry entry : pendingEntries) {
             doPostEntry(entry);

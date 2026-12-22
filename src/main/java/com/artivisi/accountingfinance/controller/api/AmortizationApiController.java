@@ -15,6 +15,7 @@ import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -29,6 +30,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.ZoneId;
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
 
@@ -133,10 +136,14 @@ public class AmortizationApiController {
 
     @PostMapping("/schedules/{id}/entries/post-all")
     @PreAuthorize(POST)
-    public ResponseEntity<AmortizationScheduleResponse> postAllEntries(@PathVariable UUID id) {
+    public ResponseEntity<AmortizationScheduleResponse> postAllEntries(
+            @PathVariable UUID id,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate until,
+            @RequestParam(defaultValue = "false") boolean all) {
         scheduleService.findById(id);
-        log.info("API: Post all pending amortization entries schedule={}", id);
-        entryService.postAllPending(id);
+        LocalDate limit = all ? null : until != null ? until : LocalDate.now(ZoneId.systemDefault());
+        log.info("API: Post pending amortization entries schedule={} until={}", id, limit);
+        entryService.postAllPending(id, limit);
         return ResponseEntity.ok(detail(id));
     }
 

@@ -1,5 +1,6 @@
 package com.artivisi.accountingfinance.controller.api.numa;
 
+import com.artivisi.accountingfinance.entity.PayrollDetail;
 import com.artivisi.accountingfinance.entity.Employee;
 import com.artivisi.accountingfinance.entity.FiscalPeriod;
 import com.artivisi.accountingfinance.entity.Transaction;
@@ -199,8 +200,12 @@ public class NumaMiscController {
     @GetMapping("/me/payslips")
     @PreAuthorize("hasAuthority('OWN_PAYSLIP_VIEW')")
     @Transactional(readOnly = true)
-    public List<Payslip> payslips(@RequestParam int year, Principal user) {
-        return payrollDetailRepository.findPostedByEmployeeIdAndYear(me(user).getId(), String.valueOf(year)).stream()
+    public List<Payslip> payslips(@RequestParam(required = false) Integer year, Principal user) {
+        UUID employeeId = me(user).getId();
+        List<PayrollDetail> details = year == null
+                ? payrollDetailRepository.findPostedByEmployeeId(employeeId).reversed()
+                : payrollDetailRepository.findPostedByEmployeeIdAndYear(employeeId, String.valueOf(year));
+        return details.stream()
                 .map(d -> new Payslip(d.getId(), d.getPayrollRun().getPayrollPeriod(), d.getGrossSalary(),
                         d.getTotalDeductions(), d.getPph21(), d.getNetPay(),
                         "/self-service/payslips/" + d.getId() + "/pdf"))

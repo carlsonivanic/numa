@@ -1,5 +1,7 @@
 package com.artivisi.accountingfinance.controller.api;
 
+import com.artivisi.accountingfinance.enums.TransactionStatus;
+import com.artivisi.accountingfinance.entity.Transaction;
 import com.artivisi.accountingfinance.entity.AssetCategory;
 import com.artivisi.accountingfinance.entity.AssetCondition;
 import com.artivisi.accountingfinance.entity.AssetStatus;
@@ -82,7 +84,7 @@ public class FixedAssetApiController {
             @PageableDefault(size = 20) Pageable pageable) {
         Page<FixedAssetResponse> page = fixedAssetService
                 .findByApiFilters(year, categoryId, status, pageable)
-                .map(FixedAssetResponse::from);
+                .map(a -> FixedAssetResponse.from(a, fixedAssetService.calculateMonthlyDepreciation(a)));
         return ResponseEntity.ok(page);
     }
 
@@ -93,8 +95,16 @@ public class FixedAssetApiController {
     @ApiResponse(responseCode = "404", description = "Asset not found")
     public ResponseEntity<FixedAssetDetailResponse> detail(@PathVariable UUID id) {
         FixedAsset asset = fixedAssetService.findByIdWithDetails(id);
-        return ResponseEntity.ok(FixedAssetDetailResponse.from(
-                asset, fixedAssetService.calculateMonthlyDepreciation(asset)));
+        return ResponseEntity.ok(detailOf(asset));
+    }
+
+    /** An asset paid from a funding account has no linked purchase: report its acquisition entry. */
+    private FixedAssetDetailResponse detailOf(FixedAsset asset) {
+        UUID purchaseId = asset.getPurchaseTransaction() != null ? asset.getPurchaseTransaction().getId()
+                : fixedAssetService.acquisitionTransactions(asset.getId()).stream()
+                        .filter(t -> t.getStatus() != TransactionStatus.VOID)
+                        .map(Transaction::getId).findFirst().orElse(null);
+        return FixedAssetDetailResponse.from(asset, fixedAssetService.calculateMonthlyDepreciation(asset), purchaseId);
     }
 
     @GetMapping("/categories")
@@ -137,8 +147,7 @@ public class FixedAssetApiController {
 
         FixedAsset detail = fixedAssetService.findByIdWithDetails(saved.getId());
         log.info("API: Fixed asset registered - id={}, code={}", saved.getId(), LogSanitizer.sanitize(saved.getAssetCode()));
-        return ResponseEntity.status(HttpStatus.CREATED).body(FixedAssetDetailResponse.from(
-                detail, fixedAssetService.calculateMonthlyDepreciation(detail)));
+        return ResponseEntity.status(HttpStatus.CREATED).body(detailOf(detail));
     }
 
     @PutMapping("/{id}")
@@ -159,8 +168,7 @@ public class FixedAssetApiController {
 
         FixedAsset detail = fixedAssetService.findByIdWithDetails(saved.getId());
         log.info("API: Fixed asset updated - id={}, code={}", saved.getId(), LogSanitizer.sanitize(saved.getAssetCode()));
-        return ResponseEntity.ok(FixedAssetDetailResponse.from(
-                detail, fixedAssetService.calculateMonthlyDepreciation(detail)));
+        return ResponseEntity.ok(detailOf(detail));
     }
 
     @DeleteMapping("/{id}")
@@ -396,9 +404,10 @@ public class FixedAssetApiController {
             LocalDate depreciationStartDate,
             BigDecimal accumulatedDepreciation,
             BigDecimal bookValue,
-            AssetStatus status
+            AssetStatus status,
+            BigDecimal monthlyDepreciation
     ) {
-        public static FixedAssetResponse from(FixedAsset asset) {
+        public static FixedAssetResponse from(FixedAsset asset, BigDecimal monthlyDepreciation) {
             return new FixedAssetResponse(
                     asset.getId(),
                     asset.getAssetCode(),
@@ -413,7 +422,8 @@ public class FixedAssetApiController {
                     asset.getDepreciationStartDate(),
                     asset.getAccumulatedDepreciation(),
                     asset.getBookValue(),
-                    asset.getStatus()
+                    asset.getStatus(),
+                    monthlyDepreciation
             );
         }
     }
@@ -460,7 +470,8 @@ public class FixedAssetApiController {
             String depreciationExpenseAccountCode,
             UUID purchaseTransactionId
     ) {
-        public static FixedAssetDetailResponse from(FixedAsset asset, BigDecimal monthlyDepreciation) {
+        public static FixedAssetDetailResponse from(FixedAsset asset, BigDecimal monthlyDepreciation,
+                                                    UUID purchaseTransactionId) {
             return new FixedAssetDetailResponse(
                     asset.getId(),
                     asset.getAssetCode(),
@@ -501,7 +512,7 @@ public class FixedAssetApiController {
                     asset.getAssetAccount().getAccountCode(),
                     asset.getAccumulatedDepreciationAccount().getAccountCode(),
                     asset.getDepreciationExpenseAccount().getAccountCode(),
-                    asset.getPurchaseTransaction() != null ? asset.getPurchaseTransaction().getId() : null
+                    purchaseTransactionId
             );
         }
     }

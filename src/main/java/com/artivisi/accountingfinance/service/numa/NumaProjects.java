@@ -21,6 +21,7 @@ import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +29,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.UUID;
 
 /** Projects with their milestones and payment terms, on top of the project services. */
@@ -64,7 +67,7 @@ public class NumaProjects {
 
     public record Row(UUID id, String code, String name, UUID clientId, String clientName, ProjectStatus status,
                       BigDecimal contractValue, BigDecimal budgetAmount, LocalDate startDate, LocalDate endDate,
-                      int progress) {}
+                      int progress, BigDecimal billed, BigDecimal paid) {}
 
     public record Milestone(UUID id, int sequence, String name, String description, int weightPercent,
                             LocalDate targetDate, LocalDate actualDate, MilestoneStatus status) {}
@@ -89,12 +92,16 @@ public class NumaProjects {
     private final ProjectPaymentTermService terms;
     private final ProjectProfitabilityService profitability;
     private final InvoiceService invoices;
+    private final JdbcClient jdbc;
+
+    private record Figures(UUID id, int progress, BigDecimal billed, BigDecimal paid) {}
 
     @Transactional(readOnly = true)
     public NumaPage<Row> list(ProjectStatus status, UUID clientId, String q, int page, int size) {
         var result = projects.findByFilters(status, clientId, q,
                 PageRequest.of(Math.max(page, 0), NumaSql.size(size), Sort.by("code")));
-        return new NumaPage<>(result.map(this::row).toList(), result.getNumber(), result.getSize(),
+        var figures = figures(result.map(Project::getId).toList());
+        return new NumaPage<>(result.map(p -> row(p, figures.get(p.getId()))).toList(), result.getNumber(), result.getSize(),
                 result.getTotalElements());
     }
 
@@ -102,7 +109,7 @@ public class NumaProjects {
     public Detail detail(UUID id) {
         Project project = projects.findById(id);
         List<Invoice> all = invoices.findByProjectId(id);
-        return new Detail(row(project), project.getDescription(),
+        return new Detail(row(project, figures(List.of(id)).get(id)), project.getDescription(),
                 milestones.findByProjectId(id).stream()
                         .sorted(Comparator.comparing(ProjectMilestone::getSequence))
                         .map(m -> new Milestone(m.getId(), m.getSequence(), m.getName(), m.getDescription(),
@@ -191,13 +198,29 @@ public class NumaProjects {
                 i.account().getAccountName(), i.amount())).toList();
     }
 
-    private Row row(Project p) {
-        int progress = milestones.findByProjectId(p.getId()).stream()
-                .filter(m -> m.getStatus() == MilestoneStatus.COMPLETED && m.getWeightPercent() != null)
-                .mapToInt(ProjectMilestone::getWeightPercent).sum();
+    /** Progress from the completed milestones; billed and paid from the invoices that are sent. */
+    private Map<UUID, Figures> figures(List<UUID> ids) {
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return jdbc.sql("""
+                        SELECT p.id,
+                               (SELECT COALESCE(SUM(m.weight_percent), 0) FROM project_milestones m
+                                WHERE m.id_project = p.id AND m.status = 'COMPLETED') AS progress,
+                               (SELECT COALESCE(SUM(i.amount + i.tax_amount), 0) FROM invoices i
+                                WHERE i.id_project = p.id AND i.status NOT IN ('DRAFT', 'CANCELLED')) AS billed,
+                               (SELECT COALESCE(SUM(x.amount), 0) FROM invoice_payments x
+                                JOIN invoices i ON i.id = x.id_invoice
+                                WHERE i.id_project = p.id AND i.status NOT IN ('DRAFT', 'CANCELLED')) AS paid
+                        FROM projects p WHERE p.id IN (:ids)""")
+                .param("ids", ids).query(Figures.class).list().stream()
+                .collect(Collectors.toMap(Figures::id, f -> f));
+    }
+
+    private static Row row(Project p, Figures f) {
         return new Row(p.getId(), p.getCode(), p.getName(), p.getClient() == null ? null : p.getClient().getId(),
                 p.getClient() == null ? null : p.getClient().getName(), p.getStatus(), p.getContractValue(),
-                p.getBudgetAmount(), p.getStartDate(), p.getEndDate(), progress);
+                p.getBudgetAmount(), p.getStartDate(), p.getEndDate(), f.progress(), f.billed(), f.paid());
     }
 
     private static InvoiceRef ref(Invoice i) {

@@ -1,5 +1,7 @@
 package com.artivisi.accountingfinance.repository;
 
+import org.springframework.data.domain.Limit;
+import com.artivisi.accountingfinance.entity.ChartOfAccount;
 import com.artivisi.accountingfinance.entity.Invoice;
 import com.artivisi.accountingfinance.enums.InvoiceStatus;
 import org.springframework.data.domain.Page;
@@ -23,6 +25,10 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
     List<Invoice> findByClientId(UUID clientId);
 
     List<Invoice> findByProjectId(UUID projectId);
+
+    @Query("SELECT l.incomeAccount FROM InvoiceLine l WHERE l.invoice.project.id = :projectId "
+            + "AND l.incomeAccount IS NOT NULL ORDER BY l.invoice.invoiceDate DESC, l.invoice.createdAt DESC")
+    List<ChartOfAccount> findIncomeAccountsOfProject(@Param("projectId") UUID projectId, Limit limit);
 
     List<Invoice> findByPaymentTermId(UUID paymentTermId);
 

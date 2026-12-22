@@ -115,7 +115,7 @@ class AmortizationEntryServiceTest {
         @DisplayName("Should throw exception when posting all pending for non-existent schedule")
         void shouldReturnEmptyWhenPostingAllPendingForNonExistentSchedule() {
             UUID randomId = UUID.randomUUID();
-            List<AmortizationEntry> entries = entryService.postAllPending(randomId);
+            List<AmortizationEntry> entries = entryService.postAllPending(randomId, null);
             assertThat(entries).isEmpty();
         }
     }

@@ -33,7 +33,8 @@ public class NumaHome {
     public record Month(String month, BigDecimal moneyIn, BigDecimal moneyOut, BigDecimal income, BigDecimal expense,
                         BigDecimal profit) {}
 
-    public record Due(BigDecimal total, long count, BigDecimal overdue, long overdueCount) {}
+    /** {@code total} comes from the open documents, {@code ledgerBalance} from the account in the books. */
+    public record Due(BigDecimal total, long count, BigDecimal overdue, long overdueCount, BigDecimal ledgerBalance) {}
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Task(String type, long count, BigDecimal amount, String label, LocalDate dueDate) {}
@@ -128,7 +129,7 @@ public class NumaHome {
     private static Due due(NumaDocuments.OpenItems items) {
         List<NumaDocuments.OpenDocument> open = items.parties().stream().flatMap(p -> p.documents().stream()).toList();
         List<NumaDocuments.OpenDocument> late = open.stream().filter(d -> d.daysOverdue() > 0).toList();
-        return new Due(items.total(), open.size(), total(late), late.size());
+        return new Due(items.total(), open.size(), total(late), late.size(), items.ledgerBalance());
     }
 
     private static BigDecimal total(List<NumaDocuments.OpenDocument> documents) {

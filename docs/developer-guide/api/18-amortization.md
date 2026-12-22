@@ -98,7 +98,7 @@ All need `amortization:write` and `AMORTIZATION_POST`. An entry that does not be
 |----------|-------------|
 | `POST /schedules/{id}/entries/{entryId}/post` | Create and post the journal; returns the entry with `status: POSTED` and `journalNumber`. `409` unless the entry is PENDING and the schedule ACTIVE |
 | `POST /schedules/{id}/entries/{entryId}/skip` | Mark a PENDING entry `SKIPPED` (no journal). `409` otherwise |
-| `POST /schedules/{id}/entries/post-all` | Post every PENDING entry; returns the schedule detail |
+| `POST /schedules/{id}/entries/post-all` | Post the PENDING entries whose period ended on or before `until` (default today); `all=true` posts every PENDING entry. Returns the schedule detail |
 
 Posting updates `completedPeriods`, `amortizedAmount` and `remainingAmount` on the schedule.
 

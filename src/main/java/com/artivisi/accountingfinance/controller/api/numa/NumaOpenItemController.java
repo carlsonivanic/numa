@@ -1,6 +1,7 @@
 package com.artivisi.accountingfinance.controller.api.numa;
 
 import com.artivisi.accountingfinance.service.numa.NumaDocuments;
+import com.artivisi.accountingfinance.service.numa.NumaPage;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -31,6 +32,24 @@ public class NumaOpenItemController {
     @PreAuthorize("hasAuthority('BILL_VIEW')")
     public NumaDocuments.OpenItems payables(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOf) {
         return documents.openItems(false, asOf);
+    }
+
+    @GetMapping("/clients")
+    @PreAuthorize("hasAuthority('CLIENT_VIEW') and hasAuthority('INVOICE_VIEW')")
+    public NumaPage<NumaDocuments.PartySummary> clients(@RequestParam(required = false) String q,
+            @RequestParam(required = false) Boolean active,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size) {
+        return documents.parties(true, q, active, page, size);
+    }
+
+    @GetMapping("/vendors")
+    @PreAuthorize("hasAuthority('VENDOR_VIEW') and hasAuthority('BILL_VIEW')")
+    public NumaPage<NumaDocuments.PartySummary> vendors(@RequestParam(required = false) String q,
+            @RequestParam(required = false) Boolean active,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size) {
+        return documents.parties(false, q, active, page, size);
     }
 
     @GetMapping("/clients/{id}/overview")

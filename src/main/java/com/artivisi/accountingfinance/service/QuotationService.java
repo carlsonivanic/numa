@@ -218,7 +218,7 @@ public class QuotationService {
         invoice.setProject(q.getProject());
         invoice.setInvoiceDate(today);
         invoice.setDueDate(today.plusDays(INVOICE_DUE_DAYS));
-        invoice.setNotes("Dari penawaran " + q.getQuotationNumber());
+        invoice.setNotes("From quote " + q.getQuotationNumber());
         invoice.setSignerName(q.getSignerName());
         invoice.setSignerTitle(q.getSignerTitle());
 

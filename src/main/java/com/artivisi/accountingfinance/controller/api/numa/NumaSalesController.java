@@ -53,9 +53,11 @@ public class NumaSalesController {
             @RequestParam(required = false) UUID clientId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate paidFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate paidTo,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size) {
-        return documents.sales(new NumaDocuments.Filter(group, q, clientId, from, to), page, size);
+        return documents.sales(new NumaDocuments.Filter(group, q, clientId, from, to), paidFrom, paidTo, page, size);
     }
 
     public record NextNumber(String number) {}

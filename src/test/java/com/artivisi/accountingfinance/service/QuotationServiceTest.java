@@ -143,7 +143,7 @@ class QuotationServiceTest {
         assertThat(inv.getLines().get(0).getDescription()).isEqualTo("Jasa A");
         assertThat(inv.getAmount()).isEqualByComparingTo(q.getAmount());
         assertThat(inv.getTaxAmount()).isEqualByComparingTo(q.getTaxAmount());
-        assertThat(inv.getNotes()).isEqualTo("Dari penawaran " + q.getQuotationNumber());
+        assertThat(inv.getNotes()).isEqualTo("From quote " + q.getQuotationNumber());
         assertThat(inv.getDueDate()).isEqualTo(inv.getInvoiceDate().plusDays(30));
         assertThat(transactionRepository.count()).isEqualTo(tx);
         assertThat(journalEntryRepository.count()).isEqualTo(je);

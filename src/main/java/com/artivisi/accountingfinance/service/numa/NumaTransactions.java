@@ -66,7 +66,8 @@ public class NumaTransactions {
                             WHEN l.cash_dr > 0 THEN 'IN' WHEN l.cash_cr > 0 THEN 'OUT' ELSE 'NONE' END AS direction,
                        CASE WHEN (l.cash_dr > 0) <> (l.cash_cr > 0) THEN l.cash_dr + l.cash_cr ELSE t.amount END AS amount,
                        CASE WHEN l.cash_dr > 0 AND l.cash_cr > 0 THEN l.cash_from ELSE l.cash_name END AS account_name,
-                       CASE WHEN l.cash_dr > 0 AND l.cash_cr > 0 THEN l.cash_to ELSE l.other_name END AS category_name,
+                       CASE WHEN l.cash_dr > 0 AND l.cash_cr > 0 THEN l.cash_to
+                            WHEN l.lines > 0 THEN l.other_name ELSE m.other_name END AS category_name,
                        COALESCE(i.id, b.id) AS source_id,
                        CASE WHEN i.id IS NOT NULL THEN 'INVOICE' WHEN b.id IS NOT NULL THEN 'BILL' END AS source_type,
                        COALESCE(i.invoice_number, b.bill_number) AS source_number,
@@ -74,7 +75,8 @@ public class NumaTransactions {
                            AS has_documents
                 FROM transactions t
                 CROSS JOIN LATERAL (
-                    SELECT COALESCE(SUM(je.debit_amount) FILTER (WHERE a.is_cash_bank), 0) AS cash_dr,
+                    SELECT COUNT(*) AS lines,
+                           COALESCE(SUM(je.debit_amount) FILTER (WHERE a.is_cash_bank), 0) AS cash_dr,
                            COALESCE(SUM(je.credit_amount) FILTER (WHERE a.is_cash_bank), 0) AS cash_cr,
                            (array_agg(a.account_name ORDER BY je.debit_amount + je.credit_amount DESC)
                                FILTER (WHERE a.is_cash_bank))[1] AS cash_name,
@@ -87,6 +89,14 @@ public class NumaTransactions {
                     FROM journal_entries je JOIN chart_of_accounts a ON a.id = je.id_account
                     WHERE je.id_transaction = t.id AND je.deleted_at IS NULL AND NOT je.is_reversal
                 ) l
+                -- A draft has no journal lines yet: its chosen accounts give the category
+                LEFT JOIN LATERAL (
+                    SELECT a.account_name AS other_name
+                    FROM transaction_account_mappings tam JOIN chart_of_accounts a ON a.id = tam.id_account
+                    WHERE tam.id_transaction = t.id AND NOT a.is_cash_bank
+                    ORDER BY (a.account_type IN ('REVENUE', 'EXPENSE')) DESC, a.account_code
+                    LIMIT 1
+                ) m ON true
                 LEFT JOIN LATERAL (
                     SELECT x.id, x.invoice_number FROM invoices x
                     WHERE (t.source_document_type IN ('INVOICE', 'INVOICE_PAYMENT') AND x.id = t.source_document_id)
@@ -99,7 +109,7 @@ public class NumaTransactions {
                        OR x.id_transaction = t.id
                     LIMIT 1
                 ) b ON true
-                WHERE t.deleted_at IS NULL
+                WHERE t.deleted_at IS NULL AND (t.amount <> 0 OR l.lines > 0)
             )""";
 
     private final JdbcClient jdbc;

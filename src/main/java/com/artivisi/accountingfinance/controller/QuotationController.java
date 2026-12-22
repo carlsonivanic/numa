@@ -294,6 +294,12 @@ public class QuotationController {
 
     // ---------- print ----------
 
+    /** For numbers with "/", which cannot travel in a path segment. */
+    @GetMapping("/print")
+    public String printByNumber(@RequestParam("number") String number, Model model) {
+        return print(number, model);
+    }
+
     @GetMapping("/{number}/print")
     public String print(@PathVariable String number, Model model) {
         Quotation quotation = quotationService.findByNumber(number);

@@ -24,6 +24,7 @@ import com.artivisi.accountingfinance.repository.ProjectPaymentTermRepository;
 import com.artivisi.accountingfinance.repository.ProjectRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Limit;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -154,6 +155,16 @@ public class InvoiceService {
 
         invoice.setStatus(InvoiceStatus.DRAFT);
         invoice.setNotes("Generated from payment term: " + paymentTerm.getName());
+
+        InvoiceLine line = new InvoiceLine();
+        line.setDescription(paymentTerm.getName());
+        line.setQuantity(BigDecimal.ONE);
+        line.setUnitPrice(amount);
+        line.setAmount(amount);
+        // A project has no income account: take the one of its newest invoice line, or leave it to the user
+        line.setIncomeAccount(invoiceRepository.findIncomeAccountsOfProject(project.getId(), Limit.of(1))
+                .stream().findFirst().orElse(null));
+        attachLines(invoice, List.of(line));
 
         return invoiceRepository.save(invoice);
     }
@@ -288,6 +299,9 @@ public class InvoiceService {
             BigDecimal revenueAmount = revenueByAccount.get(revenueAccountId);
             BigDecimal ppnAmount = taxByAccount.getOrDefault(revenueAccountId, BigDecimal.ZERO);
             BigDecimal arAmount = revenueAmount.add(ppnAmount);
+            if (arAmount.signum() == 0) {
+                continue; // an entry of zero says nothing and shows as a blank row in the activity list
+            }
 
             Map<String, UUID> hints = new HashMap<>();
             hints.put("PIUTANG", receivableAccountId);

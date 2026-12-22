@@ -344,7 +344,7 @@ public class FixedAssetService {
                 && acquisitionTransactions(asset.getId()).stream().noneMatch(t -> t.getStatus() == TransactionStatus.POSTED);
     }
 
-    private List<Transaction> acquisitionTransactions(UUID assetId) {
+    public List<Transaction> acquisitionTransactions(UUID assetId) {
         return transactionRepository.findBySourceDocumentTypeAndSourceDocumentIdOrderByTransactionDateAsc(
                 ACQUISITION_SOURCE_TYPE, assetId);
     }
