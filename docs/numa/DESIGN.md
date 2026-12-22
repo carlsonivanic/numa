@@ -19,6 +19,7 @@ Read-out: a calm money app for people who are not accountants. Feels like a firs
 | ink / muted | `#15211F` / `#5C6B68` | text |
 | line | `#DDE2E0` | hairlines |
 | good `#1E7A4C`, warn `#8A5A00`, bad `#B4322A` + `-soft` | | state only, small |
+Charts use stronger steps of the two brand hues (the brand values fail the validator as marks): `chart-in` `#00869E`, `chart-out` `#CC7418`, late-age ramp `#DE9A55` `#BE7427` `#97551A` `#6C3A0E` (not due = `chart-in`). A single series uses primary.
 Reason: teal against apricot reads for colour-blind users where green against red does not. Check chart colours with the `dataviz` skill validator.
 
 ## Type
