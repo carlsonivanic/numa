@@ -2,6 +2,7 @@ package com.artivisi.accountingfinance.dto;
 
 import com.artivisi.accountingfinance.entity.ChartOfAccount;
 import com.artivisi.accountingfinance.entity.Vendor;
+import com.artivisi.accountingfinance.security.DataMaskingUtil;
 import com.artivisi.accountingfinance.enums.PayeeType;
 import com.artivisi.accountingfinance.enums.WithholdingTreatment;
 
@@ -47,7 +48,7 @@ public record VendorResponse(
         ChartOfAccount account = v.getDefaultExpenseAccount();
         return new VendorResponse(
                 v.getId(), v.getCode(), v.getName(), v.getContactPerson(), v.getEmail(), v.getPhone(),
-                v.getAddress(), v.getNotes(), mask(v.getNpwp()), v.getNitku(), mask(v.getNik()), v.hasTaxId(),
+                v.getAddress(), v.getNotes(), DataMaskingUtil.maskTail(v.getNpwp()), v.getNitku(), DataMaskingUtil.maskTail(v.getNik()), v.hasTaxId(),
                 v.getIdType(), v.getPayeeType(), v.getDefaultWithholding(), v.getDefaultTaxObjectCode(),
                 v.getCountryCode(), v.getForeignTin(), v.getTreatyRate(), v.getDgtFormNumber(), v.getDgtValidUntil(),
                 account != null ? account.getId() : null,
@@ -55,9 +56,5 @@ public record VendorResponse(
                 account != null ? account.getAccountName() : null,
                 v.getPaymentTermDays(), v.getBankName(), v.getBankAccountNumber(), v.getBankAccountName(),
                 v.isActive(), v.getCreatedAt());
-    }
-
-    private static String mask(String value) {
-        return value == null || value.isBlank() ? null : "****" + value.substring(Math.max(0, value.length() - 4));
     }
 }

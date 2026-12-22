@@ -11,6 +11,7 @@ import com.artivisi.accountingfinance.repository.TransactionRepository;
 import com.artivisi.accountingfinance.repository.TransactionTagRepository;
 import com.artivisi.accountingfinance.repository.UserRepository;
 import com.artivisi.accountingfinance.service.AlertService;
+import com.artivisi.accountingfinance.service.EmployeeService;
 import com.artivisi.accountingfinance.service.FiscalPeriodService;
 import com.artivisi.accountingfinance.service.ProductService;
 import com.artivisi.accountingfinance.service.TagService;
@@ -80,6 +81,7 @@ public class NumaMiscController {
     private final TransactionTagRepository transactionTagRepository;
     private final UserRepository userRepository;
     private final EmployeeRepository employeeRepository;
+    private final EmployeeService employees;
     private final PayrollDetailRepository payrollDetailRepository;
 
     // ---------- months ----------
@@ -175,6 +177,21 @@ public class NumaMiscController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteProduct(@PathVariable UUID id) {
         products.delete(id);
+    }
+
+    // ---------- employees ----------
+
+    public record EmployeeState(UUID id, boolean active) {}
+
+    @PostMapping("/employees/{id}/{action:activate|deactivate}")
+    @PreAuthorize("hasAuthority('EMPLOYEE_EDIT')")
+    public EmployeeState employeeState(@PathVariable UUID id, @PathVariable String action) {
+        if ("activate".equals(action)) {
+            employees.activate(id);
+        } else {
+            employees.deactivate(id);
+        }
+        return new EmployeeState(id, employees.findById(id).isActive());
     }
 
     // ---------- own data ----------

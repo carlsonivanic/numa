@@ -5,6 +5,7 @@ import com.artivisi.accountingfinance.dto.VendorResponse;
 import com.artivisi.accountingfinance.entity.ChartOfAccount;
 import com.artivisi.accountingfinance.entity.Vendor;
 import com.artivisi.accountingfinance.repository.ChartOfAccountRepository;
+import com.artivisi.accountingfinance.security.DataMaskingUtil;
 import com.artivisi.accountingfinance.service.VendorService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -13,6 +14,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -76,9 +79,34 @@ public class VendorApiController {
 
     @PutMapping("/{id}")
     @PreAuthorize(WRITE + " and hasAuthority('VENDOR_EDIT')")
-    @Operation(summary = "Replace a vendor's fields (omitted optional fields are cleared)")
-    public VendorResponse update(@PathVariable UUID id, @Valid @RequestBody VendorRequest request) {
-        return VendorResponse.from(vendorService.update(id, toVendor(request)));
+    @Operation(summary = "Replace a vendor's fields (omitted optional fields are cleared)",
+            description = "A Bearer token replaces the vendor. A web session keeps the stored NPWP, NIK, bank, "
+                    + "address and notes when they are omitted; an empty string clears them.")
+    public VendorResponse update(@PathVariable UUID id, @Valid @RequestBody VendorRequest request,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+        Vendor vendor = toVendor(request);
+        if (authorization == null || !authorization.startsWith("Bearer ")) {
+            keepStored(vendor, vendorService.findById(id));
+        }
+        return VendorResponse.from(vendorService.update(id, vendor));
+    }
+
+    /** null = not sent: keep. An empty string was sent: clear. */
+    private static void keepStored(Vendor v, Vendor stored) {
+        v.setNpwp(kept(v.getNpwp(), stored.getNpwp()));
+        v.setNik(kept(v.getNik(), stored.getNik()));
+        v.setBankName(kept(v.getBankName(), stored.getBankName()));
+        v.setBankAccountNumber(kept(v.getBankAccountNumber(), stored.getBankAccountNumber()));
+        v.setBankAccountName(kept(v.getBankAccountName(), stored.getBankAccountName()));
+        v.setAddress(kept(v.getAddress(), stored.getAddress()));
+        v.setNotes(kept(v.getNotes(), stored.getNotes()));
+    }
+
+    private static String kept(String sent, String stored) {
+        if (sent == null) {
+            return stored;
+        }
+        return sent.isBlank() ? null : sent;
     }
 
     @PostMapping("/{id}/activate")
@@ -98,6 +126,9 @@ public class VendorApiController {
     }
 
     private Vendor toVendor(VendorRequest r) {
+        DataMaskingUtil.requireUnmasked(r.npwp(), "NPWP");
+        DataMaskingUtil.requireUnmasked(r.nik(), "NIK");
+        DataMaskingUtil.requireUnmasked(r.bankAccountNumber(), "bank account number");
         Vendor v = new Vendor();
         v.setCode(r.code());
         v.setName(r.name());

@@ -1,5 +1,8 @@
 package com.artivisi.accountingfinance.service.numa;
 
+import com.artivisi.accountingfinance.entity.Vendor;
+import com.artivisi.accountingfinance.repository.VendorRepository;
+import com.artivisi.accountingfinance.security.DataMaskingUtil;
 import com.artivisi.accountingfinance.security.Permission;
 import com.artivisi.accountingfinance.service.CompanyConfigService;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -107,6 +110,7 @@ public class NumaDocuments {
     private final JdbcClient jdbc;
     private final NumaTransactions transactions;
     private final CompanyConfigService companyConfigService;
+    private final VendorRepository vendorRepository;
 
     // ---------- sales ----------
 
@@ -272,7 +276,15 @@ public class NumaDocuments {
                 invoice ? invoiceActions(row, payments) : quoteActions(row));
     }
 
+    /** Vendor NPWP and NIK are encrypted columns: read them through the entity and mask them. */
     private Party party(String table, UUID id) {
+        if ("vendors".equals(table)) {
+            Vendor v = vendorRepository.findById(id)
+                    .orElseThrow(() -> new EntityNotFoundException("Not found: " + id));
+            return new Party(v.getId(), v.getCode(), v.getName(), v.getContactPerson(), v.getEmail(), v.getPhone(),
+                    v.getAddress(), v.getNotes(), DataMaskingUtil.maskTail(v.getNpwp()), v.getNitku(),
+                    DataMaskingUtil.maskTail(v.getNik()), v.getIdType(), v.isActive());
+        }
         return jdbc.sql("""
                         SELECT id, code, name, contact_person, email, phone, address, notes, npwp, nitku, nik, id_type, active
                         FROM %s WHERE id = :id""".formatted(table))

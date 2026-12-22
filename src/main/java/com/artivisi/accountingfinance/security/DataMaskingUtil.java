@@ -106,6 +106,19 @@ public final class DataMaskingUtil {
                value.substring(length - showLast);
     }
 
+    /** Last 4 characters only, the form the APIs return for NPWP, NIK and bank account numbers. */
+    public static String maskTail(String value) {
+        return value == null || value.isBlank() ? null : "****" + value.substring(Math.max(0, value.length() - 4));
+    }
+
+    /** A masked value from a read must not come back and replace the stored one. */
+    public static void requireUnmasked(String value, String field) {
+        if (value != null && value.indexOf(MASK_CHAR) >= 0) {
+            throw new IllegalArgumentException("The " + field + " is masked. Type the full number, "
+                    + "or leave the field out to keep the stored value.");
+        }
+    }
+
     private static String repeat(char c, int count) {
         if (count <= 0) {
             return "";

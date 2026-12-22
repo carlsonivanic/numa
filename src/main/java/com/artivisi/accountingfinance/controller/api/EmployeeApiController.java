@@ -9,6 +9,8 @@ import com.artivisi.accountingfinance.entity.SalaryComponent;
 import com.artivisi.accountingfinance.repository.EmployeeSalaryComponentRepository;
 import com.artivisi.accountingfinance.service.EmployeeService;
 import com.artivisi.accountingfinance.service.SalaryComponentService;
+import com.artivisi.accountingfinance.security.DataMaskingUtil;
+import org.springframework.data.domain.Pageable;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -37,7 +39,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/employees")
 @Tag(name = "Employees", description = "Employee master data and salary component assignments")
-@PreAuthorize("hasAuthority('SCOPE_tax-export:read') and hasAuthority('EMPLOYEE_VIEW')")
+@PreAuthorize("hasAnyAuthority('SCOPE_tax-export:read', 'SCOPE_payroll:write') and hasAuthority('EMPLOYEE_VIEW')")
 @RequiredArgsConstructor
 @Slf4j
 public class EmployeeApiController {
@@ -58,8 +60,8 @@ public class EmployeeApiController {
                     .stream().filter(e -> Boolean.TRUE.equals(e.getActive())).toList();
         } else if (status != null) {
             employees = employeeService.findByEmploymentStatus(status);
-        } else if (active != null && active) {
-            employees = employeeService.findActiveEmployees();
+        } else if (Boolean.FALSE.equals(active)) {
+            employees = employeeService.findByFilters(null, null, false, Pageable.unpaged()).getContent();
         } else {
             employees = employeeService.findActiveEmployees();
         }
@@ -106,6 +108,7 @@ public class EmployeeApiController {
         log.info("API: Update employee - id={}", id);
 
         Employee updated = toEntity(request);
+        keepStored(updated, request, employeeService.findById(id));
         Employee saved = employeeService.update(id, updated);
 
         log.info("API: Employee updated - id={}", saved.getId());
@@ -164,7 +167,43 @@ public class EmployeeApiController {
         return employeeSalaryComponentRepository.findByEmployeeId(employee.getId());
     }
 
+    /** A field that is not sent keeps the stored value; an empty string clears it. */
+    private static void keepStored(Employee e, EmployeeRequest r, Employee stored) {
+        e.setEmail(kept(r.email(), stored.getEmail()));
+        e.setPhone(kept(r.phone(), stored.getPhone()));
+        e.setAddress(kept(r.address(), stored.getAddress()));
+        e.setNpwp(kept(r.npwp(), stored.getNpwp()));
+        e.setNikKtp(kept(r.nikKtp(), stored.getNikKtp()));
+        e.setJobTitle(kept(r.jobTitle(), stored.getJobTitle()));
+        e.setDepartment(kept(r.department(), stored.getDepartment()));
+        e.setBankName(kept(r.bankName(), stored.getBankName()));
+        e.setBankAccountNumber(kept(r.bankAccountNumber(), stored.getBankAccountNumber()));
+        e.setBankAccountName(kept(r.bankAccountName(), stored.getBankAccountName()));
+        e.setBpjsKesehatanNumber(kept(r.bpjsKesehatanNumber(), stored.getBpjsKesehatanNumber()));
+        e.setBpjsKetenagakerjaanNumber(kept(r.bpjsKetenagakerjaanNumber(), stored.getBpjsKetenagakerjaanNumber()));
+        e.setNotes(kept(r.notes(), stored.getNotes()));
+        if (r.ptkpStatus() == null) {
+            e.setPtkpStatus(stored.getPtkpStatus());
+        }
+        if (r.employmentType() == null) {
+            e.setEmploymentType(stored.getEmploymentType());
+        }
+        if (r.employmentStatus() == null) {
+            e.setEmploymentStatus(stored.getEmploymentStatus());
+        }
+    }
+
+    private static String kept(String sent, String stored) {
+        if (sent == null) {
+            return stored;
+        }
+        return sent.isBlank() ? null : sent;
+    }
+
     private Employee toEntity(EmployeeRequest request) {
+        DataMaskingUtil.requireUnmasked(request.npwp(), "NPWP");
+        DataMaskingUtil.requireUnmasked(request.nikKtp(), "NIK");
+        DataMaskingUtil.requireUnmasked(request.bankAccountNumber(), "bank account number");
         Employee entity = new Employee();
         entity.setEmployeeId(request.employeeId());
         entity.setName(request.name());
@@ -180,6 +219,10 @@ public class EmployeeApiController {
         entity.setEmploymentStatus(request.employmentStatus() != null ? request.employmentStatus() : EmploymentStatus.ACTIVE);
         entity.setJobTitle(request.jobTitle());
         entity.setDepartment(request.department());
+        entity.setBankName(request.bankName());
+        entity.setBankAccountNumber(request.bankAccountNumber());
+        entity.setBankAccountName(request.bankAccountName());
+        entity.setNotes(request.notes());
         entity.setBpjsKesehatanNumber(request.bpjsKesehatanNumber());
         entity.setBpjsKetenagakerjaanNumber(request.bpjsKetenagakerjaanNumber());
         entity.setActive(true);
@@ -193,8 +236,8 @@ public class EmployeeApiController {
                 e.getName(),
                 e.getEmail(),
                 e.getPhone(),
-                e.getNpwp(),
-                e.getNikKtp(),
+                DataMaskingUtil.maskTail(e.getNpwp()),
+                DataMaskingUtil.maskTail(e.getNikKtp()),
                 e.getPtkpStatus(),
                 e.getHireDate(),
                 e.getResignDate(),
@@ -204,7 +247,13 @@ public class EmployeeApiController {
                 e.getDepartment(),
                 e.getBpjsKesehatanNumber(),
                 e.getBpjsKetenagakerjaanNumber(),
-                components.stream().map(SalaryAssignmentResponse::from).toList()
+                components.stream().map(SalaryAssignmentResponse::from).toList(),
+                e.getAddress(),
+                e.getBankName(),
+                DataMaskingUtil.maskTail(e.getBankAccountNumber()),
+                e.getBankAccountName(),
+                e.getNotes(),
+                e.isActive()
         );
     }
 
@@ -231,7 +280,12 @@ public class EmployeeApiController {
             String jobTitle,
             String department,
             String bpjsKesehatanNumber,
-            String bpjsKetenagakerjaanNumber
+            String bpjsKetenagakerjaanNumber,
+
+            String bankName,
+            String bankAccountNumber,
+            String bankAccountName,
+            String notes
     ) {}
 
     public record EmployeeResponse(
@@ -251,7 +305,13 @@ public class EmployeeApiController {
             String department,
             String bpjsKesehatanNumber,
             String bpjsKetenagakerjaanNumber,
-            List<SalaryAssignmentResponse> salaryComponents
+            List<SalaryAssignmentResponse> salaryComponents,
+            String address,
+            String bankName,
+            String bankAccountNumber,
+            String bankAccountName,
+            String notes,
+            boolean active
     ) {}
 
     public record SalaryAssignmentRequest(
