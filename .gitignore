@@ -54,3 +54,7 @@ logs
 ### Python ###
 __pycache__/
 *.py[cod]
+dev/.env
+dev/data/
+web/node_modules/
+web/dist/
