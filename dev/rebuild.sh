@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Compile this checkout (also a git worktree, with uncommitted changes) and restart the dev app with the new classes.
+# Run up.sh first. `docker compose -f compose.yml -f compose.live.yml up -d app` switches the app to live files.
 # Fast: incremental, in its own copy, so it does not wait for a test run. A new dependency in pom.xml needs up.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -12,8 +13,9 @@ rsync -a .mvn mvnw pom.xml lombok.config "$ctx/"
 (cd "$ctx" && ./mvnw -q compile -Djacoco.skip=true -Dskip.npm=true -Dskip.installnodenpm=true 2>&1 | grep -v '^WARNING' || true; exit ${PIPESTATUS[0]})
 export DEV_UID=$(id -u) DEV_GID=$(id -g)
 cd dev
-docker compose up -d --no-recreate app >/dev/null 2>&1
-docker compose restart app >/dev/null 2>&1
+live="docker compose -f compose.yml -f compose.live.yml"
+$live up -d --no-recreate app >/dev/null 2>&1
+$live restart app >/dev/null 2>&1
 # Ask the port: the container health check runs only every 30 seconds.
 for _ in $(seq 120); do
     curl -fs -o /dev/null http://127.0.0.1:3180/actuator/health/liveness && echo "Numa dev is up" && exit
