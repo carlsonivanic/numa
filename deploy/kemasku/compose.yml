@@ -1,4 +1,4 @@
-# Numa for Kemasku: https://acc.kemasku.id (also kemasku.kkvj.my.id). Copied to ~/apps/numa-kemasku by deploy/numa/deploy.sh. Own database, key and data; shares only the numa:local image.
+# Numa for Kemasku: https://acc.kemasku.id. Copied to ~/apps/numa-kemasku by deploy/numa/deploy.sh. Own database, key and data; shares only the numa:local image.
 name: numa-kemasku
 services:
   db:

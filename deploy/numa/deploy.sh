@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 SITE=~/sites/numa
 # instance folder in deploy/, live folder, public host
-INSTANCES=("numa ~/apps/numa numa.kkvj.my.id" "kemasku ~/apps/numa-kemasku kemasku.kkvj.my.id")
+INSTANCES=("numa ~/apps/numa numa.kkvj.my.id" "kemasku ~/apps/numa-kemasku acc.kemasku.id")
 [ -z "$(git status --porcelain -- src web deploy/numa deploy/kemasku)" ] || { echo "Commit first." >&2; exit 1; }
 for i in "${INSTANCES[@]}"; do
   read -r _ live _ <<<"$i"; live=${live/#\~/$HOME}
