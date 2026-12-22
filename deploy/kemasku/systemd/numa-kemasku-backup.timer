@@ -1,0 +1,9 @@
+[Unit]
+Description=Numa Kemasku nightly backup
+
+[Timer]
+OnCalendar=*-*-* 03:55:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

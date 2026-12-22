@@ -1,0 +1,57 @@
+# Numa for Kemasku: https://kemasku.kkvj.my.id. Copied to ~/apps/numa-kemasku by deploy/numa/deploy.sh. Own database, key and data; shares only the numa:local image.
+name: numa-kemasku
+services:
+  db:
+    image: postgres:18-alpine
+    container_name: numa-kemasku-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: accountingdb
+      POSTGRES_USER: accounting
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - ./db:/var/lib/postgresql
+    healthcheck:
+      # TCP: the temporary server of the first init listens on the socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U accounting -d accountingdb"]
+      interval: 5s
+      retries: 30
+    networks: [internal]
+  app:
+    image: numa:local
+    container_name: numa-kemasku-app
+    user: "1000:1000"
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment: &appenv
+      DATABASE_URL: jdbc:postgresql://db:5432/accountingdb?sslmode=disable
+      DATABASE_USERNAME: accounting
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?}
+      APP_SETUP_ENABLED: "false"
+      APP_BASE_URL: https://kemasku.kkvj.my.id
+      SERVER_SERVLET_SESSION_TIMEOUT: 2h
+      JAVA_OPTS: -Xmx768m -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError
+    volumes:
+      - ./documents:/opt/app/documents
+      - ./logs:/opt/app/logs
+    networks: [internal, hosting_default]
+  # One-shot migration. Users keep their passwords. The first run also passes APP_BOOTSTRAP_ADMIN_* with -e.
+  bootstrap:
+    image: numa:local
+    user: "1000:1000"
+    profiles: [bootstrap]
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      <<: *appenv
+      SPRING_PROFILES_ACTIVE: bootstrap
+      APP_BOOTSTRAP_EXIT_AFTER_MIGRATE: "true"
+    volumes:
+      - ./logs:/opt/app/logs
+    networks: [internal]
+networks:
+  internal: {}
+  hosting_default:
+    external: true
