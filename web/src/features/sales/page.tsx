@@ -1,12 +1,9 @@
-import { NotBuilt } from '@/components/shell/stub'
-
-const tabs = [
-  { to: '/sales', label: 'Quotes and invoices', end: true },
-  { to: '/sales/customers', label: 'Customers' },
-  { to: '/sales/owed', label: 'Owed to you' },
-  { to: '/sales/projects', label: 'Projects' },
-]
+import { useSearchParams, Navigate } from 'react-router'
+import { DocList } from './shared/doc-list'
 
 export default function SalesPage() {
-  return <NotBuilt title="Sales" tabs={tabs} />
+  const [params] = useSearchParams()
+  // The New menu and shortcuts may point here for a customer.
+  if (params.get('new') === 'customer') return <Navigate to="/sales/customers?new=customer" replace />
+  return <DocList side="sales" />
 }

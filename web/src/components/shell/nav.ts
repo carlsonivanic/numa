@@ -1,5 +1,5 @@
 import {
-  ArrowDownLeft, ArrowsLeftRight, ArrowUpRight, Bank, Buildings, ChartBar, FileText, GearSix, House, Package, Percent,
+  ArrowDownLeft, ArrowsLeftRight, ArrowUpRight, Buildings, ChartBar, FileText, GearSix, House, Package, Percent,
   Receipt, Scroll, Storefront, Users, UsersThree, Wallet, type Icon,
 } from '@phosphor-icons/react'
 
@@ -32,7 +32,7 @@ export const NEW_ACTIONS: (NavItem & { key: string })[] = [
   { key: 'transfer', to: '/money?new=transfer', label: 'Move money', icon: ArrowsLeftRight, perm: ['TRANSACTION_CREATE'] },
   { key: 'quote', to: '/sales?new=quote', label: 'Quote', icon: Scroll, perm: ['INVOICE_CREATE'] },
   { key: 'invoice', to: '/sales?new=invoice', label: 'Invoice', icon: FileText, perm: ['INVOICE_CREATE'] },
-  { key: 'bill', to: '/purchases?new=bill', label: 'Bill', icon: Bank, perm: ['BILL_CREATE'] },
+  { key: 'bill', to: '/purchases?new=bill', label: 'Bill', icon: Receipt, perm: ['BILL_CREATE'] },
   { key: 'customer', to: '/sales/customers?new=customer', label: 'Customer', icon: Users, perm: ['CLIENT_CREATE'] },
   { key: 'vendor', to: '/purchases/vendors?new=vendor', label: 'Vendor', icon: Buildings, perm: ['VENDOR_CREATE'] },
 ]

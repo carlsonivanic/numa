@@ -125,7 +125,10 @@ export function InOutBars({
   onSelect,
   loading,
   height = 200,
+  names = { in: 'Money in', out: 'Money out' },
 }: {
+  /** What the two series are called. */
+  names?: { in: string; out: string }
   data: { month: string; in: number; out: number }[]
   selected?: string | null
   onSelect?: (month: string | null) => void
@@ -147,7 +150,7 @@ export function InOutBars({
             <div key={key}>
               <span className="flex items-center gap-1.5 text-caption text-muted">
                 <span aria-hidden="true" className={`size-2.5 rounded-[3px] ${key === 'in' ? 'bg-chart-in' : 'bg-chart-out'}`} />
-                Money {key}
+                {names[key]}
               </span>
               <Money value={shown[key]} size="stat" />
             </div>
@@ -157,7 +160,7 @@ export function InOutBars({
       <ul className="sr-only">
         {data.map((d) => (
           <li key={d.month}>
-            {formatMonth(d.month, true)}: in {formatRp(d.in)}, out {formatRp(d.out)}
+            {formatMonth(d.month, true)}: {names.in} {formatRp(d.in)}, {names.out} {formatRp(d.out)}
           </li>
         ))}
       </ul>

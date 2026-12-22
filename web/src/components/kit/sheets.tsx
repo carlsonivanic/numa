@@ -151,6 +151,9 @@ export function FormSheet({
   busy,
   error,
   dirty,
+  wide,
+  secondary,
+  summary,
   children,
 }: {
   open: boolean
@@ -161,6 +164,12 @@ export function FormSheet({
   busy?: boolean
   error?: string | null
   dirty?: boolean
+  /** A wider dialog, for documents with lines. */
+  wide?: boolean
+  /** A second save button, left of the main one. */
+  secondary?: { label: string; onClick: () => void }
+  /** Stays visible above the buttons, e.g. the total. */
+  summary?: ReactNode
   children: ReactNode
 }) {
   const mobile = useIsMobile()
@@ -190,6 +199,11 @@ export function FormSheet({
       {busy ? 'Saving…' : submitLabel}
     </Button>
   )
+  const other = secondary && (
+    <Button variant="secondary" size="lg" disabled={busy} onClick={secondary.onClick} className="max-md:w-full md:h-10">
+      {secondary.label}
+    </Button>
+  )
   return (
     <>
       {mobile ? (
@@ -206,7 +220,13 @@ export function FormSheet({
               <Drawer.Title className="text-section">{title}</Drawer.Title>
             </div>
           }
-          footer={action}
+          footer={
+            <div className="flex flex-col gap-2">
+              {summary}
+              {action}
+              {other}
+            </div>
+          }
           bodyClassName="pb-4"
         >
           {form}
@@ -217,7 +237,10 @@ export function FormSheet({
             <Dialog.Overlay className="fade fixed inset-0 z-40 bg-scrim" />
             <Dialog.Content
               aria-describedby={undefined}
-              className="pop fixed inset-0 z-50 m-auto flex h-fit max-h-[88dvh] w-[calc(100%-2rem)] max-w-[460px] flex-col rounded-xl bg-surface shadow-float outline-none"
+              className={cn(
+                'pop fixed inset-0 z-50 m-auto flex h-fit max-h-[88dvh] w-[calc(100%-2rem)] flex-col rounded-xl bg-surface shadow-float outline-none',
+                wide ? 'max-w-[720px]' : 'max-w-[460px]',
+              )}
             >
               <div className="flex h-14 shrink-0 items-center justify-between pr-3 pl-5">
                 <Dialog.Title className="text-section">{title}</Dialog.Title>
@@ -228,10 +251,12 @@ export function FormSheet({
                 </Dialog.Close>
               </div>
               <div className="min-h-0 overflow-y-auto px-5 pb-4">{form}</div>
-              <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
+              <div className="flex items-center justify-end gap-2 border-t border-line px-5 py-3">
+                {summary && <div className="mr-auto min-w-0">{summary}</div>}
                 <Button variant="ghost" onClick={() => change(false)}>
                   Cancel
                 </Button>
+                {other}
                 {action}
               </div>
             </Dialog.Content>

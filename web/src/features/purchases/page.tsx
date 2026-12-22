@@ -1,11 +1,8 @@
-import { NotBuilt } from '@/components/shell/stub'
-
-const tabs = [
-  { to: '/purchases', label: 'Bills', end: true },
-  { to: '/purchases/vendors', label: 'Vendors' },
-  { to: '/purchases/owe', label: 'You owe' },
-]
+import { Navigate, useSearchParams } from 'react-router'
+import { DocList } from '@/features/sales/shared/doc-list'
 
 export default function PurchasesPage() {
-  return <NotBuilt title="Purchases" tabs={tabs} />
+  const [params] = useSearchParams()
+  if (params.get('new') === 'vendor') return <Navigate to="/purchases/vendors?new=vendor" replace />
+  return <DocList side="purchases" />
 }
