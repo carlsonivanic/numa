@@ -3,6 +3,7 @@ package com.artivisi.accountingfinance.config;
 import com.artivisi.accountingfinance.entity.User;
 import com.artivisi.accountingfinance.repository.UserRepository;
 import com.artivisi.accountingfinance.service.CompanyConfigService;
+import com.artivisi.accountingfinance.service.VersionInfoService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Component;
@@ -20,13 +21,16 @@ public class ThemeInterceptor implements HandlerInterceptor {
 
     private final CompanyConfigService companyConfigService;
     private final UserRepository userRepository;
+    private final VersionInfoService versionInfoService;
 
     public ThemeInterceptor(ThemeConfig themeConfig, DemoModeConfig demoModeConfig,
-                            CompanyConfigService companyConfigService, UserRepository userRepository) {
+                            CompanyConfigService companyConfigService, UserRepository userRepository,
+                            VersionInfoService versionInfoService) {
         this.themeConfig = themeConfig;
         this.demoModeConfig = demoModeConfig;
         this.companyConfigService = companyConfigService;
         this.userRepository = userRepository;
+        this.versionInfoService = versionInfoService;
     }
 
     @Override
@@ -40,6 +44,7 @@ public class ThemeInterceptor implements HandlerInterceptor {
                 String username = request.getUserPrincipal().getName();
                 modelAndView.addObject("shellUser", userRepository.findByUsername(username)
                         .map(User::getFullName).filter(n -> !n.isBlank()).orElse(username));
+                modelAndView.addObject("shellVersion", versionInfoService.getVersion());
                 modelAndView.addObject("shellCompany", companyConfigService.getConfig().getCompanyName());
             }
             if (modelAndView.getViewName() != null && modelAndView.getViewName().endsWith("print")) {

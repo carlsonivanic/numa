@@ -540,7 +540,7 @@ function StatementScreen({ bank, statement }: { bank: BankGroup; statement: Stat
               )}
             </Group>
           </Section>
-          <Section title={current ? 'Book entries' : 'In the books only'} className="sticky top-16">
+          <Section title={current ? 'Book entries' : 'In the books only'} className="sticky top-4">
             <div className="max-h-[calc(100dvh-8rem)] overflow-y-auto">{bookList}</div>
           </Section>
         </div>

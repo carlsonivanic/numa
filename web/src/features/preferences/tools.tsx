@@ -69,7 +69,7 @@ function GroupList({ groups, start }: { groups: Groups; start: string | null }) 
   }, [])
 
   return (
-    <nav aria-label="Tool groups" className="sticky top-16 flex max-h-[calc(100dvh-5rem)] flex-col gap-0.5 self-start overflow-y-auto max-lg:hidden">
+    <nav aria-label="Tool groups" className="sticky top-6 flex max-h-[calc(100dvh-3rem)] flex-col gap-0.5 self-start overflow-y-auto max-lg:hidden">
       {groups.map((g) => (
         <button
           key={g.slug}
@@ -174,7 +174,7 @@ export function Tools() {
           <div className="@container min-w-0">
             {recentSection}
             {groups.map((g) => (
-              <section key={g.slug} id={`tools-${g.slug}`} className="mb-6 scroll-mt-16">
+              <section key={g.slug} id={`tools-${g.slug}`} className="mb-6 scroll-mt-5">
                 <div className="flex min-h-8 flex-wrap items-baseline gap-x-2.5 px-1 pb-1">
                   <h2 className="text-section">{g.title}</h2>
                   <p className="text-caption text-muted">{g.purpose}</p>

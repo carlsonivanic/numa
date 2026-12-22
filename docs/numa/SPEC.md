@@ -25,7 +25,7 @@ Frontend = a new React app in `web/`. Live: https://numa.kkvj.my.id. Balaka and 
 | (bottom) Tools | `/preferences/tools` | |
 | (bottom) Settings | `/preferences` | Company, Bank accounts, Categories, Months, Users |
 
-- Sidebar items hide when the user has no permission. Top bar: search (Cmd/Ctrl+K), one "New" button.
+- Sidebar items hide when the user has no permission. There is no top bar on desktop: the sidebar holds the toggle, search (Cmd/Ctrl+K), one "New" button, the sections, Tools, Settings, the account and the app version (commit day and commit).
 - "New" menu, same list on mobile: Money in, Money out, Move money, Manual journal, Quote, Invoice, Bill, Customer, Vendor.
 - Mobile (< 768 px): bottom tab bar Home, Transactions, [+], Sales, More. [+] opens the New sheet. More = list of the other sections, Tools and Settings. Detail pages push with a back chevron.
 - Search accepts everyday words in English and Indonesian, questions ("cara tambah jurnal"), half words and typing mistakes. Pages and forms: `web/src/features/search/catalog.ts` (add names there, and a case in `catalog.test.ts`). Records: server, package `search`.

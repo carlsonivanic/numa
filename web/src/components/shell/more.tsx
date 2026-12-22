@@ -2,6 +2,7 @@ import { Group, ListRow, PageHeader, Section } from '@/components/kit/page'
 import { useSession } from '@/lib/session'
 import { useAccountActions } from './account'
 import { SECTIONS, SETTINGS, TOOLS } from './nav'
+import { VersionLine } from './version'
 
 /** Phone "More" tab: the sections that are not in the tab bar, then the account. */
 export default function MorePage() {
@@ -27,6 +28,7 @@ export default function MorePage() {
           ))}
         </Group>
       </Section>
+      <VersionLine className="-mt-2 flex min-h-11 items-center justify-center" />
       {account.dialog}
     </>
   )

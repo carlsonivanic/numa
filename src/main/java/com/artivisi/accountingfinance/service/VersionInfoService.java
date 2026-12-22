@@ -5,6 +5,11 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.PropertySource;
 import org.springframework.stereotype.Service;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+
 @Service
 @Slf4j
 @PropertySource(value = "classpath:git.properties", ignoreResourceNotFound = true)
@@ -55,5 +60,15 @@ public class VersionInfoService {
 
     public String getBuildTime() {
         return buildTime;
+    }
+
+    /** Commit day (Jakarta) and commit, the same text as the app build in web/vite.config.ts. */
+    public String getVersion() {
+        try {
+            return OffsetDateTime.parse(gitCommitTime).atZoneSameInstant(ZoneId.of("Asia/Jakarta"))
+                    .format(DateTimeFormatter.ofPattern("yyyy.MM.dd")) + " (" + gitCommitShort + ")";
+        } catch (DateTimeParseException e) {
+            return gitCommitShort;
+        }
     }
 }

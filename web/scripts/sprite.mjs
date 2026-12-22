@@ -5,7 +5,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 const names = `archive arrow-down arrow-down-left arrow-left arrow-right arrow-up arrow-up-right arrows-clockwise arrows-left-right
-bank bell book-open books buildings calculator calendar-blank calendar-check calendar-dots caret-down caret-left caret-right caret-up
+bank bell book-open books buildings calculator calendar-blank calendar-check calendar-dots caret-down caret-left caret-right caret-up caret-up-down
 chart-bar chart-line chart-line-down check check-circle check-square clock clock-counter-clockwise coins copy database device-mobile
 dots-three dots-three-vertical download-simple envelope eye factory file file-arrow-up file-csv file-magnifying-glass file-pdf
 file-text files floppy-disk folder-simple funnel-simple gavel gear-six hand-coins hourglass house identification-card info key link

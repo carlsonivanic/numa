@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
@@ -7,6 +8,10 @@ import { VitePWA } from 'vite-plugin-pwa'
 import spaRoutes from './spa-routes.json' with { type: 'json' }
 
 const BACKEND = 'http://127.0.0.1:3180'
+// Commit day (Jakarta) and commit: the same text as VersionInfoService.getVersion() on the server.
+const version = execSync('git log -1 --format="%cd (%h)" --abbrev=7 --date=format-local:%Y.%m.%d', { env: { ...process.env, TZ: 'Asia/Jakarta' } })
+  .toString()
+  .trim()
 const sections = spaRoutes.filter((p) => p !== '/').map((p) => p.slice(1))
 const spa = new RegExp(`^/(?:(?:${sections.join('|')})(?:[/?].*)?|\\?.*)?$`)
 
@@ -34,6 +39,7 @@ const signinRedirect: Plugin = {
 }
 
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(version) },
   preview: { port: 3181, strictPort: true, proxy: {} },
   resolve: { alias: { '@': resolve(import.meta.dirname, 'src') } },
   server: {
