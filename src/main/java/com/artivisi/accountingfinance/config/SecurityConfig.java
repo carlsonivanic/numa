@@ -76,6 +76,8 @@ public class SecurityConfig {
                     .requestMatchers("/forgot-password", "/reset-password").permitAll()
                     .requestMatchers("/setup", "/setup/**").permitAll()
                     .requestMatchers("/api/telegram/webhook").permitAll()
+                    // The web app asks who it is before sign-in and gets the CSRF token here.
+                    .requestMatchers("/api/numa/session").permitAll()
                     // Device flow endpoints (unauthenticated)
                     .requestMatchers("/api/device/**").permitAll()
                     // OAuth2 client_credentials token endpoint (authenticates via client secret)

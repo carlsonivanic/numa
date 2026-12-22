@@ -27,11 +27,15 @@ public class RateLimitService {
     private static final int API_MAX_REQUESTS = 100;
     private static final int API_WINDOW_SECONDS = 60;
 
+    /** Signed-in web app: one page makes several calls. */
+    private static final int SESSION_API_MAX_REQUESTS = 600;
+
     private static final int GENERAL_MAX_REQUESTS = 300;
     private static final int GENERAL_WINDOW_SECONDS = 60;
 
     private final Map<String, RateLimitInfo> loginLimits = new ConcurrentHashMap<>();
     private final Map<String, RateLimitInfo> apiLimits = new ConcurrentHashMap<>();
+    private final Map<String, RateLimitInfo> sessionApiLimits = new ConcurrentHashMap<>();
     private final Map<String, RateLimitInfo> generalLimits = new ConcurrentHashMap<>();
 
     /**
@@ -49,6 +53,13 @@ public class RateLimitService {
      */
     public boolean isApiAllowed(String ipAddress) {
         return isAllowed(apiLimits, ipAddress, API_MAX_REQUESTS, API_WINDOW_SECONDS, "API");
+    }
+
+    /**
+     * Check if an API request of a signed-in web session is allowed for the given IP.
+     */
+    public boolean isSessionApiAllowed(String ipAddress) {
+        return isAllowed(sessionApiLimits, ipAddress, SESSION_API_MAX_REQUESTS, API_WINDOW_SECONDS, "SESSION_API");
     }
 
     /**
@@ -146,6 +157,7 @@ public class RateLimitService {
         Instant now = Instant.now();
         loginLimits.entrySet().removeIf(e -> e.getValue().isExpired(now, LOGIN_WINDOW_SECONDS));
         apiLimits.entrySet().removeIf(e -> e.getValue().isExpired(now, API_WINDOW_SECONDS));
+        sessionApiLimits.entrySet().removeIf(e -> e.getValue().isExpired(now, API_WINDOW_SECONDS));
         generalLimits.entrySet().removeIf(e -> e.getValue().isExpired(now, GENERAL_WINDOW_SECONDS));
     }
 

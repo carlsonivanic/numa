@@ -7,6 +7,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpHeaders;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -79,7 +83,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
         }
 
         // Apply rate limiting to API endpoints
-        if (path.startsWith("/api/") && !rateLimitService.isApiAllowed(clientIp)) {
+        if (path.startsWith("/api/") && !(isSessionCall(request)
+                ? rateLimitService.isSessionApiAllowed(clientIp)
+                : rateLimitService.isApiAllowed(clientIp))) {
             log.warn("Rate limit exceeded for API from IP: {}", LogSanitizer.ipAddress(clientIp));
 
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
@@ -90,6 +96,13 @@ public class RateLimitFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    /** Signed in by session cookie. This filter runs after the security chain, so the context is set. */
+    private static boolean isSessionCall(HttpServletRequest request) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return request.getHeader(HttpHeaders.AUTHORIZATION) == null && auth != null && auth.isAuthenticated()
+                && !(auth instanceof AnonymousAuthenticationToken);
     }
 
     /**

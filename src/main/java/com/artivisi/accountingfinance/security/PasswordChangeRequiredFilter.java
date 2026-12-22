@@ -29,7 +29,7 @@ import java.util.List;
  * pending second-factor verification is answered first.
  */
 @Component
-@Order(3)
+@Order(4)
 @RequiredArgsConstructor
 public class PasswordChangeRequiredFilter extends OncePerRequestFilter {
 
@@ -43,7 +43,7 @@ public class PasswordChangeRequiredFilter extends OncePerRequestFilter {
      * verify or enrol there, so redirecting them here would loop. Order for a new administrator: second
      * factor, then password change.
      */
-    private static final List<String> ALLOWED_PATHS = List.of(CHANGE_PATH, "/logout", "/login", "/error", "/favicon.svg",
+    private static final List<String> ALLOWED_PATHS = List.of(CHANGE_PATH, "/logout", "/login", "/error", "/favicon.svg", "/api/numa/session",
             "/mfa-verify", "/settings/mfa", "/settings/mfa/enable", "/settings/mfa/disable", "/settings/mfa/recovery-codes");
     private static final List<String> ALLOWED_PREFIXES = List.of("/css/", "/js/", "/img/", "/themes/", "/webjars/");
     /** Read-only paths the page layout loads; the write side of the same path stays blocked. */
