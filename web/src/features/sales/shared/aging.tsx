@@ -19,7 +19,7 @@ const inAge: Record<AgeKey, (days: number) => boolean> = {
 }
 
 /** "Owed to you" and "You owe". */
-export function AgingPage({ side }: { side: Side }) {
+export function AgingPage({ side, embedded }: { side: Side; /** Inside an account page: no header, no own panel. */ embedded?: boolean }) {
   const sales = side === 'sales'
   const kind = sales ? 'invoice' : 'bill'
   const detail = useDetailParam('doc')
@@ -40,7 +40,7 @@ export function AgingPage({ side }: { side: Side }) {
 
   return (
     <>
-      <PageHeader title={sales ? 'Sales' : 'Purchases'} tabs={sales ? SALES_TABS : PURCHASE_TABS} />
+      {!embedded && <PageHeader title={sales ? 'Sales' : 'Purchases'} tabs={sales ? SALES_TABS : PURCHASE_TABS} />}
       {query.isError ? (
         <Group>
           <ErrorState message={query.error.message} onRetry={() => void query.refetch()} />
@@ -55,7 +55,7 @@ export function AgingPage({ side }: { side: Side }) {
           </Group>
         </>
       ) : (
-        <div className="grid grid-cols-1 items-start gap-x-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
+        <div className={cn('grid grid-cols-1 items-start gap-x-6', !embedded && 'lg:grid-cols-[22rem_minmax(0,1fr)]')}>
           <Section>
             <Group className="p-4 md:p-5">
               <p className="text-caption font-medium text-muted">
@@ -66,9 +66,11 @@ export function AgingPage({ side }: { side: Side }) {
               {data.ledgerBalance != null && Math.abs(data.difference ?? 0) >= 1 && (
                 <p className="mt-3 text-caption text-muted">
                   The books show {formatRp(data.ledgerBalance)}. The open {kind}s add up to {formatRp(data.total)}.{' '}
-                  <Link className="font-medium text-primary" to={account ? `/insights/explore?account=${account.id}` : '/insights/explore'}>
-                    See the entries
-                  </Link>
+                  {!embedded && (
+                    <Link className="font-medium text-primary" to={account ? `/insights/explore?account=${account.id}` : '/insights/explore'}>
+                      See the entries
+                    </Link>
+                  )}
                 </p>
               )}
             </Group>
@@ -139,7 +141,7 @@ export function AgingPage({ side }: { side: Side }) {
           </Section>
         </div>
       )}
-      <DocPanel />
+      {!embedded && <DocPanel />}
     </>
   )
 }

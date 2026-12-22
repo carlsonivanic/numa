@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { CaretUpDown, Check, Plus } from '@phosphor-icons/react'
 import { Command } from 'cmdk'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { fieldStyles } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { Popup } from './popup'
@@ -10,6 +10,8 @@ export interface PickerOption {
   id: string
   label: string
   hint?: string
+  /** Heading above the option. Options of one group must be next to each other. */
+  group?: string
 }
 
 function useDebounced<T>(value: T, ms: number) {
@@ -99,9 +101,12 @@ export function PickerField({
             </p>
           )}
           {options.data?.length === 0 && <p className="px-2.5 py-3 text-muted">No match.</p>}
-          {options.data?.map((option) => (
+          {options.data?.map((option, i) => (
+            <Fragment key={option.id}>
+            {option.group && option.group !== options.data[i - 1]?.group && (
+              <p className="px-2.5 pt-2 pb-1 text-label font-semibold text-muted">{option.group}</p>
+            )}
             <Command.Item
-              key={option.id}
               value={option.id}
               className={itemStyle}
               onSelect={() => {
@@ -113,6 +118,7 @@ export function PickerField({
               {option.hint && <span className="num shrink-0 text-caption text-muted">{option.hint}</span>}
               <Check size={16} weight="bold" className={cn('shrink-0 text-primary', value?.id !== option.id && 'invisible')} />
             </Command.Item>
+            </Fragment>
           ))}
           {onCreate && (
             <Command.Item

@@ -29,9 +29,24 @@ function useDrawOnce() {
   return { isAnimationActive: !drawn && !reduced, animationDuration: 600, onAnimationEnd: () => setDrawn(true) }
 }
 
-function Plot({ height, children }: { height: number; children: ReactNode }) {
+const AXIS = 48
+const RIGHT = 4
+
+/**
+ * `onPick` gets the position of a click or tap inside the plot, 0 to 1. Recharts has no active point yet on a
+ * tap (or a click without a move before it), so the position decides.
+ */
+function Plot({ height, onPick, children }: { height: number; onPick?: (at: number) => void; children: ReactNode }) {
   return (
-    <div aria-hidden="true" className="touch-pan-y select-none [&_*:focus]:outline-none" style={{ height }}>
+    <div
+      aria-hidden="true"
+      className={`touch-pan-y select-none [&_*:focus]:outline-none ${onPick ? '[&_*]:cursor-pointer' : ''}`}
+      style={{ height }}
+      onClick={(e) => {
+        const box = e.currentTarget.getBoundingClientRect()
+        onPick?.(Math.min(1, Math.max(0, (e.clientX - box.left - AXIS) / (box.width - AXIS - RIGHT))))
+      }}
+    >
       {children}
     </div>
   )
@@ -78,22 +93,17 @@ export function BalanceArea({
           <p className="sr-only">
             {formatRp(first.balance)} on {formatDate(first.date)}, {formatRp(last.balance)} on {formatDate(last.date)}.
           </p>
-          <Plot height={height}>
+          <Plot height={height} onPick={onPointClick && ((at) => onPointClick(data[Math.round(at * (data.length - 1))]))}>
             <ResponsiveContainer>
               <AreaChart
                 data={data}
-                margin={{ top: 8, right: 4, bottom: 0, left: 0 }}
+                margin={{ top: 8, right: RIGHT, bottom: 0, left: 0 }}
                 accessibilityLayer={false}
                 {...hover.chartProps}
-                onClick={(state) => {
-                  const clicked = data[Number(state.activeTooltipIndex ?? NaN)]
-                  if (clicked) onPointClick?.(clicked)
-                }}
-                style={{ cursor: onPointClick ? 'pointer' : undefined }}
               >
                 <CartesianGrid vertical={false} stroke="var(--color-line)" />
-                <XAxis dataKey="date" {...axis} tickFormatter={formatDay} minTickGap={48} tickMargin={6} />
-                <YAxis {...axis} width={48} tickFormatter={formatShort} tickCount={5} domain={['auto', 'auto']} />
+                <XAxis dataKey="date" {...axis} tickFormatter={first && last && Date.parse(last.date) - Date.parse(first.date) > 366 * 864e5 ? (d: string) => formatMonth(d, true) : formatDay} minTickGap={48} tickMargin={6} />
+                <YAxis {...axis} width={AXIS} tickFormatter={formatShort} tickCount={5} domain={['auto', 'auto']} />
                 <Tooltip content={() => null} cursor={{ stroke: 'var(--color-muted)', strokeWidth: 1 }} />
                 <Area
                   dataKey="balance"
@@ -126,7 +136,10 @@ export function InOutBars({
   loading,
   height = 200,
   names = { in: 'Money in', out: 'Money out' },
+  formatKey = formatMonth,
 }: {
+  /** Label of a bar pair when the keys are not months (days, weeks). */
+  formatKey?: (key: string, long?: boolean) => string
   /** What the two series are called. */
   names?: { in: string; out: string }
   data: { month: string; in: number; out: number }[]
@@ -144,7 +157,7 @@ export function InOutBars({
   return (
     <figure>
       <figcaption>
-        <div className="text-caption font-medium text-muted">{formatMonth(shown.month, true)}</div>
+        <div className="text-caption font-medium text-muted">{formatKey(shown.month, true)}</div>
         <div className="flex flex-wrap gap-x-6">
           {(['in', 'out'] as const).map((key) => (
             <div key={key}>
@@ -160,28 +173,32 @@ export function InOutBars({
       <ul className="sr-only">
         {data.map((d) => (
           <li key={d.month}>
-            {formatMonth(d.month, true)}: {names.in} {formatRp(d.in)}, {names.out} {formatRp(d.out)}
+            {formatKey(d.month, true)}: {names.in} {formatRp(d.in)}, {names.out} {formatRp(d.out)}
           </li>
         ))}
       </ul>
-      <Plot height={height}>
+      <Plot
+        height={height}
+        onPick={
+          onSelect &&
+          ((at) => {
+            const clicked = data[Math.min(data.length - 1, Math.floor(at * data.length))]
+            onSelect(selected === clicked.month ? null : clicked.month)
+          })
+        }
+      >
         <ResponsiveContainer>
           <BarChart
             data={data}
             barGap={2}
             barCategoryGap="22%"
-            margin={{ top: 12, right: 4, bottom: 0, left: 0 }}
+            margin={{ top: 12, right: RIGHT, bottom: 0, left: 0 }}
             accessibilityLayer={false}
             {...hover.chartProps}
-            onClick={(state) => {
-              const clicked = data[Number(state.activeTooltipIndex ?? NaN)]
-              if (clicked) onSelect?.(selected === clicked.month ? null : clicked.month)
-            }}
-            style={{ cursor: onSelect ? 'pointer' : undefined }}
           >
             <CartesianGrid vertical={false} stroke="var(--color-line)" />
-            <XAxis dataKey="month" {...axis} tickFormatter={(m: string) => formatMonth(m)} interval="preserveStartEnd" tickMargin={6} />
-            <YAxis {...axis} width={48} tickFormatter={formatShort} tickCount={5} />
+            <XAxis dataKey="month" {...axis} tickFormatter={(m: string) => formatKey(m)} interval="preserveStartEnd" tickMargin={6} />
+            <YAxis {...axis} width={AXIS} tickFormatter={formatShort} tickCount={5} />
             <Tooltip content={() => null} cursor={{ fill: 'var(--color-subtle)' }} />
             {(['in', 'out'] as const).map((key) => (
               <Bar key={key} dataKey={key} fill={`var(--color-chart-${key})`} radius={[4, 4, 0, 0]} maxBarSize={14} {...draw}>
