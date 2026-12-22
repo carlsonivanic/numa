@@ -3,19 +3,65 @@
 @source "../../resources/templates/**/*.html";
 @source "../../resources/static/js/searchable-select.js";
 
+/* Numa fonts and colours (docs/numa/DESIGN.md). Templates keep their Tailwind classes; the tokens change. */
+@font-face {
+    font-family: "Hanken Grotesk Variable";
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("/css/fonts/hanken-grotesk-latin-wght-normal.woff2") format("woff2-variations");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "Hanken Grotesk Variable";
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("/css/fonts/hanken-grotesk-latin-ext-wght-normal.woff2") format("woff2-variations");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 @theme {
-    /* Primary colors - Artivisi Blue (#2e3192) */
-    --color-primary-50: #eef0fb;
-    --color-primary-100: #dde1f7;
-    --color-primary-200: #bcc3ef;
-    --color-primary-300: #9aa5e7;
-    --color-primary-400: #7987df;
-    --color-primary-500: #5769d7;
-    --color-primary-600: #4654ac;
-    --color-primary-700: #2e3192;
-    --color-primary-800: #252878;
-    --color-primary-900: #1c1e5d;
-    --color-primary-950: #131443;
+    --font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+
+    /* Primary: Lagoon. 600 = #0B5F6B (main button). */
+    --color-primary-50: #eef6f7;
+    --color-primary-100: #e3f0f1;
+    --color-primary-200: #bfdcdf;
+    --color-primary-300: #8fc0c6;
+    --color-primary-400: #4a959f;
+    --color-primary-500: #137481;
+    --color-primary-600: #0b5f6b;
+    --color-primary-700: #094f59;
+    --color-primary-800: #074049;
+    --color-primary-900: #053139;
+    --color-primary-950: #032127;
+
+    /* Old pages use blue for actions and notes: same hue. */
+    --color-blue-50: var(--color-primary-50);
+    --color-blue-100: var(--color-primary-100);
+    --color-blue-200: var(--color-primary-200);
+    --color-blue-300: var(--color-primary-300);
+    --color-blue-400: var(--color-primary-400);
+    --color-blue-500: var(--color-primary-500);
+    --color-blue-600: var(--color-primary-600);
+    --color-blue-700: var(--color-primary-700);
+    --color-blue-800: var(--color-primary-800);
+    --color-blue-900: var(--color-primary-900);
+
+    /* Neutrals: background #F4F5F4, subtle #ECEEED, line #DDE2E0, muted #5C6B68, ink #15211F. */
+    --color-gray-50: #f4f5f4;
+    --color-gray-100: #eceeed;
+    --color-gray-200: #dde2e0;
+    --color-gray-300: #c9d0ce;
+    --color-gray-400: #8c9a97;
+    --color-gray-500: #5c6b68;
+    --color-gray-600: #4b5956;
+    --color-gray-700: #36433f;
+    --color-gray-800: #22302d;
+    --color-gray-900: #15211f;
+    --color-gray-950: #0b1211;
+
+    --radius-lg: 0.625rem;
+    --radius-xl: 0.875rem;
 
     /* Accent colors - Artivisi Green (#58c034) */
     --color-accent-50: #f0fbe9;
@@ -29,6 +75,24 @@
     --color-accent-800: #244c15;
     --color-accent-900: #12260b;
     --color-accent-950: #091305;
+}
+
+/* Numa top bar: page title and user menu */
+.numa-title h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--color-gray-900);
+}
+#user-menu > summary::-webkit-details-marker {
+    display: none;
+}
+
+/* The audit log is a 12 column grid: scroll it on a phone instead of squeezing it. */
+#audit-log-table > * {
+    min-width: 48rem;
 }
 
 /* Alpine.js cloak */

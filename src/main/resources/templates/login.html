@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="|Login - ${theme.footerText}|">Login - Akunting</title>
-    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/numa.svg}">
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <link rel="stylesheet" th:href="@{${theme.themeCssPath}}">
 </head>
@@ -16,8 +16,8 @@
     <div class="w-full max-w-md">
         <!-- Logo and Title -->
         <div class="text-center mb-8">
-            <img th:src="@{${theme.logoPath}}" th:alt="${theme.footerText}" class="h-12 mx-auto mb-4">
-            <h1 class="text-2xl font-bold text-gray-900">Balaka</h1>
+            <img th:src="@{/img/numa.svg}" alt="Numa" class="h-12 mx-auto mb-4">
+            <h1 class="text-2xl font-bold text-gray-900">Numa</h1>
             <p class="text-gray-600 mt-1">Masuk ke akun Anda</p>
         </div>
 
@@ -82,7 +82,7 @@
                 </label>
 
                 <button id="btn-login" type="submit"
-                        class="w-full py-3 px-4 bg-primary-700 hover:bg-primary-800 text-white font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
+                        class="w-full py-3 px-4 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
                     Masuk
                 </button>
             </form>
@@ -94,7 +94,6 @@
         <!-- Footer -->
         <div class="text-center mt-8 space-y-1">
             <p class="text-sm text-gray-500" th:text="|&copy; 2025 ${theme.footerText}|">&copy; 2025 Balaka</p>
-            <p class="text-xs text-gray-400">Powered by Balaka</p>
         </div>
     </div>
 </body>
