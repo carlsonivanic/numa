@@ -84,13 +84,13 @@ export function PartyForm({
   const save = useMutation({
     mutationFn: () => {
       const { expenseCode, days, bankName, bankAccountNumber, bankAccountName, ...base } = form
-      // PUT replaces every field, so start from the record and keep what this form does not show.
+      // A vendor's masked number stays when the field is missing.
       const body = {
         ...party,
         ...base,
         email: base.email.trim(),
-        npwp: base.npwp.trim(),
-        nik: base.nik.trim(),
+        npwp: base.npwp.trim() || (party?.npwpMasked ? undefined : ''),
+        nik: base.nik.trim() || (party?.nikMasked ? undefined : ''),
         idType: party?.idType ?? 'TIN',
         ...(vendor && {
           defaultExpenseAccountCode: expenseCode || null,
@@ -116,9 +116,6 @@ export function PartyForm({
     if (!form.code.trim()) next.code = 'Enter a code.'
     if (form.email.trim() && !/^\S+@\S+\.\S+$/.test(form.email.trim())) next.email = 'This email address is not complete.'
     if (!vendor && form.npwp.trim() && !NPWP.test(form.npwp.trim())) next.npwp = 'Enter 16 digits, or the form 00.000.000.0-000.000.'
-    // The server masks a vendor's numbers. Saving without them would erase them.
-    if (party?.npwpMasked && !form.npwp.trim()) next.npwp = 'Type the NPWP again to keep it.'
-    if (party?.nikMasked && !form.nik.trim()) next.nik = 'Type the NIK again to keep it.'
     if (form.days && !/^\d{1,3}$/.test(form.days)) next.days = 'Enter a number of days.'
     return next
   }
@@ -153,8 +150,8 @@ export function PartyForm({
         {text('phone', 'Phone', { type: 'tel', maxLength: 50 })}
       </div>
       <Field label="Address">{(id) => <Textarea id={id} value={form.address} onChange={set('address')} />}</Field>
-      {text('npwp', 'NPWP (tax number)', { inputMode: 'numeric', maxLength: 20 }, party?.npwpMasked ? `The saved number ends in ${party.npwpMasked.slice(-4)}.` : undefined)}
-      {party?.nikMasked && text('nik', 'NIK', { inputMode: 'numeric', maxLength: 16 }, `The saved number ends in ${party.nikMasked.slice(-4)}.`)}
+      {text('npwp', 'NPWP (tax number)', { inputMode: 'numeric', maxLength: 20 }, party?.npwpMasked ? `The saved number ends in ${party.npwpMasked.slice(-4)}. Leave this empty to keep it.` : undefined)}
+      {party?.nikMasked && text('nik', 'NIK', { inputMode: 'numeric', maxLength: 16 }, `The saved number ends in ${party.nikMasked.slice(-4)}. Leave this empty to keep it.`)}
       {vendor && (
         <>
           {accounts.data && (

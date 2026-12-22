@@ -54,19 +54,18 @@ export function MovementForm({
   const unit = price ?? (usual ? Math.round(usual) : null)
   const needsPrice = kind !== 'count' || (difference !== null && difference > 0)
 
-  // The book entry of a purchase or sale needs a money account; only the app can say which.
+  // With a money account the server saves the book entry too.
   const accounts = useAccounts()
   const all = usable(accounts.data ?? [])
   const moneyChoices = all.filter((a) => a.isCashBank || (kind === 'in' && a.type === 'LIABILITY'))
-  const asksMoney = kind !== 'count' && can('TRANSACTION_EDIT') && moneyChoices.length > 0
+  const asksMoney = kind !== 'count' && can('TRANSACTION_POST') && moneyChoices.length > 0
   const moneyId = moneyChoices.find((a) => a.id === money)?.id ?? moneyChoices.find((a) => a.isCashBank)?.id ?? ''
-  const idOf = (code?: string | null) => all.find((a) => a.code === code)?.id
 
   const save = useMutation({
     mutationFn: async () => {
       const count = kind === 'count'
       const up = (difference ?? 0) > 0
-      const saved = await api<Movement>(`/api/inventory/${count ? 'adjustments' : kind === 'in' ? 'purchases' : 'sales'}`, {
+      return api<Movement>(`/api/inventory/${count ? 'adjustments' : kind === 'in' ? 'purchases' : 'sales'}`, {
         method: 'POST',
         body: {
           productId,
@@ -77,23 +76,9 @@ export function MovementForm({
           direction: count ? (up ? 'IN' : 'OUT') : undefined,
           referenceNumber: reference.trim() || undefined,
           notes: notes.trim() || (count ? 'Stock count' : undefined),
+          accountId: asksMoney ? moneyId || undefined : undefined,
         },
       })
-      if (asksMoney && saved.journalTransactionId) {
-        // Replaces every account of the entry, so send the product's accounts too.
-        const slots = {
-          BANK: moneyId,
-          PERSEDIAAN: idOf(product?.inventoryAccountCode),
-          HPP: idOf(product?.cogsAccountCode),
-          PENJUALAN: idOf(product?.salesAccountCode),
-        }
-        await api(`/api/transactions/${saved.journalTransactionId}`, {
-          method: 'PUT',
-          body: { accountSlots: Object.fromEntries(Object.entries(slots).filter(([, id]) => id)) },
-          // The stock change is saved already; a retry here would record it twice.
-        }).catch(() => toast.error('The money account was not saved. Open the book entry to set it.'))
-      }
-      return saved
     },
     onSuccess: async (saved) => {
       await refresh()

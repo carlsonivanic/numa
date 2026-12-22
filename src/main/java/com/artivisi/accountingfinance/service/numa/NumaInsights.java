@@ -107,7 +107,7 @@ public class NumaInsights {
                    String filename, LocalDateTime importedAt, long items, long unmatched, UUID reconciliationId,
                    String status) {}
         List<Raw> rows = jdbc.sql("""
-                        SELECT b.id AS bank_account_id, b.id_gl_account AS gl_account_id, b.bank_name, b.account_name, s.id,
+                        SELECT b.id AS bank_account_id, b.id_account AS gl_account_id, b.bank_name, b.account_name, s.id,
                                s.statement_period_start AS "from", s.statement_period_end AS "to",
                                s.original_filename AS filename, s.imported_at,
                                (SELECT COUNT(*) FROM bank_statement_items i WHERE i.id_bank_statement = s.id) AS items,

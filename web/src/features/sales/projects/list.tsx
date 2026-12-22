@@ -1,17 +1,14 @@
-import { useQueries, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Kanban, Plus } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { type Column, DataList, EmptyState, Money, PageHeader, SearchField, StatusDot } from '@/components/kit'
 import { Button } from '@/components/ui/button'
-import { api } from '@/lib/api'
 import { formatRp } from '@/lib/format'
 import { useSession } from '@/lib/session'
 import { fetchAll, SALES_TABS, useOpenKey } from '../shared/data'
-import { billedAndPaid, type Project, PROJECT_STATUS, type ProjectDetail, useSalesRows } from './data'
+import { type Project, PROJECT_STATUS } from './data'
 import { ProjectForm } from './form'
-
-type Row = Project & { billed?: number; paid?: number }
 
 export default function Projects() {
   const { can } = useSession()
@@ -21,19 +18,14 @@ export default function Projects() {
   const [adding, setAdding] = useState(false)
   const formKey = useOpenKey(adding)
   const projects = useQuery({ queryKey: ['projects'], queryFn: () => fetchAll<Project>('/api/numa/projects'), enabled: can('PROJECT_VIEW') })
-  const sales = useSalesRows()
-  // shortcut: one request per project for its invoices; add billed and paid to the list endpoint past ~100 projects.
-  const details = useQueries({
-    queries: (projects.data ?? []).map((p) => ({ queryKey: ['project', p.id], queryFn: () => api<ProjectDetail>(`/api/numa/projects/${p.id}`) })),
-  })
 
   const needle = search.trim().toLowerCase()
-  const rows: Row[] = (projects.data ?? [])
-    .map((p, i) => ({ ...p, ...(details[i]?.data && sales.data ? billedAndPaid(details[i].data.invoices, sales.data) : {}) }))
-    .filter((p) => (archived || p.status !== 'ARCHIVED') && `${p.name} ${p.code} ${p.clientName ?? ''}`.toLowerCase().includes(needle))
+  const rows = (projects.data ?? []).filter(
+    (p) => (archived || p.status !== 'ARCHIVED') && `${p.name} ${p.code} ${p.clientName ?? ''}`.toLowerCase().includes(needle),
+  )
 
   const money = (v: number | undefined | null) => (v == null ? <span className="text-muted">–</span> : <Money value={v} muted={v === 0} />)
-  const columns: Column<Row>[] = [
+  const columns: Column<Project>[] = [
     { key: 'name', header: 'Project', slot: 'title', cell: (p) => <span className="font-medium" title={p.name}>{p.name}</span> },
     { key: 'client', header: 'Customer', slot: 'subtitle', cell: (p) => <span className="text-muted">{p.clientName ?? 'No customer'}</span>, className: 'max-w-48 truncate' },
     {
@@ -49,7 +41,7 @@ export default function Projects() {
     },
     { key: 'value', header: 'Price', slot: 'value', align: 'right', cell: (p) => money(p.contractValue) },
     { key: 'billed', header: 'Billed', align: 'right', cell: (p) => money(p.billed), className: 'max-lg:hidden' },
-    { key: 'paid', header: 'Paid', align: 'right', cell: (p) => (p.paid == null ? '' : formatRp(p.paid)), className: 'max-lg:hidden' },
+    { key: 'paid', header: 'Paid', align: 'right', cell: (p) => formatRp(p.paid), className: 'max-lg:hidden' },
   ]
 
   const addButton = can('PROJECT_CREATE') && (

@@ -33,7 +33,7 @@ export function PayInputs({
 }) {
   return (
     <>
-      <Field label="Base salary of each person" error={error} hint="Numa uses the same amount for everyone. Add differences as bonus rows.">
+      <Field label="Base salary for people without one" error={error} hint="Numa uses the salary parts of each person. This amount is only for people who have no base salary part.">
         {(id) => <MoneyInput id={id} value={base} onChange={onBase} aria-invalid={!!error} />}
       </Field>
       <Field label="Work accident risk (BPJS)">

@@ -121,7 +121,9 @@ public class NumaProjects {
                         .map(t -> new Term(t.getId(), t.getSequence(), t.getName(), t.getPercentage(), t.getAmount(),
                                 t.getCalculatedAmount(project.getContractValue()), t.getDueTrigger(),
                                 t.getMilestone() == null ? null : t.getMilestone().getId(), t.getDueDate(),
-                                invoices.findByPaymentTermId(t.getId()).stream().map(NumaProjects::ref).toList()))
+                                all.stream()
+                                        .filter(i -> i.getPaymentTerm() != null && i.getPaymentTerm().getId().equals(t.getId()))
+                                        .map(NumaProjects::ref).toList()))
                         .toList(),
                 all.stream().map(NumaProjects::ref).toList());
     }

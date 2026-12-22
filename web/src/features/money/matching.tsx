@@ -30,6 +30,7 @@ interface Statement {
 }
 interface BankGroup {
   bankAccountId: string
+  glAccountId: string | null
   bankName: string
   accountName: string
   unmatched: number
@@ -278,11 +279,6 @@ function StatementScreen({ bank, statement }: { bank: BankGroup; statement: Stat
       return { byId, open: open.map((e) => ({ ...e, row: byId.get(e.id) })) }
     },
   })
-  const glAccounts = useQuery({
-    queryKey: ['bank-accounts'],
-    enabled: can('SETTINGS_VIEW'),
-    queryFn: () => api<{ id: string; glAccountId: string | null }[]>('/api/numa/settings/bank-accounts'),
-  })
 
   const act = useMutation({
     mutationFn: ({ path, body, method }: { path: string; body?: unknown; method?: 'DELETE' }) =>
@@ -303,7 +299,6 @@ function StatementScreen({ bank, statement }: { bank: BankGroup; statement: Stat
   const todo = all.filter((l) => l.matchStatus === 'UNMATCHED')
   const current = todo.find((l) => l.id === selected) ?? todo[0]
   const at = current ? todo.indexOf(current) : 0
-  const gl = glAccounts.data?.find((b) => b.id === bank.bankAccountId)?.glAccountId ?? undefined
 
   const value = current ? signed(current) : 0
   // An entry that moves the same money the same way, closest date first.
@@ -560,7 +555,7 @@ function StatementScreen({ bank, statement }: { bank: BankGroup; statement: Stat
             kind: signed(making) > 0 ? 'IN' : 'OUT',
             amount: Math.abs(signed(making)),
             date: making.transactionDate,
-            accountId: gl,
+            accountId: bank.glAccountId ?? undefined,
             description: making.description,
           }}
           onSaved={async (transactionId) => {

@@ -1,0 +1,62 @@
+# Numa accounting. Static app in ~/sites/numa, server numa-app:10000 (compose in ~/apps/numa). Source ~/local/numa.
+# @numaspa must list the paths of web/spa-routes.json. Every other path goes to the server.
+@numa host numa.kkvj.my.id
+handle @numa {
+	@numahttp header_regexp Cf-Visitor `"scheme":"http"`
+	redir @numahttp https://{host}{uri} 308
+	request_body {
+		max_size 250MB
+	}
+	header {
+		X-Robots-Tag noindex
+		-Via
+	}
+	root * /srv/numa
+
+	@numasignin {
+		method GET HEAD
+		path /login /mfa-verify
+	}
+	redir @numasignin /signin 302
+
+	@numaspa {
+		method GET HEAD
+		path / /signin /money /money/* /sales /sales/* /purchases /purchases/* /stock /stock/* /team /team/* /taxes /taxes/* /insights /insights/* /preferences /preferences/* /me /me/* /more /more/*
+	}
+	@numafile {
+		method GET HEAD
+		file {path}
+	}
+	handle @numaspa {
+		header {
+			Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+			X-Content-Type-Options nosniff
+			X-Frame-Options DENY
+			Referrer-Policy strict-origin-when-cross-origin
+			Strict-Transport-Security "max-age=31536000"
+			-Server
+		}
+		header Cache-Control no-cache
+		rewrite * /index.html
+		file_server
+	}
+	handle @numafile {
+		header {
+			Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+			X-Content-Type-Options nosniff
+			X-Frame-Options DENY
+			Referrer-Policy strict-origin-when-cross-origin
+			Strict-Transport-Security "max-age=31536000"
+			-Server
+		}
+		@numahashed path /assets/*
+		header Cache-Control no-cache
+		header @numahashed Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+	handle {
+		reverse_proxy numa-app:10000 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+}

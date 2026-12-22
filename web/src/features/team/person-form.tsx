@@ -8,10 +8,10 @@ import { api, ApiError } from '@/lib/api'
 import { EMPLOYMENT, type Person, PTKP, ptkpWords, STATUS } from './data'
 
 const NPWP = /^[0-9.-]{15,20}$/
-const STEPS = ['Who', 'Job', 'Tax and BPJS']
-const FIELD_STEP: Record<string, number> = { name: 0, employeeId: 0, email: 0, hireDate: 1, npwp: 2, nikKtp: 2 }
+const STEPS = ['Who', 'Job', 'Tax and BPJS', 'Bank account']
+const FIELD_STEP: Record<string, number> = { name: 0, employeeId: 0, email: 0, hireDate: 1, npwp: 2, nikKtp: 2, bankAccountNumber: 3 }
 
-/** A new person, or a change, in three short steps. */
+/** A new person, or a change, in four short steps. */
 export function PersonForm({ open, onClose, person, onSaved }: { open: boolean; onClose: () => void; person?: Person; onSaved: (p: Person) => void }) {
   const refresh = useRefresh()
   const [initial] = useState(() => ({
@@ -31,24 +31,30 @@ export function PersonForm({ open, onClose, person, onSaved }: { open: boolean; 
     nikKtp: person?.nikKtp ?? '',
     bpjsKesehatanNumber: person?.bpjsKesehatanNumber ?? '',
     bpjsKetenagakerjaanNumber: person?.bpjsKetenagakerjaanNumber ?? '',
+    bankName: person?.bankName ?? '',
+    bankAccountNumber: person?.bankAccountNumber ?? '',
+    bankAccountName: person?.bankAccountName ?? '',
+    notes: person?.notes ?? '',
   }))
   const [form, setForm] = useState(initial)
   const [step, setStep] = useState(0)
   const [tried, setTried] = useState(false)
   const set = (key: keyof typeof initial) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }))
 
+  // The server masks these numbers and keeps the stored one when the field is missing.
+  const typed = (key: 'npwp' | 'nikKtp' | 'bankAccountNumber') => (person && form[key] === initial[key] ? undefined : form[key].trim())
+
   const save = useMutation({
     mutationFn: () =>
       api<Person>(person ? `/api/employees/${person.id}` : '/api/employees', {
         method: person ? 'PUT' : 'POST',
-        // PUT replaces fields: start from the record.
         body: {
-          ...person,
           ...form,
           name: form.name.trim(),
           resignDate: form.resignDate || null,
-          npwp: form.npwp.trim(),
-          nikKtp: form.nikKtp.trim(),
+          npwp: typed('npwp'),
+          nikKtp: typed('nikKtp'),
+          bankAccountNumber: typed('bankAccountNumber'),
         },
       }),
     onSuccess: async (saved) => {
@@ -67,8 +73,8 @@ export function PersonForm({ open, onClose, person, onSaved }: { open: boolean; 
   if (!form.employeeId.trim()) problems.employeeId = 'Enter a number.'
   if (form.email.trim() && !/^\S+@\S+\.\S+$/.test(form.email.trim())) problems.email = 'This email address is not complete.'
   if (!form.hireDate) problems.hireDate = 'Choose a date.'
-  if (form.npwp.trim() && !NPWP.test(form.npwp.trim())) problems.npwp = 'Enter 15 or 16 digits.'
-  if (form.nikKtp.trim() && !/^\d{16}$/.test(form.nikKtp.trim())) problems.nikKtp = 'Enter 16 digits.'
+  if (typed('npwp') && !NPWP.test(typed('npwp')!)) problems.npwp = 'Enter 15 or 16 digits.'
+  if (typed('nikKtp') && !/^\d{16}$/.test(typed('nikKtp')!)) problems.nikKtp = 'Enter 16 digits.'
   const errors: Record<string, string> = { ...(save.error instanceof ApiError ? save.error.fieldErrors : {}), ...(tried ? problems : {}) }
   const last = step === STEPS.length - 1
 
@@ -121,7 +127,7 @@ export function PersonForm({ open, onClose, person, onSaved }: { open: boolean; 
           {text('name', 'Full name', { autoComplete: 'off', maxLength: 255 })}
           {text('email', 'Email', { type: 'email', autoCapitalize: 'none' })}
           {text('phone', 'Phone', { type: 'tel' })}
-          {person && <Field label="Address">{(id) => <Textarea id={id} value={form.address} onChange={set('address')} />}</Field>}
+          <Field label="Address">{(id) => <Textarea id={id} value={form.address} onChange={set('address')} />}</Field>
           {text('employeeId', 'Employee number', { maxLength: 20 }, person ? undefined : 'Numa made this number. You can change it.')}
         </>
       )}
@@ -150,6 +156,14 @@ export function PersonForm({ open, onClose, person, onSaved }: { open: boolean; 
           {text('nikKtp', 'NIK (identity card number)', { inputMode: 'numeric', maxLength: 16 })}
           {text('bpjsKesehatanNumber', 'BPJS health number', { inputMode: 'numeric' })}
           {text('bpjsKetenagakerjaanNumber', 'BPJS work number', { inputMode: 'numeric' })}
+        </>
+      )}
+      {step === 3 && (
+        <>
+          {text('bankName', 'Bank', { maxLength: 100 })}
+          {text('bankAccountNumber', 'Account number', { inputMode: 'numeric', maxLength: 50 })}
+          {text('bankAccountName', 'Name on the account', { maxLength: 255 })}
+          <Field label="Notes">{(id) => <Textarea id={id} value={form.notes} onChange={set('notes')} />}</Field>
         </>
       )}
     </FormSheet>

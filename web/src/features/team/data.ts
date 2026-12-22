@@ -32,8 +32,12 @@ export interface Person {
   bpjsKesehatanNumber: string | null
   bpjsKetenagakerjaanNumber: string | null
   salaryComponents: SalaryPart[]
-  /** Not returned by the server today. When it is, the app can edit a person safely. */
-  address?: string | null
+  address: string | null
+  bankName: string | null
+  /** The server masks this, `npwp` and `nikKtp`. */
+  bankAccountNumber: string | null
+  bankAccountName: string | null
+  notes: string | null
   active: boolean
 }
 
@@ -51,13 +55,8 @@ export const PTKP = ['TK_0', 'TK_1', 'TK_2', 'TK_3', 'K_0', 'K_1', 'K_2', 'K_3',
 
 export const mask = (value: string) => `•••• ${value.replace(/\D/g, '').slice(-4)}`
 
-/** The list endpoint hides inactive people unless asked by status, and does not say who is active. */
 export async function fetchPeople(): Promise<Person[]> {
-  const [active, ...byStatus] = await Promise.all(
-    ['', ...Object.keys(STATUS).map((s) => `?status=${s}`)].map((q) => api<Omit<Person, 'active'>[]>(`/api/employees${q}`)),
-  )
-  const activeIds = new Set(active.map((p) => p.id))
-  const all = new Map([...active, ...byStatus.flat()].map((p) => [p.id, { ...p, active: activeIds.has(p.id) }]))
-  return [...all.values()].sort((a, b) => a.name.localeCompare(b.name))
+  const lists = await Promise.all(['', '?active=false'].map((q) => api<Person[]>(`/api/employees${q}`)))
+  return lists.flat().sort((a, b) => a.name.localeCompare(b.name))
 }
 export const usePeople = () => useQuery({ queryKey: ['people'], queryFn: fetchPeople })

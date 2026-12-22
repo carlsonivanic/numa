@@ -53,8 +53,9 @@ export interface Home {
     series: { date: string; balance: number }[]
   }
   months: { month: string; moneyIn: number; moneyOut: number; income: number; expense: number; profit: number }[]
-  receivable: DueSummary
-  payable: DueSummary
+  /** `ledgerBalance` is the account in the books; `total` is the open documents. */
+  receivable: DueSummary & { ledgerBalance: number }
+  payable: DueSummary & { ledgerBalance: number }
   tasks: HomeTask[]
   recent: TransactionRow[]
 }

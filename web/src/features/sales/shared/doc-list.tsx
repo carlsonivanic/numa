@@ -10,7 +10,7 @@ import { useSession } from '@/lib/session'
 import type { Page } from '@/lib/types'
 import { cn, useIsMobile } from '@/lib/utils'
 import { docColumns, rowKind } from './columns'
-import { type DocKind, PURCHASE_TABS, type Row, SALES_TABS, type Side, useOpenKey } from './data'
+import { type DocKind, PURCHASE_TABS, type Row, SALES_TABS, type Side, today, useOpenKey } from './data'
 import { docParam, DocPanel } from './doc-detail'
 import { DocForm } from './doc-form'
 import { partyApi, type PartyRecord } from './party-form'
@@ -54,7 +54,7 @@ function Figures({ side, meta, selected, onSelect }: { side: Side; meta?: Meta; 
   const figures = [
     { group: 'TO_PAY', label: side === 'sales' ? 'Open' : 'To pay', value: meta?.totals.open },
     { group: 'OVERDUE', label: 'Overdue', value: meta?.totals.overdue },
-    { group: 'PAID', label: 'Paid this month', value: meta?.totals.paidThisMonth },
+    { group: side === 'sales' ? 'PAID_MONTH' : 'PAID', label: 'Paid this month', value: meta?.totals.paidThisMonth },
   ]
   return (
     <Group className="mb-4 grid grid-cols-3 divide-x divide-line">
@@ -111,14 +111,17 @@ export function DocList({ side }: { side: Side }) {
     return () => clearTimeout(timer)
   }, [search])
 
-  const query = new URLSearchParams({ group })
+  // "Paid this month" is the paid group with a payment since the 1st, so the list adds up to the figure.
+  const paidMonth = group === 'PAID_MONTH'
+  const query = new URLSearchParams({ group: paidMonth ? 'PAID' : group })
   if (q) query.set('q', q)
   if (partyId) query.set(side === 'sales' ? 'clientId' : 'vendorId', partyId)
   if (from) query.set('from', from)
   if (to) query.set('to', to)
-  const url = `${config.api}?${query}`
+  const metaUrl = `${config.api}?${query}`
+  const url = paidMonth ? `${metaUrl}&paidFrom=${today().slice(0, 8)}01&paidTo=${today()}` : metaUrl
   const list = usePagedList<Row>([side, url], url)
-  const meta = useQuery({ queryKey: [side, 'meta', url], queryFn: () => api<Page<Row> & Meta>(`${url}&size=1`), placeholderData: (p) => p })
+  const meta = useQuery({ queryKey: [side, 'meta', metaUrl], queryFn: () => api<Page<Row> & Meta>(`${metaUrl}&size=1`), placeholderData: (p) => p })
 
   const party = useQuery({
     queryKey: ['party', config.partyType, partyId],
@@ -134,7 +137,7 @@ export function DocList({ side }: { side: Side }) {
   const filtered = group !== 'ALL' || !!partyId || !!from || !!to
   const clear = () => patch({ group: null, [config.partyParam]: null, from: null, to: null })
   const shown = [
-    group !== 'ALL' ? config.groups.find(([g]) => g === group)?.[1] : '',
+    paidMonth ? 'Paid this month' : group !== 'ALL' ? config.groups.find(([g]) => g === group)?.[1] : '',
     party.data?.name,
     from && `from ${formatDate(from)}`,
     to && `to ${formatDate(to)}`,

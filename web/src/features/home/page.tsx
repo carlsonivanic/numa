@@ -9,7 +9,7 @@ import { DocPanel } from '@/features/sales/shared/doc-detail'
 import { api } from '@/lib/api'
 import { formatDate, formatMonth, formatRp, rangeFor } from '@/lib/format'
 import { useSession } from '@/lib/session'
-import type { DueSummary, Home, HomeTask, TaskType } from '@/lib/types'
+import type { Home, HomeTask, TaskType } from '@/lib/types'
 import { monthRange } from '../insights/period'
 import { AccountRow } from '../money/accounts'
 import { TxPanel, TxRow } from '../money/txn'
@@ -97,13 +97,17 @@ function QuickActions() {
   )
 }
 
-function Owed({ title, to, data, word }: { title: string; to: string; data: DueSummary; word: string }) {
+function Owed({ title, to, data, word }: { title: string; to: string; data: Home['receivable']; word: string }) {
+  const differs = Math.abs(data.ledgerBalance - data.total) >= 1
   return (
     <ListRow
       to={to}
       title={title}
       subtitle={
-        data.overdue > 0 ? <span className="text-bad">{formatRp(data.overdue)} overdue</span> : data.count ? `${count(data.count, word)}, none overdue` : `No open ${word}`
+        <>
+          {data.overdue > 0 ? <span className="text-bad">{formatRp(data.overdue)} overdue</span> : data.count ? `${count(data.count, word)}, none overdue` : `No open ${word}`}
+          {differs && <span className="block">The books show {formatRp(data.ledgerBalance)}</span>}
+        </>
       }
       value={<Money value={data.total} />}
       chevron

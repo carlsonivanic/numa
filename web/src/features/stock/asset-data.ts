@@ -9,6 +9,7 @@ export interface AssetRow {
   purchaseDate: string
   purchaseCost: number
   bookValue: number
+  monthlyDepreciation: number
   status: AssetStatus
 }
 export interface Asset extends AssetRow {
@@ -33,7 +34,6 @@ export interface Asset extends AssetRow {
   residualValue: number
   depreciationStartDate: string | null
   accumulatedDepreciation: number
-  monthlyDepreciation: number
   depreciationPeriodsCompleted: number
   autoPost: boolean
   purchaseTransactionId: string | null

@@ -1,5 +1,6 @@
 package com.artivisi.accountingfinance.service;
 
+import com.artivisi.accountingfinance.enums.AccountType;
 import com.artivisi.accountingfinance.entity.TransactionAccountMapping;
 import com.artivisi.accountingfinance.entity.ChartOfAccount;
 import com.artivisi.accountingfinance.entity.CostingMethod;
@@ -70,8 +71,8 @@ public class InventoryService {
                     + "or leave the money account out.");
         }
         ChartOfAccount money = accountRepository.findById(moneyAccountId)
-                .filter(a -> Boolean.TRUE.equals(a.getIsCashBank()))
-                .orElseThrow(() -> new IllegalArgumentException("Choose a cash or bank account."));
+                .filter(a -> Boolean.TRUE.equals(a.getIsCashBank()) || a.getAccountType() == AccountType.LIABILITY)
+                .orElseThrow(() -> new IllegalArgumentException("Choose a cash, bank or payable account."));
         JournalTemplate template = journalTemplateRepository
                 .findByTemplateNameWithLines(journal.getJournalTemplate().getTemplateName()).orElseThrow();
         // A money line has no mapping yet: a BANK hint resolves to none, and a fixed account needs none

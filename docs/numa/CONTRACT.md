@@ -27,8 +27,8 @@ Session calls to any other `/api/**` with status != OK -> 403 `{error: "mfa_requ
    "accounts":[{"id":"uuid","code":"1.1.01","name":"Bank A","balance":15000000}],
    "series":[{"date":"2029-01-16","balance":12000000}]},
  "months":[{"month":"2030-01","moneyIn":5000000,"moneyOut":3000000,"income":4000000,"expense":2500000,"profit":1500000}],
- "receivable":{"total":2000000,"count":3,"overdue":500000,"overdueCount":1},
- "payable":{"total":0,"count":0,"overdue":0,"overdueCount":0},
+ "receivable":{"total":2000000,"count":3,"overdue":500000,"overdueCount":1,"ledgerBalance":2000000},
+ "payable":{"total":0,"count":0,"overdue":0,"overdueCount":0,"ledgerBalance":1200000},
  "tasks":[{"type":"OVERDUE_INVOICES","count":1,"amount":500000,"label":"1 invoice is overdue"}],
  "recent":["TransactionRow, max 8"]}
 ```
@@ -77,7 +77,7 @@ Money in/out = movement of cash accounts. Transfers between cash accounts are ex
 
 ### Sales (quotes + invoices)
 - `SalesRow` = `{kind: QUOTE|INVOICE, id, number, clientId, clientName, title, date, due (invoice) | validUntil (quote), total, balance, stage: QUOTE_DRAFT|QUOTE_SENT|QUOTE_ACCEPTED|QUOTE_REJECTED|QUOTE_EXPIRED|INVOICE_DRAFT|INVOICE_SENT|PARTLY_PAID|OVERDUE|PAID|CANCELLED, linkedQuoteNumber?, linkedInvoiceNumber?}`. `balance` is 0 for quotes, drafts and cancelled.
-- `GET /sales?group=ALL|QUOTES|TO_PAY|OVERDUE|PAID|DRAFTS&q&clientId&from&to&page&size` (`INVOICE_VIEW`) -> `{items, page, size, total, counts:{ALL,QUOTES,TO_PAY,OVERDUE,PAID,DRAFTS}, totals:{open, overdue, paidThisMonth}}`. `ALL` excludes quotes that became invoices; `QUOTES` includes them.
+- `GET /sales?group=ALL|QUOTES|TO_PAY|OVERDUE|PAID|DRAFTS&q&clientId&from&to&paidFrom&paidTo&page&size` (`INVOICE_VIEW`) -> `{items, page, size, total, counts:{ALL,QUOTES,TO_PAY,OVERDUE,PAID,DRAFTS}, totals:{open, overdue, paidThisMonth}}`. `ALL` excludes quotes that became invoices; `QUOTES` includes them.
 - `GET /sales/{kind}/{id}` (`kind` = `quote(s)|invoice(s)`, any case) -> row fields + this:
 ```json
 {"client":{"id":"uuid","code":"C001","name":"PT Contoh","idType":"TIN","active":true},
@@ -150,7 +150,7 @@ Conventions of Part A apply. Every write returns the new object unless it says `
 - `GET /projects/{id}/profitability?from&to` (also `REPORT_VIEW`) -> `{from, to, income:[{accountId, code, name, amount}], expense:[same], totalIncome, totalExpense, profit, marginPercent}`
 - Milestones (`PROJECT_EDIT`, each returns the project detail): `POST /projects/{id}/milestones`, `PUT /projects/{id}/milestones/{mid}` with `{sequence?, name, description?, weightPercent? (0-100), targetDate?}`; `POST .../{mid}/{start|complete|reset}` (`complete` can make revenue book entries, as the old page does); `DELETE .../{mid}`.
 - Payment terms (`PROJECT_EDIT`, each returns the project detail): `POST /projects/{id}/payment-terms`, `PUT /projects/{id}/payment-terms/{tid}` with `{sequence?, name, percentage?, amount?, dueTrigger, milestoneId?, dueDate?}` (`PUT` replaces all); `DELETE .../{tid}`.
-- `POST /projects/{id}/payment-terms/{tid}/invoice` (`INVOICE_CREATE`) -> `{invoiceId}`: a new draft invoice. 409 if the project has no client. The draft has an amount but NO lines (old service behaviour): open it and add lines before you send it.
+- `POST /projects/{id}/payment-terms/{tid}/invoice` (`INVOICE_CREATE`) -> `{invoiceId}`: a new draft invoice. 409 if the project has no client. The draft has one line: term name, quantity 1, the term amount, and the income account of the project's newest invoice line. With no earlier line the account is empty; choose one before you send it.
 
 ### Months (`FISCAL_PERIOD_VIEW`, writes `FISCAL_PERIOD_MANAGE`)
 `Month` = `{id, year, month, status: OPEN|MONTH_CLOSED|TAX_FILED, monthClosedAt, monthClosedBy, taxFiledAt, taxFiledBy, notes, drafts (draft entries dated in the month)}`
@@ -198,7 +198,7 @@ Conventions of Part A apply. Every write returns the new object unless it says `
 `GET /insights/overview?from&to` (`REPORT_VIEW`, max 10 years) -> `{from, to, income, expense, profit, months:[{month:"2030-01", income, expense, profit}], topCustomers:[{id, name, amount (invoiced with tax), count}], topExpenseCategories:[{id (account), name, amount, count}], topProducts:[{id, name, quantity, amount (before tax)}]}` (max 5 each, closing entries excluded).
 
 ### Bank matching list
-`GET /bank-matching` (`BANK_RECONCILIATION_VIEW`) -> `[{bankAccountId, bankName, accountName, unmatched, statements:[{id, from, to, filename, importedAt, items, unmatched, reconciliationId|null, status: DRAFT|IN_PROGRESS|COMPLETED|null}]}]`, newest statement first. `unmatched` = lines not matched yet. New imports: old page `/bank-reconciliation`.
+`GET /bank-matching` (`BANK_RECONCILIATION_VIEW`) -> `[{bankAccountId, glAccountId|null, bankName, accountName, unmatched, statements:[{id, from, to, filename, importedAt, items, unmatched, reconciliationId|null, status: DRAFT|IN_PROGRESS|COMPLETED|null}]}]`, newest statement first. `unmatched` = lines not matched yet. New imports: old page `/bank-reconciliation`.
 
 ### Taxes
 - `GET /taxes/overview?year=` (`TAX_REPORT_VIEW`) -> `{year, deadlines:[{deadlineId, name (Indonesian), year, month (tax period), dueDate, completed, overdue, dueSoon, completionId|null, completedDate|null, referenceNumber|null}], months:[{month:"2030-01", bookedPphFinal, invoicePaymentsReceived, ppnOut, ppnIn, ppnNet}] (12)}`
@@ -214,8 +214,40 @@ Conventions of Part A apply. Every write returns the new object unless it says `
 
 ### My pay (EMPLOYEE)
 404 `message` when the user is not linked to an employee.
-- `GET /me/payslips?year=` (`OWN_PAYSLIP_VIEW`) -> `[{id, period:"2030-01", grossSalary, totalDeductions, pph21, netPay, pdfUrl}]`
+- `GET /me/payslips?year=` (`OWN_PAYSLIP_VIEW`; no `year` = all years) -> `[{id, period:"2030-01", grossSalary, totalDeductions, pph21, netPay, pdfUrl}]`
 - `GET /me/profile` (`OWN_PROFILE_VIEW`), `PUT /me/profile` (`OWN_PROFILE_EDIT`) `{phone, address, bankName, bankAccountNumber, bankAccountName}` (full replace) -> `{employeeId, name, email, jobTitle, department, phone, address, bankName, bankAccountNumber, bankAccountName}`
 
 ### Search
 `GET /search?q=` (signed in; results follow permissions) -> flat list, best first, max 5 per type: `[{type: ACCOUNT|TRANSACTION|INVOICE|BILL|CLIENT|VENDOR|PRODUCT|EMPLOYEE|ASSET|PROJECT|TEMPLATE, id, title, subtitle, url|null}]`. `url` is set only for ASSET and TEMPLATE (old server pages). For other types build the app route from `type` + `id`. `subtitle` can contain a raw status word (`PAID`). Empty `q` = empty list. The app's own pages and actions are not in the result.
+
+## Changes in WP 3C
+Adopt these in `web/`.
+
+**Vendor and employee**
+- `PUT /api/vendors/{id}` from a session: a missing or null `npwp, nik, bankName, bankAccountNumber, bankAccountName, address, notes` keeps the stored value; `""` clears. The response has `npwpMasked`/`nikMasked`. Never send a masked value back (400). A Bearer token still replaces the vendor.
+- `PUT /api/employees/{id}` (all callers): every missing optional field keeps the stored value; `""` clears. `resignDate` is still replaced.
+- Employee responses mask `npwp`, `nikKtp` and `bankAccountNumber` (`****1234`) and add `address, bankName, bankAccountName, notes, active`. Requests accept `bankName, bankAccountNumber, bankAccountName, notes`. A masked value = 400.
+- `GET /api/employees?active=false` gives the inactive people.
+- New: `POST /api/numa/employees/{id}/{activate|deactivate}` (`EMPLOYEE_EDIT`) -> `{id, active}`.
+- Payroll, employee, salary component and benefit-in-kind endpoints accept a user with payroll rights and no tax rights.
+
+**Payroll**
+- A run uses each person's salary components. `baseSalary` of calculate applies only to people without a `GAPOK` component.
+- Payroll detail adds `fixedAllowances, variableAllowances, nonTaxableIncome, otherDeductions`.
+- A cancelled run does not block a new run of the same month.
+- V035 adds the missing payroll and asset templates and accounts.
+
+**New and changed shapes**
+- `GET /clients?q&active&page&size` (`CLIENT_VIEW`+`INVOICE_VIEW`) and `GET /vendors?...` (`VENDOR_VIEW`+`BILL_VIEW`) -> `{items:[{id, code, name, contactPerson, email, phone, active, lastDocumentDate|null, open, overdue}], page, size, total}`.
+- `GET /sales`: `paidFrom`, `paidTo` keep invoices with a payment in that range (use with `group=PAID`).
+- Home `receivable`/`payable` add `ledgerBalance` (the account in the books; `total` is the open documents).
+- Project rows add `billed`, `paid`. Bank matching rows add `glAccountId`. `GET /api/fixed-assets` rows add `monthlyDepreciation`; asset detail fills `purchaseTransactionId` with the acquisition entry.
+- Quote `printUrl` is now `/quotations/print?number=...`. Use it as given.
+- `POST /api/inventory/{purchases|sales}` accept `accountId` (cash or bank account). With it, a user with `TRANSACTION_POST` also saves the entry to the books (`journalStatus: POSTED`); without it the entry stays a draft.
+- `POST /api/amortization/schedules/{id}/entries/post-all` posts only entries due up to today; `?until=YYYY-MM-DD` or `?all=true` changes that.
+
+**Behaviour**
+- Activity has no blank Rp 0 invoice rows; draft rows show the category of their chosen account.
+- Same-day timeline events are in the order of the steps.
+- A quote converted to an invoice has the note `From quote <number>`.
+- Error messages of invoice, quote, bill, payment, entry, stock, payroll, month and evidence checks are short English. Show `message` as given.

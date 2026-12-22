@@ -1,20 +1,20 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { PencilSimple, Plus, Users } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import {
   ConfirmDialog, DataList, EmptyState, ErrorState, Group, KeyValue, Money, PageHeader, SearchField, Section, SkeletonChart,
-  SkeletonRows, StatusDot, useDetailParam, type Column,
+  SkeletonRows, StatusDot, useDetailParam, usePagedList, type Column,
 } from '@/components/kit'
 import { InOutBars } from '@/components/kit/charts'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { formatDate, formatRp } from '@/lib/format'
 import { useSession } from '@/lib/session'
-import type { Aging, ClientOverview, VendorOverview } from '@/lib/types'
+import type { ClientOverview, VendorOverview } from '@/lib/types'
 import { docColumns, rowKind } from './columns'
-import { fetchAll, type PartyType, PURCHASE_TABS, type Row, SALES_TABS, useOpenKey, useRefresh } from './data'
+import { type PartyType, PURCHASE_TABS, type Row, SALES_TABS, useOpenKey, useRefresh } from './data'
 import { docParam, DocPanel } from './doc-detail'
 import { PARTY_WORD, partyApi, PartyForm, type PartyRecord } from './party-form'
 
@@ -23,8 +23,6 @@ const CONFIG = {
     title: 'Sales',
     tabs: SALES_TABS,
     list: '/sales/customers',
-    open: '/api/numa/receivables',
-    documents: '/api/numa/sales?group=ALL',
     owed: 'Owes you',
     last: 'Last invoice',
     create: 'CLIENT_CREATE',
@@ -36,8 +34,6 @@ const CONFIG = {
     title: 'Purchases',
     tabs: PURCHASE_TABS,
     list: '/purchases/vendors',
-    open: '/api/numa/payables',
-    documents: '/api/numa/bills?group=ALL',
     owed: 'You owe',
     last: 'Last bill',
     create: 'VENDOR_CREATE',
@@ -47,10 +43,13 @@ const CONFIG = {
   },
 }
 
-interface Listed extends PartyRecord {
+interface Listed {
+  id: string
+  name: string
+  active: boolean
   open: number
   overdue: number
-  last?: string
+  lastDocumentDate: string | null
 }
 
 export function PartyList({ type }: { type: PartyType }) {
@@ -60,30 +59,16 @@ export function PartyList({ type }: { type: PartyType }) {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const [search, setSearch] = useState('')
+  const [q, setQ] = useState('')
   const formOpen = params.get('new') === (type === 'client' ? 'customer' : 'vendor') && can(config.create)
   const formKey = useOpenKey(formOpen)
 
-  const parties = useQuery({ queryKey: [type, 'all'], queryFn: () => fetchAll<PartyRecord>(partyApi(type)) })
-  const open = useQuery({ queryKey: [type, 'open'], queryFn: () => api<Aging>(config.open) })
-  const last = useQuery({
-    queryKey: [type, 'last'],
-    queryFn: async () => {
-      const dates: Record<string, string> = {}
-      for (const row of await fetchAll<Row>(config.documents)) {
-        if (rowKind(row) === 'quote') continue
-        const id = 'clientId' in row ? row.clientId : row.vendorId
-        if (!dates[id] || row.date > dates[id]) dates[id] = row.date
-      }
-      return dates
-    },
-  })
-
-  const owing = new Map(open.data?.parties.map((p) => [p.id, p]))
-  const needle = search.trim().toLowerCase()
-  const rows: Listed[] = (parties.data ?? [])
-    .map((p) => ({ ...p, open: owing.get(p.id)?.total ?? 0, overdue: owing.get(p.id)?.overdue ?? 0, last: last.data?.[p.id] }))
-    .filter((p) => [p.name, p.code, p.email, p.contactPerson].some((v) => v?.toLowerCase().includes(needle)))
-    .sort((a, b) => Number(b.active) - Number(a.active) || b.overdue - a.overdue || b.open - a.open || a.name.localeCompare(b.name))
+  useEffect(() => {
+    const timer = setTimeout(() => setQ(search.trim()), 250)
+    return () => clearTimeout(timer)
+  }, [search])
+  const url = `/api/numa/${type}s${q ? `?q=${encodeURIComponent(q)}` : ''}`
+  const list = usePagedList<Listed>([type, 'list', url], url)
 
   const columns: Column<Listed>[] = [
     { key: 'name', header: 'Name', slot: 'title', cell: (r) => <span className="font-medium" title={r.name}>{r.name}</span> },
@@ -93,7 +78,7 @@ export function PartyList({ type }: { type: PartyType }) {
       slot: 'subtitle',
       cell: (r) => (
         <span className="num text-muted">
-          {!r.active ? 'Inactive' : r.last ? <><span className="md:hidden">{config.last} </span>{formatDate(r.last)}</> : `No ${type === 'client' ? 'invoice' : 'bill'} yet`}
+          {!r.active ? 'Inactive' : r.lastDocumentDate ? <><span className="md:hidden">{config.last} </span>{formatDate(r.lastDocumentDate)}</> : `No ${type === 'client' ? 'invoice' : 'bill'} yet`}
         </span>
       ),
     },
@@ -127,17 +112,11 @@ export function PartyList({ type }: { type: PartyType }) {
       <DataList
         label={`${word}s`}
         columns={columns}
-        rows={rows}
-        loading={parties.isPending}
-        error={parties.error?.message ?? open.error?.message}
-        onRetry={() => {
-          void parties.refetch()
-          void open.refetch()
-        }}
+        {...list}
         rowKey={(r) => r.id}
         onRowClick={(r) => void navigate(`${config.list}/${r.id}`)}
         empty={
-          needle ? (
+          q ? (
             <EmptyState title="Nothing matches" body="Try another word." />
           ) : (
             <EmptyState icon={Users} title={`No ${word}s yet`} body={`Add a ${word} to start.`} action={addButton} />

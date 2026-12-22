@@ -1,0 +1,56 @@
+# Numa live: https://numa.kkvj.my.id. Copied to ~/apps/numa by deploy.sh; .env (0600) and data stay there.
+name: numa
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: accountingdb
+      POSTGRES_USER: accounting
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - ./db:/var/lib/postgresql
+    healthcheck:
+      # TCP: the temporary server of the first init listens on the socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U accounting -d accountingdb"]
+      interval: 5s
+      retries: 30
+    networks: [internal]
+  app:
+    image: numa:local
+    container_name: numa-app
+    user: "1000:1000"
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment: &appenv
+      DATABASE_URL: jdbc:postgresql://db:5432/accountingdb?sslmode=disable
+      DATABASE_USERNAME: accounting
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?}
+      APP_SETUP_ENABLED: "false"
+      APP_BASE_URL: https://numa.kkvj.my.id
+      SERVER_SERVLET_SESSION_TIMEOUT: 2h
+      JAVA_OPTS: -Xmx768m -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError
+    volumes:
+      - ./documents:/opt/app/documents
+      - ./logs:/opt/app/logs
+    networks: [internal, hosting_default]
+  # One-shot migration. Users keep their passwords.
+  bootstrap:
+    image: numa:local
+    user: "1000:1000"
+    profiles: [bootstrap]
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      <<: *appenv
+      SPRING_PROFILES_ACTIVE: bootstrap
+      APP_BOOTSTRAP_EXIT_AFTER_MIGRATE: "true"
+    volumes:
+      - ./logs:/opt/app/logs
+    networks: [internal]
+networks:
+  internal: {}
+  hosting_default:
+    external: true

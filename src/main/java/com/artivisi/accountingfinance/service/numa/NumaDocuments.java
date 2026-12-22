@@ -193,7 +193,7 @@ public class NumaDocuments {
                     FROM rows GROUP BY 1
                 )""".formatted(customers ? "client_id" : "vendor_id");
         NumaSql.Where where = new NumaSql.Where()
-                .add(q == null || q.isBlank() ? null : NumaSql.like(q), "q", "(c.name ILIKE :q OR c.code ILIKE :q)")
+                .add(q == null || q.isBlank() ? null : NumaSql.like(q), "q", "(c.name ILIKE :q OR c.code ILIKE :q OR c.contact_person ILIKE :q OR c.email ILIKE :q)")
                 .add(active, "active", "c.active = :active");
         where.params.put("today", NumaSql.today());
         int limit = NumaSql.size(size);
@@ -203,7 +203,7 @@ public class NumaDocuments {
                                 f.last_date AS last_document_date, COALESCE(f.open, 0) AS open,
                                 COALESCE(f.overdue, 0) AS overdue
                          FROM %s c LEFT JOIN figures f ON f.party = c.id""".formatted(table) + where
-                        + " ORDER BY c.name, c.id LIMIT " + limit + " OFFSET " + offset)
+                        + " ORDER BY c.active DESC, overdue DESC, open DESC, c.name, c.id LIMIT " + limit + " OFFSET " + offset)
                 .params(where.params).query(PartySummary.class).list();
         long total = jdbc.sql("SELECT COUNT(*) FROM " + table + " c" + where).params(where.params)
                 .query(Long.class).single();

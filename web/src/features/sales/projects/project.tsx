@@ -12,7 +12,7 @@ import { formatDate, formatRp } from '@/lib/format'
 import { useSession } from '@/lib/session'
 import { today, useOpenKey, useRefresh } from '../shared/data'
 import { docParam, DocPanel } from '../shared/doc-detail'
-import { billedAndPaid, type Milestone, PROJECT_STATUS, type ProjectDetail, type Term, TRIGGER, useSalesRows } from './data'
+import { type Milestone, PROJECT_STATUS, type ProjectDetail, type Term, TRIGGER } from './data'
 import { ProjectForm } from './form'
 import { MilestoneForm, TermForm } from './parts'
 
@@ -40,7 +40,6 @@ export default function ProjectPage() {
   const navigate = useNavigate()
   const doc = useDetailParam('doc')
   const query = useQuery({ queryKey: ['project', id], queryFn: () => api<ProjectDetail>(`/api/numa/projects/${id}`) })
-  const sales = useSalesRows()
   const profit = useQuery({
     queryKey: ['project-profit', id],
     queryFn: () => api<Profit>(`/api/numa/projects/${id}/profitability?from=2000-01-01&to=${today()}`),
@@ -92,7 +91,6 @@ export default function ProjectPage() {
     )
   }
   const p = d.project
-  const money = sales.data ? billedAndPaid(d.invoices, sales.data) : undefined
 
   return (
     <>
@@ -128,8 +126,8 @@ export default function ProjectPage() {
             {p.contractValue == null ? <p className="text-section">Not set</p> : <Money value={p.contractValue} size="hero" className="block" />}
             <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
               {[
-                ['Billed', money && formatRp(money.billed)],
-                ['Paid', money && formatRp(money.paid)],
+                ['Billed', formatRp(p.billed)],
+                ['Paid', formatRp(p.paid)],
                 ['Progress', `${p.progress}%`],
               ].map(([label, value]) => (
                 <div key={label}>

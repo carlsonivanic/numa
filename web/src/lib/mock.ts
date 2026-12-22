@@ -46,8 +46,8 @@ function home(): Home {
       const moneyOut = 17_000_000 + (i % 3) * 2_000_000
       return { month: month(11 - i), moneyIn, moneyOut, income: moneyIn, expense: moneyOut, profit: moneyIn - moneyOut }
     }),
-    receivable: { total: 12_000_000, count: 3, overdue: 4_000_000, overdueCount: 1 },
-    payable: { total: 5_000_000, count: 2, overdue: 0, overdueCount: 0 },
+    receivable: { total: 12_000_000, ledgerBalance: 12_000_000, count: 3, overdue: 4_000_000, overdueCount: 1 },
+    payable: { total: 5_000_000, ledgerBalance: 5_000_000, count: 2, overdue: 0, overdueCount: 0 },
     tasks: [{ type: 'OVERDUE_INVOICES', count: 1, amount: 4_000_000, label: 'Sample overdue invoice' }],
     recent: [],
   }

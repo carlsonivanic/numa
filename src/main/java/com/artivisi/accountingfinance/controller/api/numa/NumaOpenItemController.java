@@ -23,13 +23,13 @@ public class NumaOpenItemController {
     private final NumaDocuments documents;
 
     @GetMapping("/receivables")
-    @PreAuthorize("hasAuthority('INVOICE_VIEW')")
+    @PreAuthorize("hasAuthority('CLIENT_VIEW') and hasAuthority('INVOICE_VIEW')")
     public NumaDocuments.OpenItems receivables(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOf) {
         return documents.openItems(true, asOf);
     }
 
     @GetMapping("/payables")
-    @PreAuthorize("hasAuthority('BILL_VIEW')")
+    @PreAuthorize("hasAuthority('VENDOR_VIEW') and hasAuthority('BILL_VIEW')")
     public NumaDocuments.OpenItems payables(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOf) {
         return documents.openItems(false, asOf);
     }

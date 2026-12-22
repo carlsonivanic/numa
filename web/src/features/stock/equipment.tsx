@@ -1,4 +1,4 @@
-import { useMutation, useQueries, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { Desktop, Plus } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -11,7 +11,7 @@ import { useOpenKey, useRefresh } from '@/features/sales/shared/data'
 import { api } from '@/lib/api'
 import { formatMonth, formatRp } from '@/lib/format'
 import { useSession } from '@/lib/session'
-import { type Asset, ASSET_STATUS, type AssetRow, fetchAssets, type LossEntry } from './asset-data'
+import { ASSET_STATUS, type AssetRow, fetchAssets, type LossEntry } from './asset-data'
 import { AssetForm } from './asset-form'
 import { AssetDetail } from './asset'
 import { STOCK_TABS } from './data'
@@ -122,8 +122,6 @@ function MonthlyLoss() {
   )
 }
 
-type Row = AssetRow & { monthly?: number }
-
 export default function Equipment() {
   const { can } = useSession()
   const detail = useDetailParam('asset')
@@ -131,21 +129,17 @@ export default function Equipment() {
   const [search, setSearch] = useState('')
   const [gone, setGone] = useState(false)
   const assets = useQuery({ queryKey: ['assets'], queryFn: fetchAssets })
-  // shortcut: one request per asset for the monthly loss; add it to the list endpoint past ~100 assets.
-  const details = useQueries({
-    queries: (assets.data ?? []).map((a) => ({ queryKey: ['asset', a.id], queryFn: () => api<Asset>(`/api/fixed-assets/${a.id}`) })),
-  })
   const formOpen = params.get('new') === 'equipment' && can('ASSET_CREATE')
   const formKey = useOpenKey(formOpen)
 
   const needle = search.trim().toLowerCase()
-  const every: Row[] = (assets.data ?? []).map((a, i) => ({ ...a, monthly: details[i]?.data?.monthlyDepreciation }))
+  const every = assets.data ?? []
   const rows = every.filter(
     (a) => `${a.name} ${a.assetCode} ${a.categoryName}`.toLowerCase().includes(needle) && (gone || a.status !== 'DISPOSED'),
   )
   const owned = every.filter((a) => a.status !== 'DISPOSED')
 
-  const columns: Column<Row>[] = [
+  const columns: Column<AssetRow>[] = [
     { key: 'name', header: 'Name', slot: 'title', cell: (r) => <span className="font-medium" title={r.name}>{r.name}</span> },
     {
       key: 'status',
@@ -162,10 +156,10 @@ export default function Equipment() {
       slot: 'meta',
       align: 'right',
       cell: (r) =>
-        r.monthly === undefined || r.status !== 'ACTIVE' ? null : (
+        r.status !== 'ACTIVE' ? null : (
           <span className="num md:text-ink">
             <span className="md:hidden">−</span>
-            {formatRp(r.monthly)}
+            {formatRp(r.monthlyDepreciation)}
             <span className="md:hidden"> a month</span>
           </span>
         ),

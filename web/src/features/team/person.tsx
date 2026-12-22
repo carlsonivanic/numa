@@ -5,7 +5,7 @@ import { ConfirmDialog, DateField, ErrorState, Field, FormSheet, KeyValue, Money
 import { Button } from '@/components/ui/button'
 import { fieldStyles } from '@/components/ui/input'
 import { today, useOpenKey, useRefresh } from '@/features/sales/shared/data'
-import { api, postForm } from '@/lib/api'
+import { api } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import { useSession } from '@/lib/session'
 import { EMPLOYMENT, mask, type Person, ptkpWords, type SalaryPart, STATUS } from './data'
@@ -84,8 +84,6 @@ export function PersonDetail({ id }: { id: string }) {
   const { can } = useSession()
   const refresh = useRefresh()
   const people = useQuery({ queryKey: ['person', id], queryFn: () => api<Person>(`/api/employees/${id}`) })
-  // The record does not say if the person is active: the list does.
-  const list = useQuery({ queryKey: ['people', 'active'], queryFn: () => api<Person[]>('/api/employees') })
   const [editing, setEditing] = useState(false)
   const [adding, setAdding] = useState(false)
   const [asking, setAsking] = useState(false)
@@ -95,12 +93,10 @@ export function PersonDetail({ id }: { id: string }) {
 
   if (people.isError) return <ErrorState message={people.error.message} onRetry={() => void people.refetch()} />
   const p = people.data
-  if (!p || list.isPending) return <SkeletonRows rows={5} />
-  const active = !!list.data?.some((x) => x.id === id)
+  if (!p) return <SkeletonRows rows={5} />
   const serverPage = `/employees/${encodeURIComponent(p.employeeId)}`
-  const editInApp = 'address' in p
   const toggle = async (action: 'activate' | 'deactivate') => {
-    await postForm(`${serverPage}/${action}`, {})
+    await api(`/api/numa/employees/${id}/${action}`, { method: 'POST' })
     await refresh()
     toast.success(action === 'activate' ? 'Activated' : 'Deactivated')
   }
@@ -109,7 +105,7 @@ export function PersonDetail({ id }: { id: string }) {
     <>
       <p className="font-medium">{p.name}</p>
       <p className="text-caption text-muted">{[p.jobTitle, p.department].filter(Boolean).join(', ')}</p>
-      {!active && <StatusDot>Inactive</StatusDot>}
+      {!p.active && <StatusDot>Inactive</StatusDot>}
 
       <KeyValue
         className="mt-3"
@@ -126,15 +122,20 @@ export function PersonDetail({ id }: { id: string }) {
             ['BPJS work', p.bpjsKetenagakerjaanNumber && mask(p.bpjsKetenagakerjaanNumber)],
             ['Email', p.email],
             ['Phone', p.phone],
+            ['Address', p.address],
+            ['Bank', [p.bankName, p.bankAccountNumber && mask(p.bankAccountNumber), p.bankAccountName].filter(Boolean).join(' ')],
+            ['Notes', p.notes],
             ['Number', p.employeeId],
           ] as const
         )
           .filter(([, v]) => v)
           .map(([label, value]) => ({ label, value }))}
       />
-      <Button asChild variant="link" className="px-0">
-        <a href={serverPage}>Bank account, address and login</a>
-      </Button>
+      {can('EMPLOYEE_EDIT') && (
+        <Button asChild variant="link" className="px-0">
+          <a href={serverPage}>Set the login of this person</a>
+        </Button>
+      )}
 
       <section className="mt-4">
         <div className="flex items-center justify-between">
@@ -170,21 +171,15 @@ export function PersonDetail({ id }: { id: string }) {
             ))}
           </ul>
         )}
-        <p className="mt-1 text-caption text-muted">A payroll run does not use these parts yet. It uses one base salary for everyone.</p>
+        <p className="mt-1 text-caption text-muted">A payroll run uses these parts.</p>
       </section>
 
       {can('EMPLOYEE_EDIT') && (
         <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-3">
-          {editInApp ? (
-            <Button variant="secondary" onClick={() => setEditing(true)}>
-              Edit
-            </Button>
-          ) : (
-            <Button asChild variant="secondary">
-              <a href={`${serverPage}/edit`}>Edit</a>
-            </Button>
-          )}
-          {active ? (
+          <Button variant="secondary" onClick={() => setEditing(true)}>
+            Edit
+          </Button>
+          {p.active ? (
             <Button variant="ghost" onClick={() => setAsking(true)}>
               Deactivate
             </Button>

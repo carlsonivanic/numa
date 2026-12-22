@@ -339,14 +339,14 @@ const TYPES = [
 const dueOf = (s: Schedule) => (s.entries ?? []).filter((e) => e.status === 'PENDING' && e.periodEnd <= today())
 const nextOf = (s: Schedule) => (s.entries ?? []).find((e) => e.status === 'PENDING')
 
-/** One entry at a time: the server's "post all" also books months that did not happen yet. */
+/** The server saves only the entries that are due today or before. */
 async function postDue(schedules: Schedule[]) {
   let count = 0
   for (const s of schedules) {
-    for (const entry of dueOf(s)) {
-      await api(`${SCHEDULES}/${s.id}/entries/${entry.id}/post`, { method: 'POST' })
-      count++
-    }
+    const due = dueOf(s).length
+    if (!due) continue
+    await api(`${SCHEDULES}/${s.id}/entries/post-all`, { method: 'POST' })
+    count += due
   }
   toast.success(`${count} ${count === 1 ? 'entry' : 'entries'} saved to books`)
 }
