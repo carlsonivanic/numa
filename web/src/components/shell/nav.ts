@@ -1,5 +1,5 @@
 import {
-  ArrowDownLeft, ArrowsLeftRight, ArrowUpRight, Buildings, ChartBar, FileText, GearSix, House, Package, Percent,
+  ArrowDownLeft, ArrowsLeftRight, ArrowUpRight, Buildings, ChartBar, FileText, GearSix, House, NotePencil, Package, Percent,
   Receipt, Scroll, Storefront, Users, UsersThree, Wallet, type Icon,
 } from '@phosphor-icons/react'
 
@@ -13,7 +13,7 @@ export interface NavItem {
 
 export const SECTIONS: NavItem[] = [
   { to: '/', label: 'Home', icon: House, perm: ['DASHBOARD_VIEW'] },
-  { to: '/money', label: 'Money', icon: Wallet, perm: ['TRANSACTION_VIEW'] },
+  { to: '/money', label: 'Transactions', icon: Wallet, perm: ['TRANSACTION_VIEW'] },
   { to: '/sales', label: 'Sales', icon: Receipt, perm: ['INVOICE_VIEW'] },
   { to: '/purchases', label: 'Purchases', icon: Storefront, perm: ['BILL_VIEW'] },
   { to: '/stock', label: 'Stock', icon: Package, perm: ['PRODUCT_VIEW', 'ASSET_VIEW'] },
@@ -30,6 +30,7 @@ export const NEW_ACTIONS: (NavItem & { key: string })[] = [
   { key: 'money-in', to: '/money?new=in', label: 'Money in', icon: ArrowDownLeft, perm: ['TRANSACTION_CREATE'] },
   { key: 'money-out', to: '/money?new=out', label: 'Money out', icon: ArrowUpRight, perm: ['TRANSACTION_CREATE'] },
   { key: 'transfer', to: '/money?new=transfer', label: 'Move money', icon: ArrowsLeftRight, perm: ['TRANSACTION_CREATE'] },
+  { key: 'journal', to: '/money?new=journal', label: 'Manual journal', icon: NotePencil, perm: ['TRANSACTION_CREATE'] },
   { key: 'quote', to: '/sales?new=quote', label: 'Quote', icon: Scroll, perm: ['INVOICE_CREATE'] },
   { key: 'invoice', to: '/sales?new=invoice', label: 'Invoice', icon: FileText, perm: ['INVOICE_CREATE'] },
   { key: 'bill', to: '/purchases?new=bill', label: 'Bill', icon: Receipt, perm: ['BILL_CREATE'] },

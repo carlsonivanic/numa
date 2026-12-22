@@ -41,6 +41,14 @@ public record SearchQuery(String normalized, List<String> tokens, BigDecimal amo
             Map.entry("nov", 11), Map.entry("november", 11),
             Map.entry("des", 12), Map.entry("desember", 12), Map.entry("dec", 12), Map.entry("december", 12));
 
+    /** Words of a question or a command, not of a record: "cari transaksi tokopedia", "show invoice budi". */
+    private static final Set<String> NOISE = Set.of(
+            "cari", "mencari", "lihat", "tampilkan", "buka", "cara", "gimana", "bagaimana", "dimana", "mana", "apa", "saya", "aku",
+            "mau", "ingin", "bisa", "tolong", "yang", "untuk", "dari", "dan", "atau", "dengan",
+            "search", "find", "show", "see", "view", "open", "how", "where", "what", "my", "me", "to", "the", "a", "an", "of",
+            "for", "from", "and", "or", "with",
+            "tambah", "buat", "bikin", "catat", "baru", "add", "new", "create", "make", "record");
+
     public boolean isEmpty() {
         return tokens.isEmpty() && amount == null;
     }
@@ -118,6 +126,10 @@ public record SearchQuery(String normalized, List<String> tokens, BigDecimal amo
             } else if (!tokens.contains(w)) {
                 tokens.add(w);
             }
+        }
+        List<String> useful = tokens.stream().filter(t -> !NOISE.contains(t)).toList();
+        if (!useful.isEmpty()) {
+            tokens = new ArrayList<>(useful);
         }
         // a hint-only query ("okt 2025") keeps its words as plain tokens
         if (tokens.isEmpty() && amountToken == null) {

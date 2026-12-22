@@ -76,4 +76,12 @@ class SearchQueryTest {
         assertThat(SearchQuery.parse("payroll").terms()).contains("gaji");
         assertThat(SearchQuery.parse("a1 b1 c1 d1 e1 f1 g1 h1 i1 j1").terms()).hasSize(SearchQuery.MAX_TERMS);
     }
+
+    @Test
+    void questionWordsAreDropped() {
+        assertThat(SearchQuery.parse("cari transaksi tokopedia").tokens()).containsExactly("transaksi", "tokopedia");
+        assertThat(SearchQuery.parse("show me invoice budi").tokens()).containsExactly("invoice", "budi");
+        assertThat(SearchQuery.parse("add manual journal").tokens()).containsExactly("manual", "journal");
+        assertThat(SearchQuery.parse("cari").tokens()).containsExactly("cari");
+    }
 }

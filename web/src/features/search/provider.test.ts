@@ -9,7 +9,6 @@ describe('search', () => {
         { type: 'ASSET', id: '2', title: 'B', subtitle: null, url: '/assets/2' },
         { type: 'TEMPLATE', id: '3', title: 'C', subtitle: null, url: '/templates/3' },
       ],
-      'zzz',
       () => true,
     )
     expect(groups.map((g) => [g.title, g.hits[0].to ?? g.hits[0].href])).toEqual([
@@ -19,9 +18,5 @@ describe('search', () => {
     ])
     expect(groups[0].hits[0].subtitle).toBe('Client - Partly paid')
     expect(plain('PAID')).toBe('Paid')
-  })
-  it('adds tool pages that match the words', () => {
-    expect(group([], 'audit log', () => true)[0].hits[0].href).toBe('/settings/audit-logs')
-    expect(group([], 'audit log', (...p) => p.length === 0)).toEqual([])
   })
 })

@@ -15,7 +15,7 @@ Frontend = a new React app in `web/`. Live: https://numa.kkvj.my.id. Balaka and 
 | Sidebar | Route | Tabs inside |
 |---|---|---|
 | Home | `/` | |
-| Money | `/money` | Activity, Accounts, Bank matching, Scheduled |
+| Transactions | `/money` | All, Accounts, Bank matching, Scheduled |
 | Sales | `/sales` | Quotes and invoices, Customers, Owed to you, Projects |
 | Purchases | `/purchases` | Bills, Vendors, You owe |
 | Stock | `/stock` | Products, Movements, Equipment |
@@ -25,8 +25,10 @@ Frontend = a new React app in `web/`. Live: https://numa.kkvj.my.id. Balaka and 
 | (bottom) Settings | `/preferences` | Company, Bank accounts, Categories, Months, Users, Tools |
 
 - Sidebar items hide when the user has no permission. Top bar: search (Cmd/Ctrl+K), one "New" button.
-- "New" menu, same list on mobile: Money in, Money out, Move money, Quote, Invoice, Bill, Customer, Vendor.
-- Mobile (< 768 px): bottom tab bar Home, Money, [+], Sales, More. [+] opens the New sheet. More = list of the other sections. Detail pages push with a back chevron.
+- "New" menu, same list on mobile: Money in, Money out, Move money, Manual journal, Quote, Invoice, Bill, Customer, Vendor.
+- Mobile (< 768 px): bottom tab bar Home, Transactions, [+], Sales, More. [+] opens the New sheet. More = list of the other sections. Detail pages push with a back chevron.
+- Search accepts everyday words in English and Indonesian, questions ("cara tambah jurnal"), half words and typing mistakes. Pages and forms: `web/src/features/search/catalog.ts` (add names there, and a case in `catalog.test.ts`). Records: server, package `search`.
+- Report period: one picker with a year, Q1 to Q4, each month, or own dates. In the URL: `period=2026`, `2026-Q3`, `2026-09`, `custom`.
 - Own-payslip users (EMPLOYEE role) see only "My pay" (`/me`).
 
 SPA routes are ONLY: `/`, `/signin`, `/money`, `/sales`, `/purchases`, `/stock`, `/team`, `/taxes`, `/insights`, `/preferences`, `/me`, `/more` and their children. Every other path belongs to the backend. Never add an SPA route that collides with an old server route.
@@ -36,7 +38,7 @@ SPA routes are ONLY: `/`, `/signin`, `/money`, `/sales`, `/purchases`, `/stock`,
 |---|---|
 | Accounts receivable / piutang | Owed to you |
 | Accounts payable / hutang | You owe |
-| Journal entry | Book entry |
+| Journal entry | Book entry; the form is "Manual journal" |
 | Post | Save to books |
 | Void | Cancel entry |
 | Bank reconciliation | Bank matching |

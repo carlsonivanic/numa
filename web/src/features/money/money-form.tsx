@@ -329,7 +329,7 @@ export function JournalForm({ open, onOpenChange, from }: { open: boolean; onOpe
       open={open}
       onOpenChange={onOpenChange}
       wide
-      title="Book entry by hand"
+      title="Manual journal"
       submitLabel={can('TRANSACTION_POST') ? 'Save to books' : 'Save draft'}
       onSubmit={() => {
         setTried(true)

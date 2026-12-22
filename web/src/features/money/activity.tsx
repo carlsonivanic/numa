@@ -10,14 +10,13 @@ import {
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { fieldStyles } from '@/components/ui/input'
-import { fetchAll, usable, useAccounts, useOpenKey, useRefresh } from '@/features/sales/shared/data'
+import { fetchAll, usable, useAccounts, useRefresh } from '@/features/sales/shared/data'
 import { api } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import { useSession } from '@/lib/session'
 import type { TransactionPage, TransactionRow } from '@/lib/types'
 import { useIsMobile } from '@/lib/utils'
 import { rangeText } from '../insights/period'
-import { JournalForm } from './money-form'
 import { TxAmount, TxRow, TxStatus, WayIcon, where } from './txn'
 
 const DIRECTIONS = [['IN', 'Money in'], ['OUT', 'Money out'], ['TRANSFER', 'Moved between accounts']]
@@ -102,8 +101,6 @@ export function Activity() {
   ].filter(Boolean)
   const clear = () => patch({ from: null, to: null, account: null, category: null, way: null, status: null })
 
-  const [journal, setJournal] = useState(false)
-  const journalKey = useOpenKey(journal)
   const [asking, setAsking] = useState(false)
   const saveAll = useMutation({
     mutationFn: async () => {
@@ -174,7 +171,7 @@ export function Activity() {
       />
     ) : (
       <EmptyState
-        title="No money recorded yet"
+        title="No transactions yet"
         body="Record what comes in and what goes out."
         action={can('TRANSACTION_CREATE') && <Button onClick={() => patch({ new: 'out' })}>Record money out</Button>}
       />
@@ -186,7 +183,7 @@ export function Activity() {
         <SearchField
           value={search}
           onChange={setSearch}
-          placeholder="Search activity"
+          placeholder="Search transactions"
           className="min-w-0 flex-1"
           filterCount={active.length}
           onClearFilters={clear}
@@ -219,7 +216,7 @@ export function Activity() {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onSelect={() => patch({ new: 'transfer' })}>Move money</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setJournal(true)}>Book entry by hand</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => patch({ new: 'journal' })}>Manual journal</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </>
@@ -267,7 +264,7 @@ export function Activity() {
       {mobile ? (
         <DateList list={list} empty={empty} selected={detail.id} onOpen={detail.open} />
       ) : (
-        <DataList label="Activity" {...list} columns={columns} rowKey={(r) => r.id} selectedKey={detail.id} onRowClick={(r) => detail.open(r.id)} empty={empty} />
+        <DataList label="Transactions" {...list} columns={columns} rowKey={(r) => r.id} selectedKey={detail.id} onRowClick={(r) => detail.open(r.id)} empty={empty} />
       )}
 
       <ConfirmDialog
@@ -278,7 +275,6 @@ export function Activity() {
         confirmLabel="Save all"
         onConfirm={() => saveAll.mutateAsync()}
       />
-      {journalKey > 0 && <JournalForm key={journalKey} open={journal} onOpenChange={setJournal} />}
     </>
   )
 }

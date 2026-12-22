@@ -1,27 +1,29 @@
 import { formatDate, formatMonth, toISODate } from '@/lib/format'
 
-export const PERIODS = [
-  ['this-month', 'This month'],
-  ['last-month', 'Last month'],
-  ['this-quarter', 'This quarter'],
-  ['this-year', 'This year'],
-  ['last-year', 'Last year'],
-  ['custom', 'Custom dates'],
-] as const
-export type PeriodKey = (typeof PERIODS)[number][0]
+/** "2026" (a year), "2026-Q3" or "2026-09". Links may also say "this-year" or "this-month". */
+export type PeriodKey = string
+export const QUARTERS = ['Q1', 'Q2', 'Q3', 'Q4']
 
-export function periodRange(key: Exclude<PeriodKey, 'custom'>, today = new Date()) {
-  const y = today.getFullYear()
-  const m = today.getMonth()
-  const q = m - (m % 3)
-  const [from, to] = {
-    'this-month': [new Date(y, m, 1), new Date(y, m + 1, 0)],
-    'last-month': [new Date(y, m - 1, 1), new Date(y, m, 0)],
-    'this-quarter': [new Date(y, q, 1), new Date(y, q + 3, 0)],
-    'this-year': [new Date(y, 0, 1), new Date(y, 11, 31)],
-    'last-year': [new Date(y - 1, 0, 1), new Date(y - 1, 11, 31)],
-  }[key]
-  return { from: toISODate(from), to: toISODate(to) }
+/** The period of a link. A text that is not a period gives this year. */
+export function periodKey(key: string | null, today = new Date()): PeriodKey {
+  const year = String(today.getFullYear())
+  if (key === 'this-month') return toISODate(today).slice(0, 7)
+  return key && /^\d{4}(-Q[1-4]|-(0[1-9]|1[0-2]))?$/.test(key) ? key : year
+}
+
+export function periodRange(key: PeriodKey) {
+  const [year, part] = key.split('-')
+  if (!part) return { from: `${year}-01-01`, to: `${year}-12-31` }
+  if (!part.startsWith('Q')) return monthRange(key)
+  const last = Number(part[1]) * 3
+  const month = (m: number) => `${year}-${String(m).padStart(2, '0')}`
+  return { from: monthRange(month(last - 2)).from, to: monthRange(month(last)).to }
+}
+
+/** "2026", "Q3 2026", "Sep 2026" */
+export function periodLabel(key: PeriodKey) {
+  const [year, part] = key.split('-')
+  return !part ? year : part.startsWith('Q') ? `${part} ${year}` : formatMonth(key, true)
 }
 
 /** First and last day of "2026-12". */

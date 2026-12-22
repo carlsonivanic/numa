@@ -1,14 +1,89 @@
 // Every old server page that has no Numa screen. Settings > Tools, Taxes and search read this list.
 
+import { GOOD, parse, score } from '../search/match'
+
 export interface Tool {
   href: string
   name: string
   text: string
+  words: string
   /** Any one of these shows the tool. */
   perm: string[]
 }
 
-const tool = (href: string, name: string, text: string, ...perm: string[]): Tool => ({ href, name, text, perm })
+/** Other names people type, English and Indonesian. */
+const WORDS: Record<string, string> = {
+  '/reports/spt-checklist': 'spt tahunan, annual tax return, lapor spt, corporate tax',
+  '/reports/tax-export': 'export pajak, ekspor pajak, coretax, e-faktur',
+  '/reports/tax-check': 'pemeriksaan pajak bulanan, cek pajak',
+  '/reports/self-test': 'uji mandiri pajak',
+  '/sales-tax-chain': 'rantai pajak penjualan',
+  '/withholding': 'pemotongan pph, potong pajak, bupot, setoran pajak',
+  '/transactions/tax-details/bulk': 'input detail pajak, detail pajak massal',
+  '/tax-calendar': 'kalender pajak, jadwal pajak',
+  '/tax-profile': 'profil pajak, npwp, pkp',
+  '/pph21-calculator': 'kalkulator pph 21, hitung pajak gaji, salary tax calculator',
+  '/bpjs-calculator': 'kalkulator bpjs, hitung bpjs',
+  '/reports/rekonsiliasi-fiskal': 'rekonsiliasi fiskal, koreksi fiskal, fiscal correction, laba fiskal',
+  '/reports/tax-summary': 'ringkasan pajak, rekap pajak',
+  '/reports/ppn-summary': 'ringkasan ppn, rekap ppn',
+  '/reports/ppn-detail': 'rincian ppn, detail faktur pajak',
+  '/reports/ppn-crosscheck': 'cek silang ppn',
+  '/reports/pph23-withholding': 'pemotongan pph 23',
+  '/reports/pph23-detail': 'rincian pph 23',
+  '/evidence/missing': 'bukti kurang, kelengkapan bukti, missing receipts, belum ada bukti',
+  '/evidence/requirements': 'aturan bukti, evidence rules',
+  '/evidence/bank-statements': 'arsip rekening koran',
+  '/contracts': 'kontrak, perjanjian, agreement',
+  '/evidence/audit-pack': 'paket audit',
+  '/tax-audit': 'pemeriksaan pajak, sp2dk, kantor pajak',
+  '/tax-audit/archive': 'arsip dokumen pajak, surat pajak',
+  '/journals': 'daftar jurnal, jurnal, journal entries, view journals, lihat jurnal',
+  '/templates': 'template jurnal, journal templates',
+  '/drafts': 'draft struk, scan struk, foto nota, receipt scan',
+  '/tags/types': 'jenis label, tambah tag',
+  '/reports/fiscal-closing': 'tutup tahun, jurnal penutup, closing entries, tutup buku tahunan',
+  '/fiscal-periods': 'periode fiskal, cek penutupan',
+  '/statements/shareholder': 'rekening pemegang saham, prive, dividen, dividend, owner drawings, setoran modal',
+  '/decisions': 'keputusan, permintaan keputusan',
+  '/analysis-reports': 'analisis ai, laporan analisis',
+  '/reports': 'semua laporan',
+  '/reports/period': 'laporan periode',
+  '/reports/project-profitability': 'laba per proyek, profitabilitas proyek',
+  '/reports/client-profitability': 'laba per pelanggan, profitabilitas klien',
+  '/reports/client-ranking': 'peringkat pelanggan, pelanggan terbesar, top customers, best customers',
+  '/reports/tag-summary': 'ringkasan tag, total per label',
+  '/reports/depreciation': 'laporan penyusutan',
+  '/reports/aging/receivables': 'umur piutang, receivables aging',
+  '/reports/aging/payables': 'umur hutang, payables aging',
+  '/alerts/config': 'aturan peringatan, atur notifikasi',
+  '/alerts/history': 'riwayat peringatan',
+  '/assets/verification': 'verifikasi aset, opname aset',
+  '/assets/disposals': 'pelepasan aset, jual aset, sell asset, hapus aset',
+  '/assets/categories': 'kategori aset, umur manfaat, useful life',
+  '/inventory/bom': 'resep, bill of materials, bahan baku, komposisi',
+  '/inventory/production': 'produksi, order produksi, manufacturing',
+  '/inventory/reports': 'laporan persediaan, laporan stok, nilai stok',
+  '/inventory/stock': 'kartu stok',
+  '/products/categories': 'kategori produk',
+  '/salary-components': 'komponen gaji, tunjangan, allowance, potongan gaji, deduction',
+  '/payroll/reconciliation': 'rekonsiliasi gaji',
+  '/self-service/bukti-potong': 'bukti potong saya, 1721 a1',
+  '/settings/mfa': '2fa, mfa, otp, authenticator, verifikasi dua langkah, keamanan, security',
+  '/account/password': 'kata sandi, ganti password, change password, reset password',
+  '/settings/devices': 'perangkat, token api',
+  '/settings/api-clients': 'api key, kunci api, integrasi, integration',
+  '/bank-reconciliation/parser-configs': 'format rekening koran, format csv bank',
+  '/settings/import': 'impor data, upload excel, migrasi, migration',
+  '/settings/export': 'ekspor data, backup, cadangan, unduh data',
+  '/settings/telegram': 'bot telegram',
+  '/settings/data-subjects': 'data pribadi, privasi, privacy, gdpr',
+  '/settings/audit-logs': 'log audit, riwayat aktivitas, activity log, siapa mengubah',
+  '/users': 'pengguna',
+  '/settings/about': 'tentang, versi, version, lisensi',
+}
+
+const tool = (href: string, name: string, text: string, ...perm: string[]): Tool => ({ href, name, text, words: WORDS[href], perm })
 
 export const TOOL_GROUPS: { title: string; tools: Tool[] }[] = [
   {
@@ -113,9 +188,9 @@ export const TOOL_GROUPS: { title: string; tools: Tool[] }[] = [
 
 /** Tools this user can open and that match the typed text. A tool without `perm` is for everyone. */
 export function toolGroups(can: (...any: string[]) => boolean, query = '') {
-  const q = query.trim().toLowerCase()
+  const q = query.trim() && parse(query)
   return TOOL_GROUPS.map((g) => ({
     title: g.title,
-    tools: g.tools.filter((t) => can(...t.perm) && `${t.name} ${t.text}`.toLowerCase().includes(q)),
+    tools: g.tools.filter((t) => can(...t.perm) && (!q || score(q, { ...t, title: t.name }) >= GOOD)),
   })).filter((g) => g.tools.length > 0)
 }

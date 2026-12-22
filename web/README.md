@@ -28,9 +28,9 @@ GET `/login` and `/mfa-verify` to `/signin`, send everything else to the backend
 
 - Data: `useQuery` + `api<T>('/api/numa/…')`. `ApiError.message` is safe to show; `fieldErrors` go under fields.
 - Permissions: `const { can } = useSession()`; hide what the user cannot do.
-- New menu: actions open `/money?new=in|out|transfer`, `/sales?new=quote|invoice`, `/purchases?new=bill`,
+- New menu: actions open `/money?new=in|out|transfer|journal`, `/sales?new=quote|invoice`, `/purchases?new=bill`,
   `…?new=customer|vendor`. Your page reads `new` and opens its FormSheet.
-- Search: implement `features/search/provider.ts`.
+- Search: a new page, form or tool needs an entry with English and Indonesian names in `features/search/catalog.ts` or `preferences/tools-data.ts`.
 
 ## DataList + DetailPanel
 

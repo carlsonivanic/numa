@@ -46,6 +46,15 @@ public class GlobalSearchService {
             Map.entry("EMPLOYEE", "Karyawan"), Map.entry("ASSET", "Aset Tetap"), Map.entry("PROJECT", "Proyek"),
             Map.entry("TEMPLATE", "Template Jurnal"));
 
+    /** What people call a record of this type, so "invoice budi" and "transaksi tokopedia" match on both words. */
+    private static final Map<String, String> TYPE_WORDS = Map.ofEntries(
+            Map.entry("ACCOUNT", "akun account"), Map.entry("TRANSACTION", "transaksi transaction pembayaran payment"),
+            Map.entry("INVOICE", "invoice faktur tagihan"), Map.entry("BILL", "bill tagihan"),
+            Map.entry("CLIENT", "pelanggan klien customer client"), Map.entry("VENDOR", "vendor pemasok supplier"),
+            Map.entry("PRODUCT", "produk product barang"), Map.entry("EMPLOYEE", "karyawan pegawai employee"),
+            Map.entry("ASSET", "aset asset equipment"), Map.entry("PROJECT", "proyek project"),
+            Map.entry("TEMPLATE", "template jurnal"));
+
     /** One row of a provider query. */
     private record Row(String id, String code, String name, String sec, BigDecimal amount, LocalDate date,
                        String status, double sim) {
@@ -235,7 +244,8 @@ public class GlobalSearchService {
             if (r.name() != null) {
                 primary.add(r.name());
             }
-            Candidate c = new Candidate(p.type(), primary, codes, r.sec() == null ? List.of() : List.of(r.sec()),
+            Candidate c = new Candidate(p.type(), primary, codes,
+                    r.sec() == null ? List.of(TYPE_WORDS.get(p.type())) : List.of(r.sec(), TYPE_WORDS.get(p.type())),
                     r.sim(), r.amount(), r.date(), r.status());
             Scored s = SearchScorer.score(q, c, today);
             if (s != null) {

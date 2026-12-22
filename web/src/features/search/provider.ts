@@ -1,5 +1,4 @@
 import { api } from '@/lib/api'
-import { toolGroups } from '../preferences/tools-data'
 
 export interface SearchHit {
   id: string
@@ -44,8 +43,8 @@ export const plain = (text: string) =>
     (w[0] + w.slice(1).toLowerCase()).replace('_', ' '),
   )
 
-/** Results grouped by type, best group first, then the matching tool pages. */
-export function group(found: Found[], query: string, can: Can): SearchGroup[] {
+/** Records grouped by type, best group first. */
+export function group(found: Found[], can: Can): SearchGroup[] {
   const groups = new Map<string, SearchHit[]>()
   for (const item of found) {
     const type = TYPES[item.type]
@@ -57,17 +56,12 @@ export function group(found: Found[], query: string, can: Can): SearchGroup[] {
     else continue
     groups.set(type.title, [...(groups.get(type.title) ?? []), hit])
   }
-  const tools = toolGroups(can, query)
-    .flatMap((g) => g.tools)
-    .slice(0, 5)
-    .map((t) => ({ id: t.href, title: t.name, subtitle: 'Tool', href: t.href }))
-  if (tools.length) groups.set('Tools', tools)
   return [...groups].map(([title, hits]) => ({ title, hits }))
 }
 
-/** Results for Cmd+K. */
+/** Records for Cmd+K. Pages and forms come from catalog.ts. */
 export async function searchProvider(query: string, can: Can): Promise<SearchGroup[]> {
-  return group(await api<Found[]>(`/api/numa/search?q=${encodeURIComponent(query)}`), query, can)
+  return group(await api<Found[]>(`/api/numa/search?q=${encodeURIComponent(query)}`), can)
 }
 
 const RECENT = 'numa-recent-search'

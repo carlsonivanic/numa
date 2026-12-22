@@ -1,11 +1,14 @@
-import { useQuery } from '@tanstack/react-query'
-import { ClockCounterClockwise, MagnifyingGlass } from '@phosphor-icons/react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { ClockCounterClockwise, MagnifyingGlass, SignOut } from '@phosphor-icons/react'
 import { Command } from 'cmdk'
 import { Dialog } from 'radix-ui'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
+import { CATALOG } from '@/features/search/catalog'
+import { rank } from '@/features/search/match'
 import { forgetSearches, recentSearches, rememberSearch, searchProvider, type SearchHit } from '@/features/search/provider'
 import { useSession } from '@/lib/session'
+import { useAccountActions } from './account'
 import { NEW_ACTIONS, SECTIONS, SETTINGS } from './nav'
 
 const item =
@@ -21,6 +24,8 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
     queryKey: ['search', query.trim()],
     queryFn: () => searchProvider(query.trim(), can),
     enabled: open && query.trim().length > 1,
+    // The old hits stay while the next letter loads.
+    placeholderData: keepPreviousData,
   })
   const [recent, setRecent] = useState(recentSearches)
   const change = (next: boolean) => {
@@ -35,9 +40,14 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
     if (hit.href) location.assign(hit.href)
     else if (hit.to) void navigate(hit.to)
   }
-  const matches = (label: string) => label.toLowerCase().includes(query.trim().toLowerCase())
-  const pages = [...SECTIONS, SETTINGS].filter((s) => can(...s.perm) && matches(s.label))
-  const actions = NEW_ACTIONS.filter((a) => can(...a.perm) && matches(`new ${a.label}`))
+  const typed = query.trim()
+  const pages = [...SECTIONS, SETTINGS].filter((s) => can(...s.perm))
+  const actions = NEW_ACTIONS.filter((a) => can(...a.perm))
+  const signOut = {
+    id: 'sign-out', title: 'Sign out', words: 'logout, log out, keluar, keluar akun', place: 'Account', icon: SignOut, perm: [], to: undefined, href: undefined,
+    run: useAccountActions().items.find((i) => i.label === 'Sign out')?.run,
+  }
+  const places = typed ? rank(typed, [...CATALOG, signOut].filter((d) => can(...d.perm))) : []
 
   return (
     <Dialog.Root open={open} onOpenChange={change}>
@@ -68,7 +78,7 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
               ) : results.isFetching && !results.data ? (
                 <Command.Loading className="px-3 py-3 text-muted">Searching…</Command.Loading>
               ) : (
-                <Command.Empty className="px-3 py-6 text-center text-muted">No match. Try a shorter word.</Command.Empty>
+                <Command.Empty className="px-3 py-6 text-center text-muted">No match. Try another word, in English or Indonesian.</Command.Empty>
               )}
               {!query && recent.length > 0 && (
                 <Command.Group heading="Recent searches" className={heading}>
@@ -90,7 +100,26 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
                   </Command.Item>
                 </Command.Group>
               )}
-              {query.trim().length > 1 &&
+              {places.length > 0 && (
+                <Command.Group heading="Go to or create" className={heading}>
+                  {places.map((d) => (
+                    <Command.Item
+                      key={d.id}
+                      value={d.id}
+                      onSelect={() => {
+                        if (d === signOut) void signOut.run?.()
+                        else go(d)
+                      }}
+                      className={item}
+                    >
+                      <d.icon size={18} className="shrink-0" />
+                      <span className="min-w-0 flex-1 truncate">{d.title}</span>
+                      <span className="shrink-0 text-caption text-muted">{d.place}</span>
+                    </Command.Item>
+                  ))}
+                </Command.Group>
+              )}
+              {typed.length > 1 &&
                 results.data?.map((found) => (
                   <Command.Group key={found.title} heading={found.title} className={heading}>
                     {found.hits.map((hit) => (
@@ -101,7 +130,7 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
                     ))}
                   </Command.Group>
                 ))}
-              {pages.length > 0 && (
+              {!typed && pages.length > 0 && (
                 <Command.Group heading="Go to" className={heading}>
                   {pages.map((s) => (
                     <Command.Item key={s.to} value={s.to} onSelect={() => go(s)} className={item}>
@@ -111,7 +140,7 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
                   ))}
                 </Command.Group>
               )}
-              {actions.length > 0 && (
+              {!typed && actions.length > 0 && (
                 <Command.Group heading="New" className={heading}>
                   {actions.map((a) => (
                     <Command.Item key={a.key} value={a.key} onSelect={() => go(a)} className={item}>

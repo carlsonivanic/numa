@@ -69,7 +69,7 @@ class GlobalSearchServiceTest {
         SearchResponse r = service.search("", ADMIN);
         assertThat(types(r)).containsExactly("ACTION");
         assertThat(items(r, "ACTION")).extracting(Item::url)
-                .containsExactly("/transactions/new", "/transactions/journal-entry/new", "/invoices/new", "/clients/new");
+                .containsExactly("/transactions/new", "/transactions/journal-entry/new", "/quotations/new", "/invoices/new", "/clients/new");
         assertThat(service.search("", EMPLOYEE).groups()).isEmpty();
     }
 
@@ -107,6 +107,14 @@ class GlobalSearchServiceTest {
         Item hit = items(service.search("7.464.600", ADMIN), "TRANSACTION").get(0);
         assertThat(hit.title()).isEqualTo("Gaji Oktober Budi");
         assertThat(hit.subtitle()).isEqualTo("TRX-GS-0001 · 2025-10-25 · Rp 7.464.600");
+    }
+
+    @Test
+    @DisplayName("the kind of record is part of the match: transaksi budi")
+    void typeWordFindsTransaction() {
+        for (String q : List.of("transaksi budi", "cari transaksi gaji budi", "payment budi")) {
+            assertThat(items(service.search(q, ADMIN), "TRANSACTION")).as(q).extracting(Item::title).contains("Gaji Oktober Budi");
+        }
     }
 
     @Test
