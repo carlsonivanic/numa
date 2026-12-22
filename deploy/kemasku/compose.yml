@@ -1,4 +1,4 @@
-# Numa for Kemasku: https://kemasku.id (also kemasku.kkvj.my.id). Copied to ~/apps/numa-kemasku by deploy/numa/deploy.sh. Own database, key and data; shares only the numa:local image.
+# Numa for Kemasku: https://acc.kemasku.id (also kemasku.kkvj.my.id). Copied to ~/apps/numa-kemasku by deploy/numa/deploy.sh. Own database, key and data; shares only the numa:local image.
 name: numa-kemasku
 services:
   db:
@@ -30,7 +30,7 @@ services:
       DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
       APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?}
       APP_SETUP_ENABLED: "false"
-      APP_BASE_URL: https://kemasku.id
+      APP_BASE_URL: https://acc.kemasku.id
       SERVER_SERVLET_SESSION_TIMEOUT: 2h
       JAVA_OPTS: -Xmx768m -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError
     volumes:
