@@ -263,7 +263,7 @@ class PayrollBonusThrTest {
         Employee employee = emp001();
         PayrollRun run = payrollService.createPayrollRun(YearMonth.of(2161, 2));
         assertThatThrownBy(() -> payrollService.addAddition(run.getId(), employee.getId(), PayrollAdditionType.BONUS, BigDecimal.ZERO, null))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("lebih dari nol");
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("more than zero");
 
         Employee leaver = newEmployee();
         PayrollAddition row = payrollService.addAddition(run.getId(), leaver.getId(), PayrollAdditionType.THR, new BigDecimal("1000000"), null);
@@ -271,7 +271,7 @@ class PayrollBonusThrTest {
 
         PayrollRun other = payrollService.createPayrollRun(YearMonth.of(2161, 3));
         assertThatThrownBy(() -> payrollService.removeAddition(other.getId(), row.getId()))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("tidak ditemukan");
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("not in this run");
 
         Employee resigned = employeeRepository.findById(leaver.getId()).orElseThrow();
         resigned.setEmploymentStatus(EmploymentStatus.RESIGNED);
@@ -280,7 +280,7 @@ class PayrollBonusThrTest {
         assertThatThrownBy(() -> payrollService.calculatePayroll(run.getId(), BASE, 1))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining(leaver.getName());
         assertThatThrownBy(() -> payrollService.addAddition(run.getId(), leaver.getId(), PayrollAdditionType.BONUS, BigDecimal.TEN, null))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("tidak aktif");
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("is not active");
     }
 
     @Test

@@ -111,7 +111,7 @@ class InvoiceApiTest extends PlaywrightTestBase {
         Map<String, Object> over = Map.of("paymentDate", YEAR + "-03-11", "amount", 2000000, "paymentMethod", "CASH");
         response = post("/api/invoices/" + id + "/payments", over);
         assertApiError(response, 400, "INVALID_REQUEST");
-        assertThat(parse(response).get("message").asText()).contains("melebihi total invoice");
+        assertThat(parse(response).get("message").asText()).contains("more than the invoice total");
         assertThat(parse(get("/api/invoices/" + id)).get("payments").size()).isEqualTo(1);
 
         Map<String, Object> rest = Map.of("paymentDate", YEAR + "-03-20", "amount", 1720000,
@@ -210,7 +210,7 @@ class InvoiceApiTest extends PlaywrightTestBase {
                 Map.of("description", "Tanpa produk", "unitPrice", 1000)))));
         response = post("/api/invoices/" + noProduct.get("id").asText() + "/send", null);
         assertApiError(response, 409, "CONFLICT");
-        assertThat(parse(response).get("message").asText()).contains("belum terkait produk");
+        assertThat(parse(response).get("message").asText()).contains("has no income account");
         assertThat(parse(get("/api/invoices/" + noProduct.get("id").asText())).get("status").asText()).isEqualTo("DRAFT");
     }
 

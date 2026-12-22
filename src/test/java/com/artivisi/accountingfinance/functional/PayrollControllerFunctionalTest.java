@@ -328,7 +328,7 @@ class PayrollControllerFunctionalTest extends PlaywrightTestBase {
 
         APIResponse again = postAction(id, "approve", FormData.create());
         assertThat(again.url()).isEqualTo(baseUrl() + "/payroll/" + id);
-        assertThat(again.text()).contains("Payroll harus dalam status CALCULATED untuk di-approve");
+        assertThat(again.text()).contains("Calculate the run before you approve it.");
         assertThat(status(id)).isEqualTo(PayrollStatus.APPROVED);
     }
 
@@ -414,7 +414,7 @@ class PayrollControllerFunctionalTest extends PlaywrightTestBase {
         APIResponse response = postAction(id, "post", FormData.create());
 
         assertThat(response.url()).isEqualTo(baseUrl() + "/payroll/" + id);
-        assertThat(response.text()).contains("Payroll harus dalam status APPROVED untuk di-posting");
+        assertThat(response.text()).contains("Approve the run before you post it.");
         PayrollRun run = payrollRunRepository.findById(id).orElseThrow();
         assertThat(run.getStatus()).isEqualTo(PayrollStatus.CALCULATED);
         assertThat(run.getTransaction()).isNull();
@@ -463,7 +463,7 @@ class PayrollControllerFunctionalTest extends PlaywrightTestBase {
         payrollService.approvePayroll(id);
         APIResponse rejected = postAction(id, "recalculate",
             FormData.create().set("baseSalary", "15000000").set("jkkRiskClass", "1"));
-        assertThat(rejected.text()).contains("Payroll tidak dapat dikalkulasi karena status: APPROVED");
+        assertThat(rejected.text()).contains("You cannot calculate this run. Its status is APPROVED.");
         assertThat(byNik(payrollDetailRepository.findByPayrollRunIdWithEmployee(id)).get(DEWI.nik()).getGrossSalary())
             .isEqualByComparingTo("12000000");
     }
@@ -497,7 +497,7 @@ class PayrollControllerFunctionalTest extends PlaywrightTestBase {
         APIResponse response = postAction(id, "delete", FormData.create());
 
         assertThat(response.url()).isEqualTo(baseUrl() + "/payroll");
-        assertThat(response.text()).contains("Hanya payroll dengan status DRAFT yang dapat dihapus");
+        assertThat(response.text()).contains("You can delete only a draft run.");
         assertThat(status(id)).isEqualTo(PayrollStatus.CALCULATED);
         assertThat(payrollDetailRepository.findByPayrollRunId(id)).isNotEmpty();
     }

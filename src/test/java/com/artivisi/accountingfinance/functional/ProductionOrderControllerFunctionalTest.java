@@ -472,7 +472,7 @@ class ProductionOrderControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("#form-complete button").click();
         waitForPageLoad();
 
-        assertThat(page.getByTestId("flash-error")).containsText("Stok tidak mencukupi untuk " + f.butter.getCode());
+        assertThat(page.getByTestId("flash-error")).containsText("Not enough stock for " + f.butter.getCode());
         assertThat(page.getByTestId("order-status-in-progress")).isVisible();
         assertThat(page.getByTestId("order-total-cost")).hasCount(0);
         assertEquals(ProductionOrderStatus.IN_PROGRESS, status(order));

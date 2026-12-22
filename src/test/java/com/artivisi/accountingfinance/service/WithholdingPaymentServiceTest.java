@@ -208,10 +208,10 @@ class WithholdingPaymentServiceTest {
         Transaction data = new Transaction();
         data.setAmount(new BigDecimal("1"));
 
-        assertThatThrownBy(() -> transactionService.delete(id)).hasMessageContaining("Pemotongan PPh");
-        assertThatThrownBy(() -> transactionService.update(draft, data)).hasMessageContaining("Pemotongan PPh");
-        assertThatThrownBy(() -> transactionService.replaceAccountMappings(draft, Map.of())).hasMessageContaining("Pemotongan PPh");
-        assertThatThrownBy(() -> transactionService.assertEditable(id)).hasMessageContaining("Pemotongan PPh");
+        assertThatThrownBy(() -> transactionService.delete(id)).hasMessageContaining("withholding page");
+        assertThatThrownBy(() -> transactionService.update(draft, data)).hasMessageContaining("withholding page");
+        assertThatThrownBy(() -> transactionService.replaceAccountMappings(draft, Map.of())).hasMessageContaining("withholding page");
+        assertThatThrownBy(() -> transactionService.assertEditable(id)).hasMessageContaining("withholding page");
     }
 
     @Test
@@ -379,7 +379,7 @@ class WithholdingPaymentServiceTest {
         assertThatThrownBy(() -> paymentService.create(command(payee, null, "1000", LocalDate.of(2135, 6, 11))
                 .expenseAccountId(null).billId(bill.getId()).settledAmount(new BigDecimal("1000"))
                 .paymentMethod(PaymentMethod.TRANSFER).build()))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("melebihi total tagihan");
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("more than the bill total");
 
         paymentService.post(payment.getId(), "tester");
         entityManager.flush();

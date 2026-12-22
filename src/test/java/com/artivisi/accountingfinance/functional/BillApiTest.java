@@ -248,7 +248,7 @@ class BillApiTest extends PlaywrightTestBase {
         assertThat(bill.get("lines").get(0).get("expenseAccountName").asText()).isEqualTo("Beban Cloud & Server");
 
         UUID missingId = UUID.randomUUID();
-        assertApiError(get("/api/bills/" + missingId), 404, "NOT_FOUND", "Tagihan tidak ditemukan: " + missingId);
+        assertApiError(get("/api/bills/" + missingId), 404, "NOT_FOUND", "Bill not found: " + missingId);
     }
 
     @Test
@@ -276,7 +276,7 @@ class BillApiTest extends PlaywrightTestBase {
                 .containsExactly("DRAFT|" + YEAR + "-04-01|555000.00|Tagihan Vendor");
 
         APIResponse again = post("/api/bills/" + billId + "/approve", Map.of());
-        assertApiError(again, 409, "CONFLICT", "Hanya tagihan draf yang dapat disetujui");
+        assertApiError(again, 409, "CONFLICT", "You can approve only a draft bill.");
         assertThat(billTransactionCount(bill)).isEqualTo(1);
     }
 
@@ -289,7 +289,7 @@ class BillApiTest extends PlaywrightTestBase {
 
         APIResponse draftPaid = post("/api/bills/" + billId + "/mark-paid", Map.of());
         assertApiError(draftPaid, 409, "CONFLICT",
-                "Hanya tagihan yang disetujui, jatuh tempo, atau sebagian yang dapat ditandai lunas");
+                "You can mark only an approved, overdue or partly paid bill as paid.");
         assertThat(billService.findById(UUID.fromString(billId)).getStatus()).isEqualTo(BillStatus.DRAFT);
 
         assertThat(post("/api/bills/" + billId + "/approve", Map.of()).status()).isEqualTo(200);

@@ -56,7 +56,7 @@ public class BillService {
 
     public Bill findById(UUID id) {
         return billRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Tagihan tidak ditemukan: " + id));
+                .orElseThrow(() -> new EntityNotFoundException("Bill not found: " + id));
     }
 
     /** Locks the row so that two payments, or a payment and a cancel, cannot run at the same time (L7). */
@@ -66,14 +66,14 @@ public class BillService {
         entityManager.flush();
         Bill bill = entityManager.find(Bill.class, id, LockModeType.PESSIMISTIC_WRITE);
         if (bill == null) {
-            throw new EntityNotFoundException("Tagihan tidak ditemukan: " + id);
+            throw new EntityNotFoundException("Bill not found: " + id);
         }
         return bill;
     }
 
     public Bill findByBillNumber(String billNumber) {
         return billRepository.findByBillNumber(billNumber)
-                .orElseThrow(() -> new EntityNotFoundException("Tagihan tidak ditemukan: " + billNumber));
+                .orElseThrow(() -> new EntityNotFoundException("Bill not found: " + billNumber));
     }
 
     public Page<Bill> findAll(Pageable pageable) {
@@ -103,7 +103,7 @@ public class BillService {
             bill.setBillNumber(generateBillNumber());
         } else {
             if (billRepository.existsByBillNumber(bill.getBillNumber())) {
-                throw new IllegalArgumentException("Nomor tagihan sudah digunakan: " + bill.getBillNumber());
+                throw new IllegalArgumentException("This bill number is in use: " + bill.getBillNumber());
             }
         }
 
@@ -134,12 +134,12 @@ public class BillService {
         Bill existing = findById(id);
 
         if (existing.getStatus() != BillStatus.DRAFT) {
-            throw new IllegalStateException("Hanya tagihan draf yang dapat diedit");
+            throw new IllegalStateException("You can edit only a draft bill.");
         }
 
         if (!existing.getBillNumber().equals(updatedBill.getBillNumber())) {
             if (billRepository.existsByBillNumber(updatedBill.getBillNumber())) {
-                throw new IllegalArgumentException("Nomor tagihan sudah digunakan: " + updatedBill.getBillNumber());
+                throw new IllegalArgumentException("This bill number is in use: " + updatedBill.getBillNumber());
             }
             existing.setBillNumber(updatedBill.getBillNumber());
         }
@@ -175,7 +175,7 @@ public class BillService {
         Bill bill = findById(id);
 
         if (bill.getStatus() != BillStatus.DRAFT && bill.getStatus() != BillStatus.CANCELLED) {
-            throw new IllegalStateException("Hanya tagihan draf atau dibatalkan yang dapat dihapus");
+            throw new IllegalStateException("You can delete only a draft or cancelled bill.");
         }
 
         billRepository.delete(bill);
@@ -186,7 +186,7 @@ public class BillService {
         Bill bill = findById(id);
 
         if (bill.getStatus() != BillStatus.DRAFT) {
-            throw new IllegalStateException("Hanya tagihan draf yang dapat disetujui");
+            throw new IllegalStateException("You can approve only a draft bill.");
         }
 
         // Recognize expense & payable: one DRAFT transaction per distinct expense
@@ -219,8 +219,8 @@ public class BillService {
         for (BillLine line : bill.getLines()) {
             ChartOfAccount expenseAccount = line.getExpenseAccount();
             if (expenseAccount == null) {
-                throw new IllegalStateException("Baris tagihan '" + line.getDescription()
-                        + "' belum memiliki Akun Beban");
+                throw new IllegalStateException("The line '" + line.getDescription()
+                        + "' has no expense account. Choose one.");
             }
             UUID key = expenseAccount.getId();
             expenseAccounts.putIfAbsent(key, expenseAccount);
@@ -275,7 +275,7 @@ public class BillService {
 
         if (bill.getStatus() != BillStatus.APPROVED && bill.getStatus() != BillStatus.OVERDUE
                 && bill.getStatus() != BillStatus.PARTIAL) {
-            throw new IllegalStateException("Hanya tagihan yang disetujui, jatuh tempo, atau sebagian yang dapat ditandai lunas");
+            throw new IllegalStateException("You can mark only an approved, overdue or partly paid bill as paid.");
         }
 
         bill.setStatus(BillStatus.PAID);
@@ -289,7 +289,7 @@ public class BillService {
 
         if (bill.getStatus() != BillStatus.APPROVED && bill.getStatus() != BillStatus.OVERDUE
                 && bill.getStatus() != BillStatus.PARTIAL) {
-            throw new IllegalStateException("Pembayaran hanya bisa dicatat untuk tagihan berstatus Disetujui, Jatuh Tempo, atau Sebagian");
+            throw new IllegalStateException("You can record a payment only on an approved, overdue or partly paid bill.");
         }
 
         BigDecimal existingPayments = billPaymentRepository.sumPaymentsByBillId(billId);
@@ -297,8 +297,8 @@ public class BillService {
         BigDecimal totalAmount = bill.getTotalAmount();
 
         if (totalAfterPayment.compareTo(totalAmount) > 0) {
-            throw new IllegalArgumentException("Total pembayaran (Rp " + totalAfterPayment +
-                    ") melebihi total tagihan (Rp " + totalAmount + ")");
+            throw new IllegalArgumentException("The payments (Rp " + totalAfterPayment +
+                    ") are more than the bill total (Rp " + totalAmount + ").");
         }
 
         payment.setBill(bill);
@@ -339,7 +339,7 @@ public class BillService {
         Bill bill = lock(id);
 
         if (bill.getStatus() == BillStatus.PAID) {
-            throw new IllegalStateException("Tagihan lunas tidak dapat dibatalkan");
+            throw new IllegalStateException("You cannot cancel a paid bill.");
         }
         if (!billPaymentRepository.findByBillIdOrderByPaymentDateAsc(id).isEmpty()) {
             throw new IllegalStateException("This bill has payments. Delete the payments first.");

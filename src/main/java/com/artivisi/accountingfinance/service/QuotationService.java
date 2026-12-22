@@ -97,7 +97,7 @@ public class QuotationService {
         q.setTerms(config.getQuotationDefaultTerms());
         if (clientId != null) {
             q.setClient(clientRepository.findById(clientId)
-                    .orElseThrow(() -> new EntityNotFoundException("Klien tidak ditemukan")));
+                    .orElseThrow(() -> new EntityNotFoundException("Customer not found.")));
         }
         return q;
     }
@@ -109,7 +109,7 @@ public class QuotationService {
         if (quotation.getQuotationNumber() == null || quotation.getQuotationNumber().isBlank()) {
             quotation.setQuotationNumber(generateNumber());
         } else if (quotationRepository.existsByQuotationNumber(quotation.getQuotationNumber())) {
-            throw new IllegalArgumentException("Nomor penawaran sudah dipakai: " + quotation.getQuotationNumber());
+            throw new IllegalArgumentException("This quote number is in use: " + quotation.getQuotationNumber());
         }
         if (quotation.getQuotationDate() == null) {
             quotation.setQuotationDate(LocalDate.now(ZoneId.systemDefault()));
@@ -129,12 +129,12 @@ public class QuotationService {
     @Transactional
     public Quotation update(String number, Quotation updated, List<QuotationLine> lines) {
         Quotation existing = lock(number);
-        requireStatus(existing, "Hanya penawaran berstatus Draf yang bisa diubah", QuotationStatus.DRAFT);
+        requireStatus(existing, "You can edit only a draft quote", QuotationStatus.DRAFT);
 
         String newNumber = updated.getQuotationNumber();
         if (newNumber != null && !newNumber.isBlank() && !newNumber.equals(existing.getQuotationNumber())) {
             if (quotationRepository.existsByQuotationNumber(newNumber)) {
-                throw new IllegalArgumentException("Nomor penawaran sudah dipakai: " + newNumber);
+                throw new IllegalArgumentException("This quote number is in use: " + newNumber);
             }
             existing.setQuotationNumber(newNumber);
         }
@@ -162,7 +162,7 @@ public class QuotationService {
     @Transactional
     public void delete(String number) {
         Quotation q = lock(number);
-        requireStatus(q, "Hanya penawaran berstatus Draf yang bisa dihapus", QuotationStatus.DRAFT);
+        requireStatus(q, "You can delete only a draft quote", QuotationStatus.DRAFT);
         quotationRepository.delete(q);
     }
 
@@ -171,9 +171,9 @@ public class QuotationService {
     @Transactional
     public Quotation send(String number) {
         Quotation q = lock(number);
-        requireStatus(q, "Hanya penawaran berstatus Draf yang bisa dikirim", QuotationStatus.DRAFT);
+        requireStatus(q, "You can send only a draft quote", QuotationStatus.DRAFT);
         if (q.getLines().isEmpty()) {
-            throw new IllegalStateException("Penawaran harus punya minimal 1 baris item sebelum dikirim");
+            throw new IllegalStateException("Add at least one line before you send the quote.");
         }
         q.setStatus(QuotationStatus.SENT);
         q.setSentAt(now());
@@ -183,7 +183,7 @@ public class QuotationService {
     @Transactional
     public Quotation accept(String number) {
         Quotation q = lock(number);
-        requireStatus(q, "Hanya penawaran berstatus Terkirim atau Kedaluwarsa yang bisa diterima",
+        requireStatus(q, "You can accept only a sent or expired quote",
                 QuotationStatus.SENT, QuotationStatus.EXPIRED);
         q.setStatus(QuotationStatus.ACCEPTED);
         q.setAcceptedAt(now());
@@ -193,7 +193,7 @@ public class QuotationService {
     @Transactional
     public Quotation reject(String number, String reason) {
         Quotation q = lock(number);
-        requireStatus(q, "Hanya penawaran berstatus Terkirim atau Kedaluwarsa yang bisa ditolak",
+        requireStatus(q, "You can reject only a sent or expired quote",
                 QuotationStatus.SENT, QuotationStatus.EXPIRED);
         q.setStatus(QuotationStatus.REJECTED);
         q.setRejectedAt(now());
@@ -206,10 +206,10 @@ public class QuotationService {
     public Invoice convertToInvoice(String number) {
         Quotation q = lock(number);
         if (q.getInvoice() != null) {
-            throw new IllegalStateException("Penawaran " + number + " sudah dijadikan invoice "
+            throw new IllegalStateException("Quote " + number + " is already invoice "
                     + q.getInvoice().getInvoiceNumber());
         }
-        requireStatus(q, "Hanya penawaran berstatus Terkirim, Diterima, atau Kedaluwarsa yang bisa dijadikan invoice",
+        requireStatus(q, "You can make an invoice only from a sent, accepted or expired quote",
                 QuotationStatus.SENT, QuotationStatus.ACCEPTED, QuotationStatus.EXPIRED);
 
         LocalDate today = LocalDate.now(ZoneId.systemDefault());
@@ -293,12 +293,12 @@ public class QuotationService {
         for (QuotationStatus s : allowed) {
             if (q.getStatus() == s) return;
         }
-        throw new IllegalStateException(message + " (status saat ini: " + q.getStatus().getIndonesianName() + ")");
+        throw new IllegalStateException(message + " (status now: " + q.getStatus().name() + ")");
     }
 
     private void validateDates(Quotation q) {
         if (q.getValidUntil().isBefore(q.getQuotationDate())) {
-            throw new IllegalArgumentException("Tanggal berlaku sampai tidak boleh sebelum tanggal penawaran");
+            throw new IllegalArgumentException("The valid-until date cannot be before the quote date.");
         }
     }
 
@@ -324,10 +324,10 @@ public class QuotationService {
 
     private void resolveClient(Quotation q) {
         if (q.getClient() == null || q.getClient().getId() == null) {
-            throw new IllegalArgumentException("Klien wajib diisi");
+            throw new IllegalArgumentException("Choose a customer.");
         }
         Client client = clientRepository.findById(q.getClient().getId())
-                .orElseThrow(() -> new EntityNotFoundException("Klien tidak ditemukan"));
+                .orElseThrow(() -> new EntityNotFoundException("Customer not found."));
         q.setClient(client);
     }
 

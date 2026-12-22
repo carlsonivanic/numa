@@ -305,8 +305,8 @@ class TaxAuditFunctionalTest extends PlaywrightTestBase {
         });
         page.waitForResponse(r -> r.url().endsWith("/transactions/api/" + draft + "/post"), () -> page.locator("#btn-post").click());
         page.waitForCondition(() -> dialogs.size() == 2);
-        assertThat(dialogs.get(1)).isEqualTo("Gagal posting: Posting ditolak: bukti belum lengkap (Kontrak). Transaksi bertanggal "
-                + POLICY_YEAR + "-06-15 wajib berbukti lengkap sejak " + POLICY_YEAR + "-06-01. Lampirkan dan klasifikasikan dokumennya, lalu posting lagi.");
+        assertThat(dialogs.get(1)).isEqualTo("Gagal posting: Attach the evidence first (Kontrak). Entries dated from " + POLICY_YEAR + "-06-01 need it, "
+                + "and this one is dated " + POLICY_YEAR + "-06-15.");
         assertThat(transactionRepository.findById(draft).orElseThrow().isDraft()).isTrue();
 
         navigateTo("/evidence/requirements");

@@ -157,7 +157,7 @@ class PaymentTrackingTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page.getByTestId("flash-error"))
-                .hasText("Total pembayaran (Rp 11100001.00) melebihi total invoice (Rp 11100000.00)");
+                .hasText("The payments (Rp 11100001.00) are more than the invoice total (Rp 11100000.00).");
         assertThat(page.getByTestId("invoice-status")).hasText("Sebagian");
         assertThat(page.getByTestId("balance-due")).hasText("Rp 1,100,000");
         assertThat(invoiceService.findPaymentsByInvoiceId(invoice.getId())).hasSize(1);
@@ -172,7 +172,7 @@ class PaymentTrackingTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page.getByTestId("flash-error")).hasText(
-                "Pembayaran hanya bisa dicatat untuk invoice berstatus Terkirim, Jatuh Tempo, atau Sebagian");
+                "You can record a payment only on a sent, overdue or partly paid invoice.");
         assertThat(invoiceService.findPaymentsByInvoiceId(draft.getId())).isEmpty();
         assertThat(invoiceService.findById(draft.getId()).getStatus()).isEqualTo(InvoiceStatus.DRAFT);
     }
@@ -232,7 +232,7 @@ class PaymentTrackingTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page.getByTestId("flash-error"))
-                .hasText("Total pembayaran (Rp 1000001) melebihi total tagihan (Rp 1000000.00)");
+                .hasText("The payments (Rp 1000001) are more than the bill total (Rp 1000000.00).");
         assertThat(page.getByTestId("bill-status")).hasText("Disetujui");
         assertThat(billService.findPaymentsByBillId(bill.getId())).isEmpty();
 
@@ -246,7 +246,7 @@ class PaymentTrackingTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page.getByTestId("flash-error")).hasText(
-                "Pembayaran hanya bisa dicatat untuk tagihan berstatus Disetujui, Jatuh Tempo, atau Sebagian");
+                "You can record a payment only on an approved, overdue or partly paid bill.");
         assertThat(billService.findPaymentsByBillId(draft.getId())).isEmpty();
         assertThat(billService.findById(draft.getId()).getStatus()).isEqualTo(BillStatus.DRAFT);
     }

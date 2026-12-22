@@ -410,7 +410,7 @@ class InventoryServiceTest {
                     testProduct.getId(), LocalDate.now(),
                     excessQuantity, "ADJ-EXCESS", "Should fail"))
                     .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("tidak mencukupi");
+                    .hasMessageContaining("Not enough stock");
         }
     }
 
@@ -459,7 +459,7 @@ class InventoryServiceTest {
                     excessQuantity, new BigDecimal("15000"),
                     "SALE-EXCESS", "Should fail"))
                     .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("tidak mencukupi");
+                    .hasMessageContaining("Not enough stock");
         }
     }
 

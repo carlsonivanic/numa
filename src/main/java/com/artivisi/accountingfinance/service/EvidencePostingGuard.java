@@ -42,8 +42,7 @@ public class EvidencePostingGuard {
             return;
         }
         String missing = evidence.missing().stream().map(EvidenceType::getIndonesianName).collect(Collectors.joining(", "));
-        throw new IllegalStateException("Posting ditolak: bukti belum lengkap (" + missing + "). Transaksi bertanggal "
-                + transaction.getTransactionDate() + " wajib berbukti lengkap sejak " + from
-                + ". Lampirkan dan klasifikasikan dokumennya, lalu posting lagi.");
+        throw new IllegalStateException("Attach the evidence first (" + missing + "). Entries dated from " + from
+                + " need it, and this one is dated " + transaction.getTransactionDate() + ".");
     }
 }

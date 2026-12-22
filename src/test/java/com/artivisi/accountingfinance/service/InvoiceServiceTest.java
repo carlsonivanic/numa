@@ -686,7 +686,7 @@ class InvoiceServiceTest {
 
             assertThatThrownBy(() -> invoiceService.recordPayment(invoice.getId(), payment))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("melebihi total invoice");
+                .hasMessageContaining("more than the invoice total");
         }
 
         @Test
@@ -701,7 +701,7 @@ class InvoiceServiceTest {
 
             assertThatThrownBy(() -> invoiceService.recordPayment(invoice.getId(), payment))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Pembayaran hanya bisa dicatat");
+                .hasMessageContaining("You can record a payment only");
         }
 
         @Test

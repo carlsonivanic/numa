@@ -411,8 +411,8 @@ public class TransactionService {
             throw new IllegalStateException("Only posted transactions can be voided");
         }
         if (benefitInKindRepository.existsByTransactionIdAndPayrollDetailIsNotNull(id)) {
-            throw new IllegalStateException("Transaksi memuat natura yang sudah masuk payroll. "
-                    + "Hitung ulang atau batalkan payroll tersebut sebelum membatalkan transaksi.");
+            throw new IllegalStateException("This entry has a benefit in kind that a payroll run uses. "
+                    + "Recalculate or cancel that run, then void the entry.");
         }
         assertNotPaymentEntry(id);
 
@@ -456,7 +456,7 @@ public class TransactionService {
         assertNotManagedByWithholding(transactionId);
         // Its lines are the payment row's amounts; a changed draft would no longer match paid/outstanding.
         if (payrollPaymentRepository.findByTransactionId(transactionId).isPresent()) {
-            throw new IllegalStateException("Draf ini dikelola lewat pembayaran payroll. Hapus dari halaman payroll lalu catat ulang.");
+            throw new IllegalStateException("A payroll payment owns this draft. Delete it on the payroll page, then record it again.");
         }
     }
 
@@ -464,11 +464,11 @@ public class TransactionService {
     private void assertNotManagedByWithholding(UUID transactionId) {
         if (withholdingPaymentRepository.findByTransactionId(transactionId).isPresent()
                 || withholdingDepositRepository.findByTransactionId(transactionId).isPresent()) {
-            throw new IllegalStateException("Draf ini dikelola lewat menu Pemotongan PPh. Batalkan dari menu tersebut.");
+            throw new IllegalStateException("The withholding page owns this draft. Cancel it there.");
         }
         // Its amounts are a snapshot of the register; a changed draft would no longer match the disposal record.
         if (assetDisposalRepository.findByTransactionId(transactionId).isPresent()) {
-            throw new IllegalStateException("Draf ini dikelola lewat menu Pelepasan Aset. Batalkan dari menu tersebut.");
+            throw new IllegalStateException("The asset disposal page owns this draft. Cancel it there.");
         }
     }
 

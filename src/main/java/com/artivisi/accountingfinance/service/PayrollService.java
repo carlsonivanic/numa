@@ -52,7 +52,7 @@ public class PayrollService {
     private static final Logger log = LoggerFactory.getLogger(PayrollService.class);
 
     private static final int DEFAULT_JKK_RISK_CLASS = 1; // IT Services
-    private static final String PAYROLL_RUN_NOT_FOUND = "Payroll run tidak ditemukan";
+    private static final String PAYROLL_RUN_NOT_FOUND = "Payroll run not found.";
 
     // Formula variable names used in payroll journal template
     static final String VAR_GROSS_SALARY = "grossSalary";
@@ -133,7 +133,7 @@ public class PayrollService {
             .orElseThrow(() -> new IllegalArgumentException(PAYROLL_RUN_NOT_FOUND));
 
         if (!payrollRun.canEdit()) {
-            throw new IllegalStateException("Payroll tidak dapat dikalkulasi karena status: " + payrollRun.getStatus());
+            throw new IllegalStateException("You cannot calculate this run. Its status is " + payrollRun.getStatus() + ".");
         }
 
         // A recalculation returns the run's benefit-in-kind to the pending pool before the details go
@@ -150,7 +150,7 @@ public class PayrollService {
         List<Employee> activeEmployees = employeeRepository.findByActiveTrueAndEmploymentStatus(EmploymentStatus.ACTIVE);
 
         if (activeEmployees.isEmpty()) {
-            throw new IllegalStateException("Tidak ada karyawan aktif untuk diproses");
+            throw new IllegalStateException("There is no active employee to pay.");
         }
 
         // Income entered for someone who is not processed would silently vanish from PPh 21 and 1721-A1
@@ -158,9 +158,9 @@ public class PayrollService {
         Set<UUID> activeIds = activeEmployees.stream().map(Employee::getId).collect(Collectors.toSet());
         for (PayrollAddition addition : additions) {
             if (!activeIds.contains(addition.getEmployee().getId())) {
-                throw new IllegalStateException("Karyawan " + addition.getEmployee().getName()
-                        + " tidak aktif tetapi punya " + addition.getAdditionType().getDisplayName()
-                        + " pada payroll ini. Hapus baris tersebut atau aktifkan karyawan.");
+                throw new IllegalStateException(addition.getEmployee().getName() + " is not active but has "
+                        + addition.getAdditionType().getDisplayName()
+                        + " in this run. Remove that row or activate the employee.");
             }
         }
 
@@ -214,12 +214,12 @@ public class PayrollService {
                                        BigDecimal amount, String description) {
         PayrollRun payrollRun = editableRun(payrollRunId);
         if (amount == null || amount.signum() <= 0) {
-            throw new IllegalArgumentException("Jumlah harus lebih dari nol");
+            throw new IllegalArgumentException("The amount must be more than zero.");
         }
         Employee employee = employeeRepository.findById(employeeId)
-                .orElseThrow(() -> new IllegalArgumentException("Karyawan tidak ditemukan"));
+                .orElseThrow(() -> new IllegalArgumentException("Employee not found."));
         if (!employee.isActive() || employee.getEmploymentStatus() != EmploymentStatus.ACTIVE) {
-            throw new IllegalArgumentException("Karyawan " + employee.getName() + " tidak aktif");
+            throw new IllegalArgumentException(employee.getName() + " is not active.");
         }
 
         PayrollAddition addition = new PayrollAddition();
@@ -238,7 +238,7 @@ public class PayrollService {
         PayrollRun payrollRun = editableRun(payrollRunId);
         PayrollAddition addition = payrollAdditionRepository.findById(additionId)
                 .filter(a -> a.getPayrollRun().getId().equals(payrollRunId))
-                .orElseThrow(() -> new IllegalArgumentException("Baris bonus/THR tidak ditemukan pada payroll ini"));
+                .orElseThrow(() -> new IllegalArgumentException("This bonus or THR row is not in this run."));
         payrollAdditionRepository.delete(addition);
         payrollAdditionRepository.flush();
         recalculateIfCalculated(payrollRun);
@@ -253,7 +253,7 @@ public class PayrollService {
         PayrollRun payrollRun = payrollRunRepository.findById(payrollRunId)
                 .orElseThrow(() -> new IllegalArgumentException(PAYROLL_RUN_NOT_FOUND));
         if (!payrollRun.canEdit()) {
-            throw new IllegalStateException("Bonus dan THR tidak dapat diubah karena status payroll: " + payrollRun.getStatus());
+            throw new IllegalStateException("You cannot change bonus or THR. The run status is " + payrollRun.getStatus() + ".");
         }
         return payrollRun;
     }
@@ -407,7 +407,7 @@ public class PayrollService {
             .orElseThrow(() -> new IllegalArgumentException(PAYROLL_RUN_NOT_FOUND));
 
         if (!payrollRun.isCalculated()) {
-            throw new IllegalStateException("Payroll harus dalam status CALCULATED untuk di-approve");
+            throw new IllegalStateException("Calculate the run before you approve it.");
         }
 
         payrollRun.setStatus(PayrollStatus.APPROVED);
@@ -424,7 +424,7 @@ public class PayrollService {
             .orElseThrow(() -> new IllegalArgumentException(PAYROLL_RUN_NOT_FOUND));
 
         if (!payrollRun.canCancel()) {
-            throw new IllegalStateException("Payroll tidak dapat dibatalkan karena status: " + payrollRun.getStatus());
+            throw new IllegalStateException("You cannot cancel this run. Its status is " + payrollRun.getStatus() + ".");
         }
 
         releaseBenefitsInKind(payrollRun);
@@ -457,7 +457,7 @@ public class PayrollService {
             .orElseThrow(() -> new IllegalArgumentException(PAYROLL_RUN_NOT_FOUND));
 
         if (!payrollRun.canPost()) {
-            throw new IllegalStateException("Payroll harus dalam status APPROVED untuk di-posting");
+            throw new IllegalStateException("Approve the run before you post it.");
         }
 
         JournalTemplate payrollTemplate = payrollReconciliationService.resolvePayrollTemplate();
@@ -537,9 +537,9 @@ public class PayrollService {
             Pattern usage = Pattern.compile("\\b" + name + "\\b");
             if (variables.get(name).signum() != 0 && template.getLines().stream()
                     .noneMatch(l -> usage.matcher(l.getFormula()).find())) {
-                throw new IllegalStateException("Template " + template.getTemplateName()
-                        + " tidak punya baris dengan formula " + name + ", tetapi payroll ini memuat nilai "
-                        + variables.get(name));
+                throw new IllegalStateException("The template " + template.getTemplateName()
+                        + " has no line with the formula " + name + ", but this run has "
+                        + variables.get(name) + ". Add the line to the template.");
             }
         }
     }
@@ -609,7 +609,7 @@ public class PayrollService {
             .orElseThrow(() -> new IllegalArgumentException(PAYROLL_RUN_NOT_FOUND));
 
         if (!payrollRun.isDraft()) {
-            throw new IllegalStateException("Hanya payroll dengan status DRAFT yang dapat dihapus");
+            throw new IllegalStateException("You can delete only a draft run.");
         }
 
         payrollRunRepository.delete(payrollRun);
@@ -640,7 +640,7 @@ public class PayrollService {
     public YearlyPayrollSummary getYearlyPayrollSummary(UUID employeeId, int year) {
         List<PayrollDetail> details = getYearlyPayrollDetails(employeeId, year);
         if (details.isEmpty()) {
-            throw new IllegalArgumentException("Tidak ada data payroll untuk karyawan ini di tahun " + year);
+            throw new IllegalArgumentException("This employee has no payroll in " + year + ".");
         }
 
         Employee employee = details.get(0).getEmployee();

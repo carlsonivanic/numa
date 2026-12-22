@@ -64,7 +64,7 @@ public class FiscalPeriodService {
     @Transactional
     public FiscalPeriod create(Integer year, Integer month) {
         if (fiscalPeriodRepository.existsByYearAndMonth(year, month)) {
-            throw new IllegalArgumentException(String.format("Periode fiskal %04d-%02d sudah ada", year, month));
+            throw new IllegalArgumentException(String.format("The period %04d-%02d exists.", year, month));
         }
 
         FiscalPeriod period = new FiscalPeriod();
@@ -98,8 +98,8 @@ public class FiscalPeriodService {
         long draftCount = transactionRepository.countByStatusAndTransactionDateBetween(
                 TransactionStatus.DRAFT, period.getStartDate(), period.getEndDate());
         if (draftCount > 0) {
-            throw new IllegalStateException("Tidak dapat menutup periode " + period.getPeriodDisplayName() +
-                    ". Masih ada " + draftCount + " transaksi draft yang belum diposting.");
+            throw new IllegalStateException("You cannot close " + period.getPeriodDisplayName() +
+                    ". It has " + draftCount + " draft entries. Post or delete them first.");
         }
 
         period.setStatus(FiscalPeriodStatus.MONTH_CLOSED);
@@ -157,7 +157,7 @@ public class FiscalPeriodService {
         Optional<FiscalPeriod> period = findByDate(date);
         if (period.isPresent() && !period.get().canPostJournalEntry()) {
             throw new IllegalStateException("Cannot post journal entry. Fiscal period " +
-                    period.get().getPeriodDisplayName() + " is " + period.get().getStatus().getIndonesianName());
+                    period.get().getPeriodDisplayName() + " is closed (" + period.get().getStatus().name() + ").");
         }
     }
 

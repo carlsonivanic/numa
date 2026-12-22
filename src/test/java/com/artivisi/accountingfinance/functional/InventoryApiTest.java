@@ -111,7 +111,7 @@ class InventoryApiTest extends PlaywrightTestBase {
         // overselling: only 3 left
         APIResponse oversell = post("/api/inventory/sales", movement(product, YEAR + "-03-11", 4, "unitPrice", 150000));
         assertThat(oversell.status()).as(oversell.text()).isEqualTo(400);
-        assertThat(oversell.text()).contains("Stok tidak mencukupi");
+        assertThat(oversell.text()).contains("Not enough stock");
         JsonNode after = parse(expect(get("/api/inventory/balances?search=" + product.get("code").asText()), 200));
         assertThat(after.get("items").get(0).get("quantity").decimalValue()).isEqualByComparingTo("3");
     }

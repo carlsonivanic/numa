@@ -1,5 +1,6 @@
 package com.artivisi.accountingfinance.service;
 
+import com.artivisi.accountingfinance.entity.TransactionAccountMapping;
 import com.artivisi.accountingfinance.entity.ChartOfAccount;
 import com.artivisi.accountingfinance.entity.CostingMethod;
 import com.artivisi.accountingfinance.dto.FormulaContext;
@@ -73,8 +74,7 @@ public class InventoryService {
                 .orElseThrow(() -> new IllegalArgumentException("Choose a cash or bank account."));
         JournalTemplate template = journalTemplateRepository
                 .findByTemplateNameWithLines(journal.getJournalTemplate().getTemplateName()).orElseThrow();
-        Map<UUID, UUID> mappings = new HashMap<>();
-        journal.getAccountMappings().forEach(m -> mappings.put(m.getTemplateLine().getId(), m.getAccount().getId()));
+        // A money line has no mapping yet: a BANK hint resolves to none, and a fixed account needs none
         List<JournalTemplateLine> moneyLines = template.getLines().stream()
                 .filter(l -> l.getAccount() == null ? "BANK".equals(l.getAccountHint())
                         : Boolean.TRUE.equals(l.getAccount().getIsCashBank()))
@@ -82,8 +82,13 @@ public class InventoryService {
         if (moneyLines.isEmpty()) {
             throw new IllegalStateException("The template " + template.getTemplateName() + " has no money line.");
         }
-        moneyLines.forEach(l -> mappings.put(l.getId(), money.getId()));
-        transactionService.replaceAccountMappings(journal, mappings);
+        Transaction draft = transactionService.findById(journal.getId());
+        for (JournalTemplateLine line : moneyLines) {
+            TransactionAccountMapping mapping = new TransactionAccountMapping();
+            mapping.setTemplateLine(line);
+            mapping.setAccount(money);
+            draft.addAccountMapping(mapping);
+        }
         if (post) {
             transactionService.post(journal.getId(), getCurrentUsername());
         }
@@ -359,7 +364,7 @@ public class InventoryService {
         // Check sufficient stock
         if (balance.getQuantity().compareTo(quantity) < 0) {
             throw new IllegalArgumentException(
-                    String.format("Stok tidak mencukupi untuk %s. Stok saat ini: %s, diminta: %s",
+                    String.format("Not enough stock for %s. In stock: %s, asked: %s.",
                             product.getCode(), balance.getQuantity(), quantity));
         }
 

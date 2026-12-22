@@ -278,15 +278,15 @@ public class InvoiceService {
             Product product = line.getProduct();
             ChartOfAccount revenueAccount = line.getIncomeAccount();
             if (revenueAccount == null && product == null) {
-                throw new IllegalStateException("Baris invoice '" + line.getDescription()
-                        + "' belum terkait produk/jasa; akun pendapatan tidak dapat ditentukan");
+                throw new IllegalStateException("The line '" + line.getDescription()
+                        + "' has no income account. Choose one, then send the invoice.");
             }
             if (revenueAccount == null) {
                 revenueAccount = product.getSalesAccount();
             }
             if (revenueAccount == null) {
-                throw new IllegalStateException("Produk/jasa '" + product.getName()
-                        + "' belum memiliki Akun Penjualan");
+                throw new IllegalStateException("The product '" + product.getName()
+                        + "' has no sales account. Set one on the product.");
             }
             UUID key = revenueAccount.getId();
             revenueAccounts.putIfAbsent(key, revenueAccount);
@@ -373,11 +373,11 @@ public class InvoiceService {
 
         if (invoice.getStatus() != InvoiceStatus.SENT && invoice.getStatus() != InvoiceStatus.OVERDUE
                 && invoice.getStatus() != InvoiceStatus.PARTIAL) {
-            throw new IllegalStateException("Pembayaran hanya bisa dicatat untuk invoice berstatus Terkirim, Jatuh Tempo, atau Sebagian");
+            throw new IllegalStateException("You can record a payment only on a sent, overdue or partly paid invoice.");
         }
 
         if (payment.getPph23Withheld().signum() < 0 || payment.getPph23Withheld().compareTo(payment.getAmount()) > 0) {
-            throw new IllegalArgumentException("PPh 23 dipotong harus antara 0 dan jumlah pembayaran (Rp " + payment.getAmount() + ")");
+            throw new IllegalArgumentException("The PPh 23 withheld must be from 0 to the payment amount (Rp " + payment.getAmount() + ").");
         }
 
         BigDecimal existingPayments = invoicePaymentRepository.sumPaymentsByInvoiceId(invoiceId);
@@ -385,8 +385,8 @@ public class InvoiceService {
         BigDecimal totalAmount = invoice.getTotalAmount();
 
         if (totalAfterPayment.compareTo(totalAmount) > 0) {
-            throw new IllegalArgumentException("Total pembayaran (Rp " + totalAfterPayment +
-                    ") melebihi total invoice (Rp " + totalAmount + ")");
+            throw new IllegalArgumentException("The payments (Rp " + totalAfterPayment +
+                    ") are more than the invoice total (Rp " + totalAmount + ").");
         }
 
         payment.setInvoice(invoice);

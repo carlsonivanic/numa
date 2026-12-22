@@ -109,8 +109,8 @@ class TaxAuditServiceTest {
         UUID due = journal(LocalDate.of(YEAR, 3, 1), "5.1.05", "Sewa Maret", "2000000");
         assertThatThrownBy(() -> transactionService.post(due, "test"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessage("Posting ditolak: bukti belum lengkap (Kontrak). Transaksi bertanggal " + YEAR + "-03-01 wajib "
-                        + "berbukti lengkap sejak " + YEAR + "-03-01. Lampirkan dan klasifikasikan dokumennya, lalu posting lagi.");
+                .hasMessage("Attach the evidence first (Kontrak). Entries dated from " + YEAR + "-03-01 need it, "
+                        + "and this one is dated " + YEAR + "-03-01.");
         entityManager.clear();
         assertThat(transactionRepository.findById(due).orElseThrow().getStatus()).isEqualTo(TransactionStatus.DRAFT);
 
@@ -133,7 +133,7 @@ class TaxAuditServiceTest {
         companyConfigService.setEvidenceRequiredFrom(LocalDate.of(YEAR, 9, 1));
 
         UUID manual = journal(LocalDate.of(YEAR, 9, 2), "5.1.05", "Sewa manual", "2000000");
-        assertThatThrownBy(() -> transactionService.post(manual, "test")).hasMessageStartingWith("Posting ditolak: bukti belum lengkap");
+        assertThatThrownBy(() -> transactionService.post(manual, "test")).hasMessageStartingWith("Attach the evidence first");
         entityManager.clear();
 
         UUID recurring = journal(LocalDate.of(YEAR, 9, 3), "5.1.05", "Sewa berulang", "2000000");

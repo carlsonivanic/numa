@@ -113,7 +113,7 @@ class FiscalPeriodControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("#month").selectOption("3");
         page.locator("#btn-simpan").click();
         page.waitForURL("**/fiscal-periods/new");
-        assertThat(page.locator("[data-testid='flash-error']")).hasText("Periode fiskal " + YEAR + "-03 sudah ada");
+        assertThat(page.locator("[data-testid='flash-error']")).hasText("The period " + YEAR + "-03 exists.");
         assertThat(fiscalPeriodRepository.findByYear(YEAR)).filteredOn(p -> p.getMonth() == 3).hasSize(1);
     }
 
@@ -197,7 +197,7 @@ class FiscalPeriodControllerFunctionalTest extends PlaywrightTestBase {
         page.waitForURL("**/fiscal-periods/" + period.getId());
 
         assertThat(page.locator("[data-testid='flash-error']")).hasText(
-                "Tidak dapat menutup periode Mei " + YEAR + ". Masih ada 1 transaksi draft yang belum diposting.");
+                "You cannot close Mei " + YEAR + ". It has 1 draft entries. Post or delete them first.");
         assertThat(page.locator("[data-testid='period-status']")).hasText("Terbuka");
         assertThat(period(YEAR, 5).getStatus()).isEqualTo(FiscalPeriodStatus.OPEN);
         assertThat(period(YEAR, 5).getMonthClosedAt()).isNull();

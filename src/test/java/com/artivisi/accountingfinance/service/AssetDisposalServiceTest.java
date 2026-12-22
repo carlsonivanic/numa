@@ -245,10 +245,10 @@ class AssetDisposalServiceTest {
         assertThatThrownBy(() -> disposalService.create(sale(asset, "1", LocalDate.of(2177, 3, 31)))).hasMessageContaining("draf pelepasan");
         assertThat(fixedAssetService.generatePeriodEntries(YearMonth.of(2177, 4)))
                 .noneMatch(e -> e.getFixedAsset().getId().equals(asset.getId()));
-        assertThatThrownBy(() -> transactionService.delete(draftId)).hasMessageContaining("menu Pelepasan Aset");
+        assertThatThrownBy(() -> transactionService.delete(draftId)).hasMessageContaining("asset disposal page");
         Transaction draft = transactionService.findById(draftId);
-        assertThatThrownBy(() -> transactionService.update(draft, draft)).hasMessageContaining("menu Pelepasan Aset");
-        assertThatThrownBy(() -> transactionService.assertEditable(draftId)).hasMessageContaining("menu Pelepasan Aset");
+        assertThatThrownBy(() -> transactionService.update(draft, draft)).hasMessageContaining("asset disposal page");
+        assertThatThrownBy(() -> transactionService.assertEditable(draftId)).hasMessageContaining("asset disposal page");
     }
 
     @Test

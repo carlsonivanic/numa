@@ -335,7 +335,7 @@ class InventoryTransactionControllerFunctionalTest extends PlaywrightTestBase {
 
         assertThat(page).hasURL(baseUrl() + "/inventory/sale");
         assertThat(page.getByTestId("flash-error"))
-                .hasText("Stok tidak mencukupi untuk " + product.getCode() + ". Stok saat ini: 3.0000, diminta: 5");
+                .hasText("Not enough stock for " + product.getCode() + ". In stock: 3.0000, asked: 5.");
         assertThat(page.locator("#productId")).hasValue(product.getId().toString());
         assertThat(page.locator("#transactionDate")).hasValue("2050-04-02");
         assertThat(page.locator("#quantity")).hasValue("5");

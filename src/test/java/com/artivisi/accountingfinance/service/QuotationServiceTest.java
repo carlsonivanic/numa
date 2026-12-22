@@ -95,7 +95,7 @@ class QuotationServiceTest {
     void draftRules() {
         Quotation empty = service.create(service.newDraftWithDefaults(client.getId()), List.of());
         assertThatThrownBy(() -> service.send(empty.getQuotationNumber()))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("minimal 1 baris");
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("at least one line");
 
         Quotation q = create();
         service.send(q.getQuotationNumber());
@@ -153,7 +153,7 @@ class QuotationServiceTest {
         assertThat(after.getAcceptedAt()).isNotNull();
         assertThat(service.findByInvoiceId(inv.getId())).get().extracting(Quotation::getId).isEqualTo(q.getId());
         assertThatThrownBy(() -> service.convertToInvoice(q.getQuotationNumber()))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("sudah dijadikan invoice");
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("is already invoice");
     }
 
     @Test

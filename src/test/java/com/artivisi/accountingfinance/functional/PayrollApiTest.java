@@ -341,7 +341,7 @@ class PayrollApiTest extends PlaywrightTestBase {
         assertThat(parse(cancelled).get("status").asText()).isEqualTo("CANCELLED");
         APIResponse again = post("/api/payroll/" + approvedId + "/cancel", Map.of("reason", "lagi"));
         assertThat(again.status()).isEqualTo(409);
-        assertThat(parse(again).get("message").asText()).isEqualTo("Payroll tidak dapat dibatalkan karena status: CANCELLED");
+        assertThat(parse(again).get("message").asText()).isEqualTo("You cannot cancel this run. Its status is CANCELLED.");
 
         // POSTED run: cancel refused; its year has a 1721-A1 PDF
         String postedId = approvedRun("2028-04");
@@ -349,7 +349,7 @@ class PayrollApiTest extends PlaywrightTestBase {
         assertThat(posted.status()).as(posted.text()).isEqualTo(200);
         APIResponse cancelPosted = post("/api/payroll/" + postedId + "/cancel", Map.of("reason", "salah"));
         assertThat(cancelPosted.status()).isEqualTo(409);
-        assertThat(parse(cancelPosted).get("message").asText()).isEqualTo("Payroll tidak dapat dibatalkan karena status: POSTED");
+        assertThat(parse(cancelPosted).get("message").asText()).isEqualTo("You cannot cancel this run. Its status is POSTED.");
 
         String postedEmployee = parse(get("/api/payroll/" + postedId)).get("details").get(0).get("employeeId").asText();
         APIResponse a1 = get("/api/payroll/employees/" + postedEmployee + "/1721-a1/pdf?year=2028");

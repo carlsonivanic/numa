@@ -259,7 +259,7 @@ class BillControllerFunctionalTest extends PlaywrightTestBase {
         fillLine(0, "Duplikat", CLOUD, "1", "999000", "");
         submit();
 
-        assertThat(errors()).hasText(new String[] {"Nomor tagihan sudah digunakan: " + existing.getBillNumber()});
+        assertThat(errors()).hasText(new String[] {"This bill number is in use: " + existing.getBillNumber()});
         assertThat(page.locator("#bill-lineDescription-0")).hasValue("Duplikat");
         assertEquals(before, billRepository.count());
         Bill unchanged = billService.findByBillNumber(existing.getBillNumber());
@@ -333,7 +333,7 @@ class BillControllerFunctionalTest extends PlaywrightTestBase {
         submit();
 
         assertThat(page.locator("#page-title")).hasText("Edit Tagihan");
-        assertThat(errors()).hasText(new String[] {"Nomor tagihan sudah digunakan: " + other.getBillNumber()});
+        assertThat(errors()).hasText(new String[] {"This bill number is in use: " + other.getBillNumber()});
         assertThat(form()).hasAttribute("action", "/bills/" + bill.getBillNumber());
         assertThat(page.locator("#bill-lineDescription-0")).hasValue("Edit baru");
         assertEquals(0, billService.findById(other.getId()).getAmount().compareTo(new BigDecimal("200000")));
@@ -417,7 +417,7 @@ class BillControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("#form-approve button").click();
         waitForPageLoad();
 
-        assertThat(page.locator("[data-testid='flash-error']")).hasText("Baris tagihan 'Tanpa akun' belum memiliki Akun Beban");
+        assertThat(page.locator("[data-testid='flash-error']")).hasText("The line 'Tanpa akun' has no expense account. Choose one.");
         assertThat(page.locator("[data-testid='flash-success']")).hasCount(0);
         assertThat(page.locator("[data-testid='bill-status']")).hasText("Draf");
         assertEquals(BillStatus.DRAFT, billService.findById(bill.getId()).getStatus());
