@@ -76,7 +76,7 @@ public class NumaBooks {
             @NotNull @Positive @Digits(integer = 17, fraction = 2) BigDecimal amount,
             UUID accountId,
             Boolean alreadyInBooks,
-            @NotNull PaymentMethod method,
+            PaymentMethod method, // default TRANSFER
             @DecimalMin("0") @Digits(integer = 17, fraction = 2) BigDecimal pph23Withheld,
             @Size(max = 100) String reference,
             String notes) {}
@@ -161,10 +161,11 @@ public class NumaBooks {
         payment.setPaymentDate(request.date());
         payment.setAmount(request.amount());
         payment.setPph23Withheld(withheld);
-        payment.setPaymentMethod(request.method());
+        payment.setPaymentMethod(request.method() == null ? PaymentMethod.TRANSFER : request.method());
         payment.setReferenceNumber(request.reference());
         payment.setNotes(request.notes());
         payment.setIdempotencyKey(key);
+        requireWithinOpen(request.amount(), invoice.getTotalAmount().subtract(invoicePaymentRepository.sumPaymentsByInvoiceId(invoiceId)));
         invoiceService.recordPayment(invoiceId, payment);
 
         if (!Boolean.TRUE.equals(request.alreadyInBooks())) {
@@ -207,10 +208,11 @@ public class NumaBooks {
         BillPayment payment = new BillPayment();
         payment.setPaymentDate(request.date());
         payment.setAmount(request.amount());
-        payment.setPaymentMethod(request.method());
+        payment.setPaymentMethod(request.method() == null ? PaymentMethod.TRANSFER : request.method());
         payment.setReferenceNumber(request.reference());
         payment.setNotes(request.notes());
         payment.setIdempotencyKey(key);
+        requireWithinOpen(request.amount(), bill.getTotalAmount().subtract(billPaymentRepository.sumPaymentsByBillId(billId)));
         billService.recordPayment(billId, payment);
 
         if (!Boolean.TRUE.equals(request.alreadyInBooks())) {
@@ -244,6 +246,12 @@ public class NumaBooks {
         }
         billService.reversePayment(paymentId);
         unbook(entry);
+    }
+
+    private static void requireWithinOpen(BigDecimal amount, BigDecimal open) {
+        if (open.signum() > 0 && amount.compareTo(open) > 0) {
+            throw new IllegalArgumentException("The payment is more than the open amount (Rp " + open.toPlainString() + ").");
+        }
     }
 
     private void unbook(Transaction entry) {
