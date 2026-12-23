@@ -162,10 +162,10 @@ class TaxReportDetailTest extends PlaywrightTestBase {
     @DisplayName("Report index links each tax detail report to its page")
     void shouldLinkTaxDetailReportsFromIndex() {
         List<String[]> reports = List.of(
-                new String[]{"/reports/ppn-detail", "Rincian PPN", "PPN"},
-                new String[]{"/reports/pph23-detail", "Rincian PPh 23", "PPh 23"},
-                new String[]{"/reports/ppn-crosscheck", "Cross-check PPN", "PPN"},
-                new String[]{"/reports/rekonsiliasi-fiskal", "Rekonsiliasi Fiskal", "Fiscal reconciliation"});
+                new String[]{"/reports/ppn-detail", "PPN detail", "PPN"},
+                new String[]{"/reports/pph23-detail", "PPh 23 Bupot list", "PPh 23"},
+                new String[]{"/reports/ppn-crosscheck", "PPN cross-check", "PPN"},
+                new String[]{"/reports/rekonsiliasi-fiskal", "Fiscal reconciliation", "Fiscal reconciliation"});
         for (String[] report : reports) {
             navigateTo("/reports");
             waitForPageLoad();

@@ -84,9 +84,9 @@ abstract class CampusTestBase extends PlaywrightTestBase {
         navigateTo("/templates?search=" + templateName.replace(" ", "+"));
         waitForPageLoad();
         Locator card = page.getByTestId("template-card").filter(new Locator.FilterOptions()
-                .setHas(page.locator("h3:text-is('" + templateName + "')")));
+                .setHas(page.locator("h3 a:text-is('" + templateName + "')")));
         assertThat(card).hasCount(1);
-        card.locator("a[title='Lihat Detail']").click();
+        card.locator("h3 a").click();
         page.waitForURL("**/templates/" + templateId(templateName));
         waitForPageLoad();
 
@@ -96,8 +96,7 @@ abstract class CampusTestBase extends PlaywrightTestBase {
         assertThat(lines).hasCount(expectedLines.length);
         for (int i = 0; i < expectedLines.length; i++) {
             Locator line = lines.nth(i);
-            assertEquals(expectedLines[i], String.join("|", line.locator("span.font-mono").textContent().trim(),
-                    line.locator("p.font-medium").textContent().trim(),
+            assertEquals(expectedLines[i], String.join("|", line.locator(".n-row-title").textContent().trim(),
                     line.locator("#position-badge-" + i).textContent().trim(),
                     line.locator("code").textContent().trim()), templateName + " line " + (i + 1));
         }
@@ -226,7 +225,7 @@ abstract class CampusTestBase extends PlaywrightTestBase {
             throw new IllegalStateException("Not an amount: '" + text + "'");
         }
         long value = Long.parseLong(digits);
-        return text.startsWith("(") || text.startsWith("-") ? -value : value;
+        return text.startsWith("(") || text.startsWith("-") || text.startsWith("\u2212") ? -value : value;
     }
 
     protected Locator reportRow(String rowClass, String accountName) {

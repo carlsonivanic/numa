@@ -185,7 +185,6 @@ class ExportReportTest extends PlaywrightTestBase {
         assertThat(page.locator("#cost-spent")).hasText("0");
         assertThat(page.locator("#progress-percent")).hasText("0%");
         assertThat(page.locator("#risk-level")).hasText("Low");
-        shoot("project");
     }
 
     @Test
@@ -201,8 +200,8 @@ class ExportReportTest extends PlaywrightTestBase {
 
         assertThat(page.locator("#client-name")).hasText(clientA.getName());
         assertThat(page.locator("#client-code")).hasText(clientA.getCode());
-        assertThat(page.locator("#total-revenue")).hasText("50.000.000");
-        assertThat(page.locator("#total-profit")).hasText("40.000.000");
+        assertThat(page.locator("#total-revenue")).hasText("Rp 50.000.000");
+        assertThat(page.locator("#total-profit")).hasText("Rp 40.000.000");
         assertThat(page.locator("#overall-margin")).hasText("80.00%");
         assertThat(page.locator("#project-count")).hasText("1");
         Locator row = page.locator("#projects-table .project-row");
@@ -210,7 +209,6 @@ class ExportReportTest extends PlaywrightTestBase {
         assertThat(row).containsText(projectA.getName());
         assertThat(row).containsText("50.000.000");
         assertThat(row).containsText("40.000.000");
-        shoot("customer");
     }
 
     @Test
@@ -232,7 +230,6 @@ class ExportReportTest extends PlaywrightTestBase {
         assertThat(rows.nth(1)).containsText("20.000.000");
         assertThat(rows.nth(1)).containsText("100.00%");
         assertThat(rows.nth(1)).containsText("28.57%");
-        shoot("ranking");
 
         page.locator("#limit").selectOption("5");
         page.waitForURL(url -> url.contains("limit=5"));
@@ -241,7 +238,7 @@ class ExportReportTest extends PlaywrightTestBase {
         rows.nth(1).locator("a").first().click();
         page.waitForURL(url -> url.contains("/reports/client-profitability?clientId=" + clientB.getId()));
         assertThat(page.locator("#client-name")).hasText(clientB.getName());
-        assertThat(page.locator("#total-revenue")).hasText("20.000.000");
+        assertThat(page.locator("#total-revenue")).hasText("Rp 20.000.000");
         assertThat(page.locator("#overall-margin")).hasText("100.00%");
     }
 
@@ -322,15 +319,5 @@ class ExportReportTest extends PlaywrightTestBase {
     private ChartOfAccount account(String code) {
         return accountRepository.findByAccountCode(code)
                 .orElseThrow(() -> new IllegalStateException("Seeded account missing: " + code));
-    }
-
-    private void shoot(String name) {
-        var before = page.viewportSize();
-        for (int w : new int[] {1280, 360}) {
-            page.setViewportSize(w, 800);
-            page.screenshot(new com.microsoft.playwright.Page.ScreenshotOptions().setFullPage(true)
-                    .setPath(java.nio.file.Paths.get("/tmp/numa-shots/wp7/filled/" + name + "-" + w + ".png")));
-        }
-        page.setViewportSize(before.width, before.height);
     }
 }

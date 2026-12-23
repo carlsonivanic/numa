@@ -86,7 +86,7 @@ class InvoiceLifecycleTest extends PlaywrightTestBase {
         takeManualScreenshot("10-invoice-sent");
 
         openAging("receivables");
-        assertAgingRow(client.getCode(), "Rp 15,000,000");
+        assertAgingRow(client.getCode(), "Rp 15.000.000");
         takeManualScreenshot("10-aging-receivables-unpaid");
 
         navigateTo(detail);
@@ -97,7 +97,7 @@ class InvoiceLifecycleTest extends PlaywrightTestBase {
         takeManualScreenshot("10-invoice-partial-payment");
 
         openAging("receivables");
-        assertAgingRow(client.getCode(), "Rp 10,000,000");
+        assertAgingRow(client.getCode(), "Rp 10.000.000");
         takeManualScreenshot("10-aging-receivables-partial");
 
         navigateTo(detail);
@@ -137,7 +137,7 @@ class InvoiceLifecycleTest extends PlaywrightTestBase {
         takeManualScreenshot("10-bill-approved");
 
         openAging("payables");
-        assertAgingRow(vendor.getCode(), "Rp 6,000,000");
+        assertAgingRow(vendor.getCode(), "Rp 6.000.000");
         takeManualScreenshot("10-aging-payables-unpaid");
 
         navigateTo(detail);

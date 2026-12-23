@@ -440,7 +440,7 @@
         :not(.n-scroll) > .n-table > * > tr + tr::before, :not(.n-scroll) > .n-table > tfoot > tr::before { content: ''; position: absolute; top: 0; left: 1rem; right: 0; height: 1px; background: var(--color-line); }
         :not(.n-scroll) > .n-table td { display: none; height: auto; padding: 0; border: 0 !important; }
         :not(.n-scroll) > .n-table td[data-slot='title'] { display: block; grid-area: title; width: auto; max-width: none; white-space: nowrap; }
-        :not(.n-scroll) > .n-table td[data-slot='sub'] { display: block; grid-area: sub; overflow: hidden; text-overflow: ellipsis; font-size: var(--text-caption); line-height: var(--text-caption--line-height); color: var(--color-muted); }
+        :not(.n-scroll) > .n-table td[data-slot='sub'] { display: block; grid-area: sub; text-align: left; font-weight: 400; overflow: hidden; text-overflow: ellipsis; font-size: var(--text-caption); line-height: var(--text-caption--line-height); color: var(--color-muted); }
         :not(.n-scroll) > .n-table td[data-slot='value'] { display: block; grid-area: value; justify-self: end; font-weight: 500; }
         :not(.n-scroll) > .n-table td[data-slot='meta'] { display: block; grid-area: meta; justify-self: end; font-size: var(--text-caption); color: var(--color-muted); }
         :not(.n-scroll) > .n-table td[data-slot='actions'] { display: block; grid-area: actions; }

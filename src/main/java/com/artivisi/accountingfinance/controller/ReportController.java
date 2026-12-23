@@ -195,6 +195,11 @@ public class ReportController {
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_REPORTS);
         model.addAttribute(ATTR_REPORT_TYPE, "period");
 
+        if (startDate == null && endDate == null) {
+            endDate = LocalDate.now(ZoneId.systemDefault());
+            startDate = endDate.withDayOfYear(1);
+        }
+
         if (startDate != null && endDate != null) {
             model.addAttribute(ATTR_START_DATE, startDate);
             model.addAttribute(ATTR_END_DATE, endDate);
@@ -375,7 +380,11 @@ public class ReportController {
             Model model) {
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_REPORTS);
         model.addAttribute(ATTR_REPORT_TYPE, "project-profitability");
-        model.addAttribute("projects", projectService.findActiveProjects());
+        var projects = projectService.findActiveProjects();
+        model.addAttribute("projects", projects);
+        if (projectId == null && projects.size() == 1) {
+            projectId = projects.getFirst().getId();
+        }
 
         LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfYear(1);
         LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
@@ -399,7 +408,11 @@ public class ReportController {
             Model model) {
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_REPORTS);
         model.addAttribute(ATTR_REPORT_TYPE, "client-profitability");
-        model.addAttribute("clients", clientService.findActiveClients());
+        var clients = clientService.findActiveClients();
+        model.addAttribute("clients", clients);
+        if (clientId == null && clients.size() == 1) {
+            clientId = clients.getFirst().getId();
+        }
 
         LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfYear(1);
         LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());

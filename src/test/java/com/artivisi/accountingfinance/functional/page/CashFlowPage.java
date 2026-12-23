@@ -15,7 +15,6 @@ public class CashFlowPage {
     // Locators - using IDs only
     private static final String PAGE_TITLE = "#page-title";
     private static final String CASH_FLOW_CONTENT = "#cash-flow-content";
-    private static final String REPORT_TITLE = "#report-title";
     private static final String START_DATE = "#startDate";
     private static final String END_DATE = "#endDate";
     private static final String BTN_GENERATE = "#btn-generate";
@@ -43,7 +42,7 @@ public class CashFlowPage {
     }
 
     public CashFlowPage verifyPageTitle() {
-        assertThat(page.locator(PAGE_TITLE)).containsText("Arus Kas");
+        assertThat(page.locator(PAGE_TITLE)).containsText("Cash flow");
         return this;
     }
 

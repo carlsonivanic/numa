@@ -82,18 +82,18 @@ class PeriodReportTest extends PlaywrightTestBase {
     }
 
     @Test
-    @DisplayName("Without a period the page offers the year's periods and asks for a period")
+    @DisplayName("Without a period the page offers the year's periods and shows this year")
     void shouldDisplayPeriodSelector() {
         navigateTo("/reports/period");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Laporan Periode");
+        assertThat(page.locator("#page-title")).hasText("Period report");
         assertThat(page.locator("#period-select option[value^='" + YEAR + "-Q']")).hasCount(4);
         assertThat(page.locator("#period-select option[value='" + YEAR + "']")).hasCount(1);
-        assertThat(page.locator("#startDate")).hasValue("");
-        assertThat(page.locator("#endDate")).hasValue("");
-        assertThat(page.getByText("Pilih periode untuk menampilkan laporan keuangan")).isVisible();
-        assertThat(page.getByText("LAPORAN LABA RUGI")).hasCount(0);
+        LocalDate today = LocalDate.now();
+        assertThat(page.locator("#startDate")).hasValue(today.withDayOfYear(1).toString());
+        assertThat(page.locator("#endDate")).hasValue(today.toString());
+        assertThat(page.locator("#income-statement")).isVisible();
     }
 
     @Test
@@ -108,8 +108,8 @@ class PeriodReportTest extends PlaywrightTestBase {
         assertThat(page.locator("#startDate")).hasValue(YEAR + "-01-01");
         assertThat(page.locator("#endDate")).hasValue(YEAR + "-12-31");
         assertIncomeStatement(Map.of("4.1.01", "50.000.000"), Map.of("5.1.07", "(3.000.000)", "5.1.05", "(5.000.000)"),
-                "50.000.000", "(8.000.000)", "LABA BERSIH", "42.000.000");
-        assertThat(page.getByText("Per 31 Desember " + YEAR)).isVisible();
+                "50.000.000", "(8.000.000)", "Net profit", "42.000.000");
+        assertThat(page.getByText("Balance sheet on 31 Dec " + YEAR)).isVisible();
         assertThat(page.locator("[data-testid='total-liabilities-equity']"))
                 .hasText(page.locator("[data-testid='total-assets']").textContent());
     }
@@ -126,7 +126,7 @@ class PeriodReportTest extends PlaywrightTestBase {
         assertThat(page.locator("#startDate")).hasValue(YEAR + "-01-01");
         assertThat(page.locator("#endDate")).hasValue(YEAR + "-03-31");
         assertIncomeStatement(Map.of("4.1.01", "40.000.000"), Map.of("5.1.07", "(3.000.000)", "5.1.05", "(5.000.000)"),
-                "40.000.000", "(8.000.000)", "LABA BERSIH", "32.000.000");
+                "40.000.000", "(8.000.000)", "Net profit", "32.000.000");
     }
 
     @Test
@@ -140,7 +140,7 @@ class PeriodReportTest extends PlaywrightTestBase {
         assertThat(page.locator("#startDate")).hasValue(YEAR + "-01-01");
         assertThat(page.locator("#endDate")).hasValue(YEAR + "-01-31");
         assertIncomeStatement(Map.of("4.1.01", "40.000.000"), Map.of("5.1.07", "(3.000.000)"),
-                "40.000.000", "(3.000.000)", "LABA BERSIH", "37.000.000");
+                "40.000.000", "(3.000.000)", "Net profit", "37.000.000");
     }
 
     @Test
@@ -156,9 +156,9 @@ class PeriodReportTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/reports/period?startDate=" + YEAR + "-02-01&endDate=" + YEAR + "-02-28");
-        assertThat(page.getByText("Tidak ada pendapatan")).isVisible();
+        assertThat(page.getByText("No revenue")).isVisible();
         assertIncomeStatement(Map.of(), Map.of("5.1.05", "(5.000.000)"),
-                "0", "(5.000.000)", "RUGI BERSIH", "-5.000.000");
+                "0", "(5.000.000)", "Net loss", "\u22125.000.000");
     }
 
     @Test
@@ -167,19 +167,19 @@ class PeriodReportTest extends PlaywrightTestBase {
         navigateTo("/reports/period?startDate=" + YEAR + "-06-01&endDate=" + YEAR + "-06-30");
         waitForPageLoad();
 
-        assertThat(page.getByText("Tidak ada pendapatan")).isVisible();
-        assertThat(page.getByText("Tidak ada beban")).isVisible();
-        assertIncomeStatement(Map.of(), Map.of(), "0", "(0)", "LABA BERSIH", "0");
+        assertThat(page.getByText("No revenue")).isVisible();
+        assertThat(page.getByText("No expenses")).isVisible();
+        assertIncomeStatement(Map.of(), Map.of(), "0", "(0)", "Net profit", "0");
     }
 
     private void assertIncomeStatement(Map<String, String> revenue, Map<String, String> expense,
                                        String totalRevenue, String totalExpense, String label, String net) {
         assertThat(page.locator("[data-testid^='revenue-']")).hasCount(revenue.size());
         revenue.forEach((code, amount) ->
-                assertThat(page.locator("[data-testid='revenue-" + code + "'] span.font-mono")).hasText(amount));
+                assertThat(page.locator("[data-testid='revenue-" + code + "'] dd.num")).hasText(amount));
         assertThat(page.locator("[data-testid^='expense-']")).hasCount(expense.size());
         expense.forEach((code, amount) ->
-                assertThat(page.locator("[data-testid='expense-" + code + "'] span.font-mono")).hasText(amount));
+                assertThat(page.locator("[data-testid='expense-" + code + "'] dd.num")).hasText(amount));
         assertThat(page.locator("[data-testid='total-revenue']")).hasText(totalRevenue);
         assertThat(page.locator("[data-testid='total-expense']")).hasText(totalExpense);
         assertThat(page.locator("[data-testid='net-income-label']")).hasText(label);

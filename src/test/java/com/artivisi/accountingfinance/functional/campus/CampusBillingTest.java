@@ -64,15 +64,15 @@ class CampusBillingTest extends CampusTestBase {
     @DisplayName("Should define each billing template as debit student receivable, credit billing revenue")
     void shouldDefineBillingTemplates() {
         loginAsAdmin();
-        assertTemplateLines("Tagihan SPP Mahasiswa", "Pendapatan",
-                "1.1.10|Piutang SPP Mahasiswa|Debit|amount", "4.1.01|Pendapatan SPP|Kredit|amount");
+        assertTemplateLines("Tagihan SPP Mahasiswa", "Income",
+                "1.1.10 Piutang SPP Mahasiswa|Debit|amount", "4.1.01 Pendapatan SPP|Credit|amount");
         takeManualScreenshot("campus/billing-templates");
-        assertTemplateLines("Tagihan Uang Pangkal", "Pendapatan",
-                "1.1.11|Piutang Uang Pangkal|Debit|amount", "4.1.02|Pendapatan Uang Pangkal|Kredit|amount");
-        assertTemplateLines("Tagihan Biaya Praktikum", "Pendapatan",
-                "1.1.12|Piutang Biaya Praktikum|Debit|amount", "4.1.03|Pendapatan Biaya Praktikum|Kredit|amount");
-        assertTemplateLines("Tagihan Wisuda", "Pendapatan",
-                "1.1.13|Piutang Wisuda|Debit|amount", "4.1.04|Pendapatan Wisuda|Kredit|amount");
+        assertTemplateLines("Tagihan Uang Pangkal", "Income",
+                "1.1.11 Piutang Uang Pangkal|Debit|amount", "4.1.02 Pendapatan Uang Pangkal|Credit|amount");
+        assertTemplateLines("Tagihan Biaya Praktikum", "Income",
+                "1.1.12 Piutang Biaya Praktikum|Debit|amount", "4.1.03 Pendapatan Biaya Praktikum|Credit|amount");
+        assertTemplateLines("Tagihan Wisuda", "Income",
+                "1.1.13 Piutang Wisuda|Debit|amount", "4.1.04 Pendapatan Wisuda|Credit|amount");
     }
 
     @TestFactory

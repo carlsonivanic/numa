@@ -39,6 +39,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import(ServiceTestDataInitializer.class)
 class TagReportTest extends PlaywrightTestBase {
 
+    // phone-only text is in the DOM, so read what a desktop user sees
+    private static final com.microsoft.playwright.assertions.LocatorAssertions.HasTextOptions VISIBLE =
+            new com.microsoft.playwright.assertions.LocatorAssertions.HasTextOptions().setUseInnerText(true);
+
     private static final String MARCH = "startDate=2104-03-01&endDate=2104-03-31";
 
     @Autowired private TagTypeRepository tagTypeRepository;
@@ -69,17 +73,17 @@ class TagReportTest extends PlaywrightTestBase {
         navigateTo("/reports/tag-summary?" + MARCH);
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Ringkasan per Label");
+        assertThat(page.locator("#page-title")).hasText("Totals per tag");
         assertThat(page.locator("#startDate")).hasValue("2104-03-01");
         assertThat(page.locator("#endDate")).hasValue("2104-03-31");
-        Locator sections = page.locator("section div.border-b:has(h3)");
+        Locator sections = page.locator("section .tag-type");
         assertThat(sections).hasCount(1);
-        assertThat(sections.locator("h3")).hasText("Proyek " + id);
+        assertThat(sections.locator("h2")).hasText("Proyek " + id);
         Locator rows = sections.locator("tbody tr");
         assertThat(rows).hasCount(2);
-        assertThat(rows.nth(0).locator("td")).hasText(new String[] {"Alpha " + id, "2", "5.000.000", "1.200.000", "3.800.000"});
-        assertThat(rows.nth(1).locator("td")).hasText(new String[] {"Beta " + id, "1", "0", "800.000", "-800.000"});
-        assertThat(sections.locator("tfoot td")).hasText(new String[] {"Subtotal", "3", "5.000.000", "2.000.000", "3.000.000"});
+        assertThat(rows.nth(0).locator("td")).hasText(new String[] {"Alpha " + id, "2", "5.000.000", "1.200.000", "3.800.000"}, VISIBLE);
+        assertThat(rows.nth(1).locator("td")).hasText(new String[] {"Beta " + id, "1", "0", "800.000", "\u2212800.000"}, VISIBLE);
+        assertThat(sections.locator("tfoot td")).hasText(new String[] {"Subtotal", "3", "5.000.000", "2.000.000", "3.000.000"}, VISIBLE);
     }
 
     @Test
@@ -89,8 +93,8 @@ class TagReportTest extends PlaywrightTestBase {
         navigateTo("/reports/tag-summary?startDate=2000-01-01&endDate=2000-12-31");
         waitForPageLoad();
 
-        assertThat(page.locator("section div.border-b:has(h3)")).hasCount(0);
-        assertThat(page.getByText("Tidak ada data transaksi dengan label pada periode ini")).isVisible();
+        assertThat(page.locator("section .tag-type")).hasCount(0);
+        assertThat(page.getByText("No tagged transactions in this period")).isVisible();
     }
 
     @Test
@@ -101,12 +105,12 @@ class TagReportTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         Locator link = page.locator("a[href='/reports/tag-summary']");
-        assertThat(link).containsText("Ringkasan per Label");
+        assertThat(link).containsText("Totals per tag");
         link.click();
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/reports/tag-summary");
-        assertThat(page.locator("#page-title")).hasText("Ringkasan per Label");
+        assertThat(page.locator("#page-title")).hasText("Totals per tag");
     }
 
     private void recordTransaction(Tag tag, String templateName, String date, String amount, boolean post) {

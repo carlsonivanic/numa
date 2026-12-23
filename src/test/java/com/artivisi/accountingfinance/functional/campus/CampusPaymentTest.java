@@ -41,15 +41,15 @@ class CampusPaymentTest extends CampusTestBase {
     @DisplayName("Should define each payment template as debit the bank chosen at entry, credit the student receivable")
     void shouldDefinePaymentTemplates() {
         loginAsAdmin();
-        assertTemplateLines("Pembayaran SPP", "Penerimaan",
-                "?|BANK|Debit|amount", "1.1.10|Piutang SPP Mahasiswa|Kredit|amount");
+        assertTemplateLines("Pembayaran SPP", "Receipt",
+                "BANK|Debit|amount", "1.1.10 Piutang SPP Mahasiswa|Credit|amount");
         takeManualScreenshot("campus/payment-templates");
-        assertTemplateLines("Pembayaran Uang Pangkal", "Penerimaan",
-                "?|BANK|Debit|amount", "1.1.11|Piutang Uang Pangkal|Kredit|amount");
-        assertTemplateLines("Pembayaran Biaya Praktikum", "Penerimaan",
-                "?|BANK|Debit|amount", "1.1.12|Piutang Biaya Praktikum|Kredit|amount");
-        assertTemplateLines("Pembayaran Wisuda", "Penerimaan",
-                "?|BANK|Debit|amount", "1.1.13|Piutang Wisuda|Kredit|amount");
+        assertTemplateLines("Pembayaran Uang Pangkal", "Receipt",
+                "BANK|Debit|amount", "1.1.11 Piutang Uang Pangkal|Credit|amount");
+        assertTemplateLines("Pembayaran Biaya Praktikum", "Receipt",
+                "BANK|Debit|amount", "1.1.12 Piutang Biaya Praktikum|Credit|amount");
+        assertTemplateLines("Pembayaran Wisuda", "Receipt",
+                "BANK|Debit|amount", "1.1.13 Piutang Wisuda|Credit|amount");
     }
 
     @Test
@@ -160,7 +160,7 @@ class CampusPaymentTest extends CampusTestBase {
     }
 
     private Locator cashFlowItem(String templateName) {
-        return page.locator("span.text-gray-700:text-is('" + templateName + "') + span");
+        return page.locator("dt:text-is('" + templateName + "') + dd");
     }
 
     private String ref(String prefix, Student s) {
