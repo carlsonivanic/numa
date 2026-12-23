@@ -215,7 +215,7 @@ class AnalysisReportTest extends PlaywrightTestBase {
 
         page.locator("[data-testid='btn-delete']").click();
         page.locator("#n-confirm [data-confirm-ok]").click();
-        waitForPageLoad();
+        page.waitForURL("**/analysis-reports");
 
         assertThat(page.url()).contains("/analysis-reports");
         assertThat(page.locator("text=Laporan untuk Dihapus")).not().isVisible();
