@@ -559,7 +559,7 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/templates/" + template.getId() + "/execute");
         page.waitForURL(baseUrl() + "/transactions/new?templateId=" + template.getId());
-        assertThat(page.locator("h3:has-text('Template:')")).containsText(template.getTemplateName());
+        assertThat(page.locator("#transaction-form-content .n-row-title").first()).hasText(template.getTemplateName());
     }
 
     // ==================== DUPLICATE ====================

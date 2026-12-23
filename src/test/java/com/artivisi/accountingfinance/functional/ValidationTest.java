@@ -129,7 +129,7 @@ class ValidationTest extends PlaywrightTestBase {
         submit();
 
         assertThat(page.locator("#page-title")).hasText("New equipment");
-        assertThat(page.locator("#name ~ .n-error")).hasText("Nama aset wajib diisi");
+        assertThat(page.locator("#name ~ .n-error")).hasText("Enter the name");
         assertThat(page.locator("#assetCode")).hasValue(code);
         assertThat(fixedAssetRepository.findByAssetCode(code)).isEmpty();
     }

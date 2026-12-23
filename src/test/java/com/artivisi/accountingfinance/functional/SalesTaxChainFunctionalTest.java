@@ -60,7 +60,7 @@ class SalesTaxChainFunctionalTest extends PlaywrightTestBase {
         navigateTo(detailPath);
         waitForPageLoad();
         assertThat(page.locator("[data-testid='chain-no-faktur']")).isVisible();
-        assertThat(page.locator("[data-testid='chain-booked-revenue']")).hasText("Pendapatan terposting: Rp 10.000.000");
+        assertThat(page.locator("[data-testid='chain-booked-revenue']")).hasText("Posted income: Rp 10.000.000");
 
         page.locator("[data-testid='toggle-payment-form']").click();
         page.locator("#paymentDate").fill(YEAR + "-02-20");
@@ -70,8 +70,8 @@ class SalesTaxChainFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         Locator exceptions = page.locator("[data-testid='chain-exceptions']");
-        assertThat(exceptions.locator("[data-type='PAID_NO_FAKTUR']")).hasText("Dibayar tanpa faktur: Rp 11.100.000");
-        assertThat(exceptions.locator("[data-type='MISSING_BUPOT']")).hasText("Bukti potong belum ada: Rp 200.000");
+        assertThat(exceptions.locator("[data-type='PAID_NO_FAKTUR']")).hasText("Paid without Faktur: Rp 11.100.000");
+        assertThat(exceptions.locator("[data-type='MISSING_BUPOT']")).hasText("Bupot missing: Rp 200.000");
 
         navigateTo("/sales-tax-chain?masa=" + YEAR + "-02");
         waitForPageLoad();
@@ -86,15 +86,15 @@ class SalesTaxChainFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
         String fakturNumber = "F" + suffix();
         page.locator("#toggle-faktur-form").click();
-        assertThat(page.locator("#dpp")).hasValue("10000000.00");
-        assertThat(page.locator("#ppn")).hasValue("1100000.00");
+        assertThat(page.locator("#dpp")).hasValue("10.000.000");
+        assertThat(page.locator("#ppn")).hasValue("1.100.000");
         page.locator("#fakturNumber").fill(fakturNumber);
         page.locator("#fakturDate").fill(YEAR + "-02-06");
         page.locator("#transactionCode").selectOption("01");
         page.locator("#btn-save-faktur").click();
         waitForPageLoad();
         assertThat(page.locator("[data-testid='chain-fakturs']")).containsText(fakturNumber);
-        assertThat(page.locator("[data-testid='chain-fakturs']")).containsText("06/02/" + YEAR);
+        assertThat(page.locator("[data-testid='chain-fakturs']")).containsText("6 Feb " + YEAR);
         assertThat(page.locator("[data-testid='chain-exceptions'] [data-type='PAID_NO_FAKTUR']")).hasCount(0);
 
         String bupotNumber = "B" + suffix();
@@ -109,7 +109,7 @@ class SalesTaxChainFunctionalTest extends PlaywrightTestBase {
         page.locator("#btn-save-bupot").click();
         waitForPageLoad();
         assertThat(page.locator("[data-testid='chain-bupots']")).containsText(bupotNumber);
-        assertThat(page.locator("[data-testid='chain-bupots']")).containsText("DRAFT");
+        assertThat(page.locator("[data-testid='chain-bupots']")).containsText("Draft");
         assertThat(page.locator("[data-testid='chain-exceptions']")).hasCount(0);
 
         assertFebruaryReportReconciled(invoice);

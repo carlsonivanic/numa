@@ -195,7 +195,7 @@ class AlertEvaluationTest {
         assertThat(alertService.evaluateAllAlerts()).isEqualTo(1);
         AlertEvent critical = activeEvent(rule);
         assertThat(critical.getSeverity()).isEqualTo(AlertSeverity.CRITICAL);
-        assertThat(critical.getMessage()).isEqualTo("2 proyek dengan margin di bawah 20%");
+        assertThat(critical.getMessage()).isEqualTo("Projects with a margin below 20%: 2");
         assertThat(critical.getDetails()).contains(margin(thin, "10.00")).contains(margin(loss, "-100.00"))
                 .hasSize((margin(thin, "10.00") + margin(loss, "-100.00")).length());
     }

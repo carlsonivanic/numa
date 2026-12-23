@@ -142,7 +142,7 @@ class BenefitInKindPayrollTest {
         assertThatThrownBy(() -> benefitInKindService.delete(row.getId()))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("2118-01");
         assertThatThrownBy(() -> transactionService.voidTransaction(transaction.getId(), VoidReason.INPUT_ERROR, "x", "test"))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("natura");
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("benefit in kind");
 
         payrollService.cancelPayroll(run.getId(), "Salah hitung");
         flush();

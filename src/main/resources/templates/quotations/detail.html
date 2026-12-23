@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{layouts/main :: layout('Detail Penawaran', ~{::#page-title}, ~{::section}, ~{::script})}"
+      th:replace="~{layouts/main :: layout('Detail Penawaran', ~{::#page-title}, ~{::section}, ~{})}"
       lang="id">
 <head>
     <title>Detail Penawaran</title>
@@ -194,14 +194,5 @@
         </div>
     </section>
 
-    <script th:attr="nonce=${cspNonce}">
-        document.querySelectorAll('form[data-confirm]').forEach(function(f) {
-            f.addEventListener('submit', function(e) {
-                if (!confirm(f.dataset.confirm)) {
-                    e.preventDefault();
-                }
-            });
-        });
-    </script>
 </body>
 </html>

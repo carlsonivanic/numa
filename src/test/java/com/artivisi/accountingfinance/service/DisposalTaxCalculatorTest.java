@@ -85,9 +85,9 @@ class DisposalTaxCalculatorTest {
         BigDecimal book = new BigDecimal("100");
         assertThatThrownBy(() -> calculator.calculate(DisposalType.SOLD, null, book)).hasMessageContaining("Enter the sale amount");
         assertThatThrownBy(() -> calculator.calculate(DisposalType.SOLD, BigDecimal.ZERO, book)).hasMessageContaining("Enter the sale amount");
-        assertThatThrownBy(() -> calculator.calculate(DisposalType.GIFTED, BigDecimal.ONE, book)).hasMessageContaining("hanya untuk tipe SOLD");
-        assertThatThrownBy(() -> calculator.calculate(DisposalType.WRITTEN_OFF, BigDecimal.ONE, book)).hasMessageContaining("hanya untuk tipe SOLD");
-        assertThatThrownBy(() -> calculator.calculate(DisposalType.TRANSFERRED, BigDecimal.ONE, book)).hasMessageContaining("hanya untuk tipe SOLD");
+        assertThatThrownBy(() -> calculator.calculate(DisposalType.GIFTED, BigDecimal.ONE, book)).hasMessageContaining("only for the type SOLD");
+        assertThatThrownBy(() -> calculator.calculate(DisposalType.WRITTEN_OFF, BigDecimal.ONE, book)).hasMessageContaining("only for the type SOLD");
+        assertThatThrownBy(() -> calculator.calculate(DisposalType.TRANSFERRED, BigDecimal.ONE, book)).hasMessageContaining("only for the type SOLD");
         assertThatThrownBy(() -> calculator.calculate(null, null, book)).hasMessageContaining("Choose how the equipment left");
         assertThatThrownBy(() -> calculator.calculate(DisposalType.GIFTED, null, null)).hasMessageContaining("The book value is required");
     }

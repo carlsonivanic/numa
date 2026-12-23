@@ -226,7 +226,8 @@ class SecurityRegressionTest extends PlaywrightTestBase {
             loginAsAdmin();
             Cookie session = sessionCookie();
 
-            page.locator("form[action='/logout'] button[title='Logout']").first().click();
+            page.locator("#user-menu-button").click();
+            page.locator("#btn-logout").click();
             waitForPageLoad();
             assertEquals(baseUrl() + "/login?logout", page.url());
             assertThat(page.locator("text=Anda telah berhasil logout")).isVisible();
@@ -281,7 +282,7 @@ class SecurityRegressionTest extends PlaywrightTestBase {
             APIResponse response = page.request().post(baseUrl() + "/accounts/new", withCsrf()
                     .setForm(FormData.create().set("accountCode", "").set("accountName", "")));
             assertEquals(200, response.status());
-            assertTrue(response.text().contains("Kode akun harus diisi"));
+            assertTrue(response.text().contains("Enter the account code"));
         }
 
         @Test
@@ -682,9 +683,9 @@ class SecurityRegressionTest extends PlaywrightTestBase {
 
             assertEquals(baseUrl() + "/accounts/new", page.url());
             assertThat(page.locator("#validation-errors")).isVisible();
-            assertThat(page.locator("#validation-errors")).containsText("Kode akun harus diisi");
-            assertThat(page.locator("#validation-errors")).containsText("Nama akun harus diisi");
-            assertThat(page.locator("#validation-errors")).containsText("Tipe akun harus diisi untuk akun tanpa induk");
+            assertThat(page.locator("#validation-errors")).containsText("Enter the account code");
+            assertThat(page.locator("#validation-errors")).containsText("Enter the account name");
+            assertThat(page.locator("#validation-errors")).containsText("Choose a type for an account without a parent");
             assertEquals(accounts, accountRepository.count());
         }
 
@@ -895,7 +896,7 @@ class SecurityRegressionTest extends PlaywrightTestBase {
             APIResponse response = upload(filename, "application/pdf", PDF);
 
             assertEquals(200, response.status());
-            assertTrue(response.text().contains("Dokumen berhasil diunggah"), response.text());
+            assertTrue(response.text().contains("File uploaded"), response.text());
             assertTrue(documentRepository.findByTransactionIdOrderByCreatedAtDesc(UUID.fromString(TEST_TRANSACTION_ID))
                     .stream().anyMatch(d -> filename.equals(d.getOriginalFilename())
                             && d.getFileSize() == PDF.length));
@@ -912,7 +913,7 @@ class SecurityRegressionTest extends PlaywrightTestBase {
             APIResponse response = upload(filename, "application/pdf", content);
 
             assertEquals(200, response.status());
-            assertTrue(response.text().contains("Dokumen berhasil diunggah"), response.text());
+            assertTrue(response.text().contains("File uploaded"), response.text());
             assertTrue(documentRepository.findByTransactionIdOrderByCreatedAtDesc(UUID.fromString(TEST_TRANSACTION_ID))
                     .stream().anyMatch(d -> filename.equals(d.getOriginalFilename())));
         }

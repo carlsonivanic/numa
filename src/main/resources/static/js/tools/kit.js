@@ -165,7 +165,8 @@
             proceed = null
             if (dialog.returnValue === 'ok' && then) then()
         })
-        // htmx requests
+        // htmx elements ask here only. The other handlers skip them.
+        const HTMX = '[hx-post], [hx-get], [hx-put], [hx-delete], [hx-patch]'
         document.addEventListener('htmx:confirm', e => {
             const elt = e.detail.elt
             if (!elt.dataset.confirm) return
@@ -175,7 +176,7 @@
         // Normal forms. Capture phase: it stops submit-once and Alpine before the answer.
         document.addEventListener('submit', e => {
             const form = e.target
-            if (form.matches('[hx-post], [hx-get], [hx-put], [hx-delete], [hx-patch]')) return
+            if (form.matches(HTMX)) return
             const source = e.submitter && e.submitter.dataset.confirm ? e.submitter : form.dataset.confirm ? form : null
             if (!source) return
             if (form.dataset.confirmed) {
@@ -193,7 +194,7 @@
         // Buttons with their own script. Capture phase: the script runs after the answer.
         document.addEventListener('click', e => {
             const button = e.target.closest('button[type=button][data-confirm]')
-            if (!button) return
+            if (!button || button.matches(HTMX)) return
             if (button.dataset.confirmed) {
                 delete button.dataset.confirmed
                 return

@@ -98,12 +98,12 @@ public class ChartOfAccountsController {
     static class AccountForm {
         private UUID id;
 
-        @NotBlank(message = "Kode akun harus diisi")
-        @Size(max = 20, message = "Kode akun maksimal 20 karakter")
+        @NotBlank(message = "Enter the account code")
+        @Size(max = 20, message = "The account code can have 20 characters at most")
         private String accountCode;
 
-        @NotBlank(message = "Nama akun harus diisi")
-        @Size(max = 255, message = "Nama akun maksimal 255 karakter")
+        @NotBlank(message = "Enter the account name")
+        @Size(max = 255, message = "The account name can have 255 characters at most")
         private String accountName;
 
         private AccountType accountType;

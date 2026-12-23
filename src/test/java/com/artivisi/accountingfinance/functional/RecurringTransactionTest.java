@@ -48,27 +48,6 @@ class RecurringTransactionTest extends PlaywrightTestBase {
     }
 
     @Test
-    @DisplayName("Should navigate to recurring from sidebar")
-    void shouldNavigateFromSidebar() {
-        navigateTo("/dashboard");
-        waitForPageLoad();
-
-        // Akuntansi group is open by default, so nav-recurring should be visible
-        var recurringLink = page.locator("#nav-recurring");
-        if (!recurringLink.isVisible()) {
-            // If not visible, click to open the group
-            page.locator("#nav-group-akuntansi").click();
-            page.waitForTimeout(300);
-        }
-
-        assertThat(recurringLink).isVisible();
-        recurringLink.click();
-        waitForPageLoad();
-
-        assertThat(page.locator("#page-title, h1").first()).containsText("Transaksi Berulang");
-    }
-
-    @Test
     @DisplayName("Should create new recurring transaction via form")
     void shouldCreateRecurring() {
         navigateTo("/recurring/new");

@@ -142,9 +142,8 @@ class ServiceAccountingTest extends PlaywrightTestBase {
         Locator option = page.locator("[data-testid='template-option'][href='/transactions/new?templateId="
                 + consulting.getId() + "']");
         assertThat(option).hasCount(1);
-        assertThat(option.locator(".font-medium")).hasText("Pendapatan Jasa Konsultasi");
-        assertThat(option.locator(".bg-gray-50 > div")).hasText(new String[] {
-            "D: (BANK)", "K: Pendapatan Jasa Konsultasi"});
+        assertThat(option.locator(".n-row-title")).hasText("Pendapatan Jasa Konsultasi");
+        assertThat(option.locator(".n-row-sub")).hasText("Dr (BANK), Cr Pendapatan Jasa Konsultasi");
         assertThat(page.locator("#btn-simpan-posting")).hasCount(0);
         takeManualScreenshot("transactions-form");
 

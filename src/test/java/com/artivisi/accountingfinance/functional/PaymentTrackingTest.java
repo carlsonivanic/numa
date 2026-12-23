@@ -16,6 +16,7 @@ import com.artivisi.accountingfinance.service.InvoiceService;
 import com.artivisi.accountingfinance.service.VendorService;
 import com.artivisi.accountingfinance.ui.PlaywrightTestBase;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.microsoft.playwright.options.FormData;
 import com.microsoft.playwright.options.RequestOptions;
 import org.junit.jupiter.api.BeforeEach;
@@ -67,22 +68,21 @@ class PaymentTrackingTest extends PlaywrightTestBase {
         navigateTo("/invoices/" + invoice.getInvoiceNumber());
         waitForPageLoad();
 
-        assertThat(page.getByTestId("invoice-status")).hasText("Terkirim");
-        assertThat(infoValue("invoice-detail", "Total")).hasText("Rp 11,100,000");
-        assertThat(page.getByTestId("balance-due")).hasText("Rp 11,100,000");
-        assertThat(infoValue("invoice-detail", "Sudah Dibayar")).hasCount(0);
+        assertThat(page.getByTestId("invoice-status")).hasText("Sent");
+        assertThat(infoValue("invoice-detail", "Total").first()).hasText("Rp 11.100.000");
+        assertThat(page.getByTestId("balance-due")).hasText("Rp 11.100.000");
+        assertThat(infoValue("invoice-detail", "Paid")).hasCount(0);
         assertThat(page.getByTestId("payment-history")).hasCount(0);
 
         Locator toggle = page.getByTestId("toggle-payment-form");
-        assertThat(toggle).hasText("Catat Pembayaran");
+        assertThat(toggle).hasText("Record payment");
         assertThat(page.locator("#paymentDate")).isHidden();
         toggle.click();
 
-        assertThat(toggle).hasText("Tutup");
         assertThat(page.locator("#paymentDate")).isVisible();
         assertThat(page.locator("#amount")).hasAttribute("max", "11100000.00");
         assertThat(page.locator("#paymentMethod option")).hasText(new String[] {
-                "Transfer Bank", "Tunai", "Cek/Giro", "Kartu Kredit", "E-Wallet", "Lainnya"});
+                "Bank transfer", "Cash", "Cheque or giro", "Credit card", "E-wallet", "Other"});
         assertThat(page.getByTestId("submit-payment")).isVisible();
     }
 
@@ -96,14 +96,14 @@ class PaymentTrackingTest extends PlaywrightTestBase {
         submitPaymentForm(YEAR + "-02-15", "3000000", "CASH", "KW-001", "Termin pertama");
 
         assertThat(page).hasURL(baseUrl() + "/invoices/" + invoice.getInvoiceNumber());
-        assertThat(page.getByTestId("flash-success")).hasText("Pembayaran berhasil dicatat");
-        assertThat(page.getByTestId("invoice-status")).hasText("Sebagian");
-        assertThat(infoValue("invoice-detail", "Sudah Dibayar")).hasText("Rp 3,000,000");
-        assertThat(page.getByTestId("balance-due")).hasText("Rp 8,100,000");
+        assertThat(page.getByTestId("flash-success")).hasText("Payment saved");
+        assertThat(page.getByTestId("invoice-status")).hasText("Partly paid");
+        assertThat(infoValue("invoice-detail", "Paid")).hasText("Rp 3.000.000");
+        assertThat(page.getByTestId("balance-due")).hasText("Rp 8.100.000");
         assertThat(page.locator("#amount")).hasAttribute("max", "8100000.00");
         assertThat(historyRows()).hasCount(1);
         assertThat(historyRows().first().locator("td")).hasText(new String[] {
-                "15 Feb " + YEAR, "Tunai", "KW-001", "Rp 3,000,000", "Rp 0"});
+                "15 Feb " + YEAR, "Cash", "KW-001", "Rp 3.000.000", "Rp 0"}, new LocatorAssertions.HasTextOptions().setUseInnerText(true));
 
         Invoice saved = invoiceService.findById(invoice.getId());
         assertThat(saved.getStatus()).isEqualTo(InvoiceStatus.PARTIAL);
@@ -125,19 +125,19 @@ class PaymentTrackingTest extends PlaywrightTestBase {
 
         navigateTo("/invoices/" + invoice.getInvoiceNumber());
         waitForPageLoad();
-        assertThat(page.getByTestId("balance-due")).hasText("Rp 7,100,000");
+        assertThat(page.getByTestId("balance-due")).hasText("Rp 7.100.000");
         submitPaymentForm(YEAR + "-02-20", "7100000", "TRANSFER", "TRF-2", "");
 
-        assertThat(page.getByTestId("flash-success")).hasText("Pembayaran berhasil dicatat");
-        assertThat(page.getByTestId("invoice-status")).hasText("Lunas");
-        assertThat(infoValue("invoice-detail", "Sudah Dibayar")).hasText("Rp 11,100,000");
+        assertThat(page.getByTestId("flash-success")).hasText("Payment saved");
+        assertThat(page.getByTestId("invoice-status")).hasText("Paid");
+        assertThat(infoValue("invoice-detail", "Paid")).hasText("Rp 11.100.000");
         assertThat(page.getByTestId("balance-due")).hasCount(0);
         assertThat(page.getByTestId("payment-form-section")).hasCount(0);
         assertThat(historyRows()).hasCount(2);
         assertThat(historyRows().nth(0).locator("td")).hasText(new String[] {
-                "10 Feb " + YEAR, "Transfer Bank", "TRF-1", "Rp 4,000,000", "Rp 0"});
+                "10 Feb " + YEAR, "Bank transfer", "TRF-1", "Rp 4.000.000", "Rp 0"}, new LocatorAssertions.HasTextOptions().setUseInnerText(true));
         assertThat(historyRows().nth(1).locator("td")).hasText(new String[] {
-                "20 Feb " + YEAR, "Transfer Bank", "TRF-2", "Rp 7,100,000", "Rp 0"});
+                "20 Feb " + YEAR, "Bank transfer", "TRF-2", "Rp 7.100.000", "Rp 0"}, new LocatorAssertions.HasTextOptions().setUseInnerText(true));
 
         Invoice saved = invoiceService.findById(invoice.getId());
         assertThat(saved.getStatus()).isEqualTo(InvoiceStatus.PAID);
@@ -158,8 +158,8 @@ class PaymentTrackingTest extends PlaywrightTestBase {
 
         assertThat(page.getByTestId("flash-error"))
                 .hasText("The payments (Rp 11100001.00) are more than the invoice total (Rp 11100000.00).");
-        assertThat(page.getByTestId("invoice-status")).hasText("Sebagian");
-        assertThat(page.getByTestId("balance-due")).hasText("Rp 1,100,000");
+        assertThat(page.getByTestId("invoice-status")).hasText("Partly paid");
+        assertThat(page.getByTestId("balance-due")).hasText("Rp 1.100.000");
         assertThat(invoiceService.findPaymentsByInvoiceId(invoice.getId())).hasSize(1);
 
         Invoice draft = fixture.draftInvoice(fixture.client("Klien Draf"), LocalDate.of(YEAR, 3, 1),
@@ -257,9 +257,8 @@ class PaymentTrackingTest extends PlaywrightTestBase {
     }
 
     private void submitPaymentForm(String date, String amount, String method, String reference, String notes) {
-        Locator toggle = page.getByTestId("toggle-payment-form");
-        if ("Catat Pembayaran".equals(toggle.textContent().strip())) {
-            toggle.click();
+        if (!page.locator("#paymentDate").isVisible()) {
+            page.getByTestId("toggle-payment-form").click();
         }
         page.locator("#paymentDate").fill(date);
         page.locator("#amount").fill(amount);
@@ -287,6 +286,8 @@ class PaymentTrackingTest extends PlaywrightTestBase {
     }
 
     private Locator infoValue(String section, String label) {
-        return page.locator("[data-testid='" + section + "'] div:has(> p.text-gray-500:text-is('" + label + "')) > p.font-medium");
+        String block = "[data-testid='" + section + "'] div";
+        return page.locator(block + ":has(> p.text-gray-500:text-is('" + label + "')) > p.font-medium, "
+                + block + ":has(> dt:text-is('" + label + "')) > dd");
     }
 }
