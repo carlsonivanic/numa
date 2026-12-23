@@ -1,65 +1,31 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/main :: layout('Hak Subjek Data (GDPR/UU PDP)', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout('Data subjects', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
 <head>
-    <title>Hak Subjek Data (GDPR/UU PDP)</title>
+    <title>Numa</title>
 </head>
 <body>
-    <h1 id="page-title">Hak Subjek Data (GDPR/UU PDP)</h1>
+    <div id="page-head" class="n-head">
+        <h1 id="page-title">Data subjects</h1>
+    </div>
 
-    <section class="space-y-6">
-        <div th:if="${successMessage}" data-testid="flash-success"
-             class="p-4 rounded-lg bg-green-50 border border-green-200 text-sm font-medium text-green-800"
-             th:text="${successMessage}">Success</div>
-        <div th:if="${errorMessage}" data-testid="flash-error"
-             class="p-4 rounded-lg bg-red-50 border border-red-200 text-sm font-medium text-red-800"
-             th:text="${errorMessage}">Error</div>
-
-        <!-- Header with Info -->
-        <div id="gdpr-info-panel" class="bg-blue-50 border border-blue-200 rounded-lg p-4">
-            <div class="flex items-start gap-3">
-                <svg aria-hidden="true" class="w-6 h-6 text-blue-600 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-                <div>
-                    <h3 id="gdpr-info-title" class="font-medium text-blue-900">Pengelolaan Hak Subjek Data</h3>
-                    <p class="text-sm text-blue-700 mt-1">
-                        Halaman ini digunakan untuk memproses permintaan hak subjek data sesuai GDPR dan UU PDP:
-                    </p>
-                    <ul id="gdpr-info-list" class="text-sm text-blue-700 mt-2 space-y-1 list-disc list-inside">
-                        <li id="gdpr-info-access"><strong>Hak Akses (Art. 15)</strong> - Melihat dan mengekspor data pribadi</li>
-                        <li id="gdpr-info-erasure"><strong>Hak Penghapusan (Art. 17)</strong> - Anonimisasi data pribadi</li>
-                        <li id="gdpr-info-retention"><strong>Status Retensi</strong> - Cek periode wajib simpan data (10 tahun)</li>
-                    </ul>
-                </div>
-            </div>
+    <section class="n-stack">
+        <th:block th:replace="~{fragments/kit :: flash}"></th:block>
+        <div class="n-search"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#magnifying-glass"/></svg>
+            <input type="search" id="search-input" name="search" th:value="${search}" placeholder="Search by name or employee number" aria-label="Search by name or employee number"
+                   hx-get="/settings/data-subjects" hx-trigger="keyup changed delay:300ms" hx-target="#employee-table" hx-swap="outerHTML">
         </div>
-
-        <!-- Search -->
-        <div class="flex items-center gap-4">
-            <div class="relative flex-1 max-w-md">
-                <label for="search-input" class="sr-only">Cari karyawan berdasarkan nama atau NIK</label>
-                <input type="text"
-                       id="search-input"
-                       name="search"
-                       th:value="${search}"
-                       placeholder="Cari karyawan berdasarkan nama atau NIK..."
-                       class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                       hx-get="/settings/data-subjects"
-                       hx-trigger="keyup changed delay:300ms"
-                       hx-target="#employee-table"
-                       hx-swap="outerHTML">
-                <svg aria-hidden="true" class="absolute left-3 top-2.5 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                </svg>
-            </div>
-        </div>
-
-        <!-- Employee Table -->
-        <div class="bg-white rounded-lg shadow">
-            <th:block th:insert="~{settings/data-subjects/fragments/employee-table :: table}"/>
-        </div>
+        <th:block th:insert="~{settings/data-subjects/fragments/employee-table :: table}"/>
+        <details id="gdpr-info-panel" class="n-group n-pad">
+            <summary id="gdpr-info-title" class="min-h-11 flex items-center gap-1 cursor-pointer">Rights of a data subject (GDPR and UU PDP)</summary>
+            <ul id="gdpr-info-list" class="list-disc pl-5">
+                <li id="gdpr-info-access"><strong>Access (art. 15):</strong> see and export personal data</li>
+                <li id="gdpr-info-erasure"><strong>Erasure (art. 17):</strong> anonymise personal data</li>
+                <li id="gdpr-info-retention"><strong>Retention:</strong> check how long data must be kept (10 years)</li>
+            </ul>
+        </details>
     </section>
 </body>
 </html>

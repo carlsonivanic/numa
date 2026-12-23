@@ -46,7 +46,7 @@ class ServiceUserManagementTest extends PlaywrightTestBase {
     private static final String PASSWORD = "Rahasia#2045x";
     private static final String NEW_PASSWORD = "Baru#Rahasia2046";
     private static final String PASSWORD_HINT =
-            "Minimal 12 karakter: huruf besar, huruf kecil, angka, dan karakter khusus";
+            "At least 12 characters, with an uppercase letter, a lowercase letter, a number and a symbol.";
     private static final SecureRandom RANDOM = new SecureRandom();
 
     @Autowired private UserRepository userRepository;
@@ -80,7 +80,7 @@ class ServiceUserManagementTest extends PlaywrightTestBase {
 
         navigateTo("/users");
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Kelola Pengguna");
+        assertThat(page.locator("#page-title")).hasText("Users");
 
         page.locator("#search-user").fill(user.getUsername());
         page.locator("#btn-search").click();
@@ -91,13 +91,13 @@ class ServiceUserManagementTest extends PlaywrightTestBase {
         Locator row = page.locator("#user-" + user.getId());
         assertThat(row).containsText(user.getFullName());
         assertThat(row).containsText(user.getEmail());
-        assertThat(row).containsText("Akuntan");
-        assertThat(row).containsText("Aktif");
+        assertThat(row).containsText("Accountant");
+        assertThat(row).containsText("Active");
         assertThat(page.locator("#user-" + other.getId())).hasCount(0);
 
         navigateTo("/users?search=tidak-ada-" + uid());
         waitForPageLoad();
-        assertThat(page.locator("tbody")).containsText("Tidak ada pengguna ditemukan");
+        assertThat(page.locator(".n-empty")).containsText("No users found");
     }
 
     @Test
@@ -116,7 +116,7 @@ class ServiceUserManagementTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/users");
-        assertThat(page.locator("main")).containsText("Pengguna berhasil dibuat: " + username);
+        assertThat(page.locator("main")).containsText("User created: " + username);
 
         User created = userRepository.findByUsername(username)
                 .orElseThrow(() -> new AssertionError("User not persisted: " + username));
@@ -140,12 +140,12 @@ class ServiceUserManagementTest extends PlaywrightTestBase {
 
         String noRole = "norole-" + uid();
         submitNewUser(noRole, PASSWORD, null);
-        assertThat(formError()).hasText("At least one role must be selected");
+        assertThat(formError()).hasText("Choose at least one role");
         assertThat(page.locator("#username")).hasValue(noRole);
 
         openNewUserForm();
         assertThat(page.locator("#password")).hasAttribute("minlength", "12");
-        assertThat(page.locator("#password")).hasAttribute("placeholder", PASSWORD_HINT);
+        assertThat(page.locator("#password ~ .n-hint")).hasText(PASSWORD_HINT);
 
         String weak = "weak-" + uid();
         submitNewUser(weak, "weakpass", Role.STAFF);
@@ -164,7 +164,7 @@ class ServiceUserManagementTest extends PlaywrightTestBase {
         roleCheckbox(Role.STAFF).check();
         page.locator("#btn-save").click();
         waitForPageLoad();
-        assertThat(page.locator("#username + p, #username ~ p").first()).containsText("Username is required");
+        assertThat(page.locator("#username ~ .n-error")).containsText("Username is required");
 
         assertThat(userRepository.findByUsername(noRole)).isEmpty();
         assertThat(userRepository.findByUsername(weak)).isEmpty();
@@ -182,12 +182,12 @@ class ServiceUserManagementTest extends PlaywrightTestBase {
 
         assertThat(page.locator("#page-title")).hasText(user.getFullName());
         Locator main = page.locator("main");
-        assertThat(main).containsText("@" + user.getUsername());
+        assertThat(page.locator("dt:text-is('Username') + dd")).hasText(user.getUsername());
         String local = user.getEmail().substring(0, user.getEmail().indexOf('@'));
         assertThat(main).containsText(local.substring(0, 2) + "*".repeat(local.length() - 2) + "@example.com");
         assertThat(main).not().containsText(user.getEmail());
         assertThat(main).containsText("Read-only access to reports");
-        assertThat(page.locator("#device-sessions")).containsText("Tidak ada sesi perangkat aktif");
+        assertThat(page.locator("#device-sessions")).containsText("No signed-in devices");
     }
 
     @Test
@@ -199,7 +199,7 @@ class ServiceUserManagementTest extends PlaywrightTestBase {
 
         navigateTo("/users/" + user.getId() + "/edit");
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Edit Pengguna");
+        assertThat(page.locator("#page-title")).hasText("Edit user");
         assertThat(page.locator("#username")).hasValue(user.getUsername());
         assertThat(roleCheckbox(Role.STAFF)).isChecked();
 
@@ -212,7 +212,7 @@ class ServiceUserManagementTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/users/" + user.getId());
-        assertThat(page.locator("main")).containsText("Pengguna berhasil diperbarui: " + user.getUsername());
+        assertThat(page.locator("main")).containsText("User saved: " + user.getUsername());
         assertThat(page.locator("#page-title")).hasText("Nama Diubah " + user.getUsername());
 
         User updated = userRepository.findById(user.getId()).orElseThrow();
@@ -235,9 +235,9 @@ class ServiceUserManagementTest extends PlaywrightTestBase {
         waitForPageLoad();
         page.locator("#link-change-password").click();
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Ubah Password");
+        assertThat(page.locator("#page-title")).hasText("Set password");
         assertThat(page.locator("#newPassword")).hasAttribute("minlength", "12");
-        assertThat(page.locator("#newPassword")).hasAttribute("placeholder", PASSWORD_HINT);
+        assertThat(page.locator("#newPassword ~ .n-hint")).hasText(PASSWORD_HINT);
         assertThat(page.locator("#confirmPassword")).hasAttribute("minlength", "12");
 
         page.locator("#newPassword").fill(NEW_PASSWORD);
@@ -260,7 +260,7 @@ class ServiceUserManagementTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/users/" + user.getId());
-        assertThat(page.locator("main")).containsText("Password berhasil diubah");
+        assertThat(page.locator("main")).containsText("Password set. The user must change it at the next sign-in.");
         assertThat(passwordEncoder.matches(NEW_PASSWORD, userRepository.findById(user.getId()).orElseThrow().getPassword()))
                 .isTrue();
         assertThat(landingPageAfterLogin(user.getUsername(), PASSWORD)).endsWith("/login?error");
@@ -280,8 +280,8 @@ class ServiceUserManagementTest extends PlaywrightTestBase {
         page.locator("form[action$='/toggle-active'] button").click();
         waitForPageLoad();
 
-        assertThat(page.locator("main")).containsText("Status pengguna berhasil diubah");
-        assertThat(page.locator("form[action$='/toggle-active'] button")).hasText("Aktifkan");
+        assertThat(page.locator("main")).containsText("User status changed");
+        assertThat(page.locator("form[action$='/toggle-active'] button")).hasText("Turn on");
         assertThat(userRepository.findById(user.getId()).orElseThrow().getActive()).isFalse();
         assertThat(landingPageAfterLogin(user.getUsername(), PASSWORD)).endsWith("/login?error");
         assertThat(apiStatus(token)).isEqualTo(401);
@@ -289,7 +289,7 @@ class ServiceUserManagementTest extends PlaywrightTestBase {
         page.locator("form[action$='/toggle-active'] button").click();
         waitForPageLoad();
 
-        assertThat(page.locator("form[action$='/toggle-active'] button")).hasText("Nonaktifkan");
+        assertThat(page.locator("form[action$='/toggle-active'] button")).hasText("Turn off");
         assertThat(userRepository.findById(user.getId()).orElseThrow().getActive()).isTrue();
         assertThat(landingPageAfterLogin(user.getUsername(), PASSWORD)).endsWith("/dashboard");
         assertThat(apiStatus(token)).isEqualTo(200);
@@ -310,20 +310,21 @@ class ServiceUserManagementTest extends PlaywrightTestBase {
         waitForPageLoad();
         assertThat(page.locator("#device-sessions tbody tr")).hasCount(3);
 
-        page.onDialog(dialog -> dialog.accept());
         page.locator("form[action='/users/" + user.getId() + "/revoke-session/" + firstId + "'] button").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
 
-        assertThat(page.locator("main")).containsText("Sesi perangkat berhasil dicabut");
+        assertThat(page.locator("main")).containsText("Device revoked");
         assertThat(page.locator("#device-sessions tbody tr")).hasCount(2);
         assertThat(apiStatus(first)).isEqualTo(401);
         assertThat(apiStatus(second)).isEqualTo(200);
 
         page.locator("#form-revoke-all button").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
 
-        assertThat(page.locator("main")).containsText("2 sesi perangkat berhasil dicabut");
-        assertThat(page.locator("#device-sessions")).containsText("Tidak ada sesi perangkat aktif");
+        assertThat(page.locator("main")).containsText("2 devices revoked");
+        assertThat(page.locator("#device-sessions")).containsText("No signed-in devices");
         assertThat(deviceTokenRepository.findActiveByUser(user)).isEmpty();
         assertThat(apiStatus(second)).isEqualTo(401);
         assertThat(apiStatus(third)).isEqualTo(401);
@@ -336,12 +337,12 @@ class ServiceUserManagementTest extends PlaywrightTestBase {
 
         navigateTo("/users/" + user.getId());
         waitForPageLoad();
-        page.onDialog(dialog -> dialog.accept());
         page.locator("#form-delete button").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/users");
-        assertThat(page.locator("main")).containsText("Pengguna berhasil dihapus");
+        assertThat(page.locator("main")).containsText("User deleted");
         assertThat(userRepository.findById(user.getId())).isEmpty();
 
         User selfAdmin = createUser(Role.ADMIN);
@@ -349,6 +350,7 @@ class ServiceUserManagementTest extends PlaywrightTestBase {
         navigateTo("/users/" + selfAdmin.getId());
         waitForPageLoad();
         page.locator("#form-delete button").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/users/" + selfAdmin.getId());
@@ -385,7 +387,7 @@ class ServiceUserManagementTest extends PlaywrightTestBase {
     private void openNewUserForm() {
         navigateTo("/users/new");
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Pengguna Baru");
+        assertThat(page.locator("#page-title")).hasText("New user");
     }
 
     private void submitNewUser(String username, String password, Role role) {
@@ -400,11 +402,11 @@ class ServiceUserManagementTest extends PlaywrightTestBase {
         }
         page.locator("#btn-save").click();
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Pengguna Baru");
+        assertThat(page.locator("#page-title")).hasText("New user");
     }
 
     private Locator formError() {
-        return page.locator("main .bg-red-50 span");
+        return page.locator("[data-testid='flash-error'] span");
     }
 
     private Locator roleCheckbox(Role role) {

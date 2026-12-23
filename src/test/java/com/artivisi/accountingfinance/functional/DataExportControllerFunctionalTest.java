@@ -170,10 +170,10 @@ class DataExportControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("a[href='/settings/export']").click();
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Ekspor Data");
+        assertThat(page.locator("#page-title")).hasText("Export data");
         page.locator("#link-back-to-settings").click();
         waitForPageLoad();
-        assertThat(page).hasURL(baseUrl() + "/settings");
+        assertThat(page).hasURL(baseUrl() + "/preferences");
     }
 
     @Test
@@ -203,7 +203,7 @@ class DataExportControllerFunctionalTest extends PlaywrightTestBase {
     private void openExportPage() {
         navigateTo("/settings/export");
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Ekspor Data");
+        assertThat(page.locator("#page-title")).hasText("Export data");
     }
 
     private Map<String, String> downloadExport() {

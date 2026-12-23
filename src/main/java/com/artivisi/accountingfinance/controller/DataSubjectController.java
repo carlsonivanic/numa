@@ -144,7 +144,7 @@ public class DataSubjectController {
                 .orElseThrow(() -> new IllegalArgumentException(ERR_EMPLOYEE_NOT_FOUND + id));
 
         if (reason == null || reason.trim().isEmpty()) {
-            redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, "Alasan anonimisasi wajib diisi");
+            redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, "Write the reason");
             return "redirect:/settings/data-subjects/" + id + "/anonymize";
         }
 
@@ -154,7 +154,7 @@ public class DataSubjectController {
         log.info("Employee data anonymized via UI: {} ({})",
                 LogSanitizer.sanitize(originalName), id);
         redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE,
-                "Data karyawan " + originalName + " berhasil dianonimisasi sesuai permintaan hak hapus data (GDPR Art. 17)");
+                "Data of " + originalName + " anonymised (right to erasure, GDPR art. 17)");
 
         return "redirect:/settings/data-subjects";
     }

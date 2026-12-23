@@ -189,7 +189,7 @@ public class BankReconciliationController {
             parserConfigService.create(config);
             securityAuditService.log(AuditEventType.SETTINGS_CHANGE,
                     "Bank parser config created: " + config.getConfigName());
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Konfigurasi parser berhasil dibuat");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "File format created");
             return REDIRECT_BANK_RECON_PARSER_CONFIGS;
         } catch (IllegalArgumentException e) {
             bindingResult.rejectValue("configName", "duplicate", e.getMessage());
@@ -232,7 +232,7 @@ public class BankReconciliationController {
             parserConfigService.update(id, config);
             securityAuditService.log(AuditEventType.SETTINGS_CHANGE,
                     "Bank parser config updated: " + config.getConfigName());
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Konfigurasi parser berhasil diperbarui");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "File format saved");
             return REDIRECT_BANK_RECON_PARSER_CONFIGS;
         } catch (IllegalArgumentException e) {
             bindingResult.rejectValue("configName", "duplicate", e.getMessage());
@@ -248,7 +248,7 @@ public class BankReconciliationController {
     @PreAuthorize("hasAuthority('" + Permission.BANK_RECONCILIATION_CONFIG + "')")
     public String deactivateParserConfig(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
         parserConfigService.deactivate(id);
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Konfigurasi parser berhasil dinonaktifkan");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "File format turned off");
         return REDIRECT_BANK_RECON_PARSER_CONFIGS;
     }
 
@@ -256,7 +256,7 @@ public class BankReconciliationController {
     @PreAuthorize("hasAuthority('" + Permission.BANK_RECONCILIATION_CONFIG + "')")
     public String activateParserConfig(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
         parserConfigService.activate(id);
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Konfigurasi parser berhasil diaktifkan");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "File format turned on");
         return REDIRECT_BANK_RECON_PARSER_CONFIGS;
     }
 
@@ -265,7 +265,7 @@ public class BankReconciliationController {
     public String deleteParserConfig(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
         try {
             parserConfigService.delete(id);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Konfigurasi parser berhasil dihapus");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "File format deleted");
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR, e.getMessage());
         }

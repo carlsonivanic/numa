@@ -1,130 +1,80 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/main :: layout('Keamanan: Verifikasi Dua Langkah', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout('Two-step login', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
 <head>
-    <title>Verifikasi Dua Langkah</title>
+    <title>Numa</title>
 </head>
 <body>
-    <h1 id="page-title">Verifikasi Dua Langkah (TOTP)</h1>
+    <div id="page-head" class="n-head">
+        <h1 id="page-title">Two-step login</h1>
+    </div>
 
-    <section class="space-y-6">
-        <div th:if="${successMessage}" class="bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-lg"
-             data-testid="mfa-success">
-            <span th:text="${successMessage}">Berhasil</span>
-        </div>
-        <div th:if="${errorMessage}" class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg"
-             data-testid="mfa-error">
-            <span th:text="${errorMessage}">Error</span>
-        </div>
-
-        <div th:unless="${mfaAvailable}" class="bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-lg">
-            Verifikasi dua langkah dinonaktifkan pada instalasi ini.
-        </div>
-
-        <div th:if="${mfaRequired}" class="bg-blue-50 border border-blue-200 text-blue-900 px-4 py-3 rounded-lg"
-             data-testid="mfa-required-notice">
-            Peran Anda mewajibkan verifikasi dua langkah. Aktifkan sebelum melanjutkan.
-        </div>
+    <section class="n-stack n-narrow">
+        <div th:if="${successMessage}" data-testid="mfa-success" role="status" class="n-notice n-good"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#check-circle"/></svg><span th:text="${successMessage}">Done</span></div>
+        <div th:if="${errorMessage}" data-testid="mfa-error" role="alert" class="n-notice n-bad"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#warning-circle"/></svg><span th:text="${errorMessage}">Error</span></div>
+        <div th:unless="${mfaAvailable}" class="n-notice n-warn"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#warning-circle"/></svg><span>Two-step login is off on this installation.</span></div>
+        <div th:if="${mfaRequired}" data-testid="mfa-required-notice" class="n-notice n-info"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#info"/></svg><span>Your role requires two-step login. Turn it on to continue.</span></div>
 
         <!-- Recovery codes, shown once right after enrolment or regeneration -->
-        <div th:if="${recoveryCodes}" class="bg-white rounded-lg shadow p-6" data-testid="mfa-recovery-codes">
-            <h2 class="text-lg font-semibold text-gray-900 mb-2">Kode pemulihan</h2>
-            <p class="text-sm text-gray-600 mb-4">
-                Simpan kode ini di tempat aman dan di luar server. Setiap kode hanya bisa dipakai sekali,
-                dan kode ini tidak akan ditampilkan lagi.
-            </p>
-            <ul class="grid grid-cols-2 gap-2 font-mono text-sm">
-                <li th:each="code : ${recoveryCodes}" th:text="${code}">XXXX-XXXX-XXXX-XXXX</li>
-            </ul>
+        <div th:if="${recoveryCodes}" class="n-section" data-testid="mfa-recovery-codes">
+            <h2>Recovery codes</h2>
+            <div class="n-group n-pad">
+                <p class="text-warn">Shown only once. Save them now, away from this server. Each code works one time.</p>
+                <ul class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono">
+                    <li th:each="code : ${recoveryCodes}" th:text="${code}">XXXX-XXXX-XXXX-XXXX</li>
+                </ul>
+            </div>
         </div>
 
-        <!-- Status: enabled -->
-        <div th:if="${mfaEnabled}" class="bg-white rounded-lg shadow p-6 space-y-4">
-            <div class="flex items-center gap-2">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                    Aktif
-                </span>
-                <span class="text-gray-700">Authenticator sudah terdaftar untuk <span th:text="${username}">user</span>.</span>
+        <th:block th:if="${mfaEnabled}">
+            <dl class="n-group n-kv">
+                <div><dt>Status</dt><dd><span class="n-status n-good">On</span></dd></div>
+                <div><dt>Account</dt><dd th:text="${username}">user</dd></div>
+                <div><dt>Unused recovery codes</dt><dd class="num" th:text="${remainingRecoveryCodes}" data-testid="mfa-remaining-recovery">0</dd></div>
+            </dl>
+            <div class="n-section">
+                <h2>New recovery codes</h2>
+                <form method="post" th:action="@{/settings/mfa/recovery-codes}" data-submit-once class="n-group n-form">
+                    <label class="n-field"><span class="n-label">Code from your app</span>
+                    <input type="text" id="regen-code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit code" data-testid="mfa-regenerate-code" class="n-input">
+                    <span class="n-hint">The old recovery codes stop working.</span></label>
+                    <div class="n-form-foot"><button type="submit" class="n-btn n-btn-soft">Make new codes</button></div>
+                </form>
             </div>
-            <p class="text-sm text-gray-600">
-                Kode pemulihan yang belum dipakai:
-                <span th:text="${remainingRecoveryCodes}" data-testid="mfa-remaining-recovery">0</span>
-            </p>
-
-            <form method="post" th:action="@{/settings/mfa/recovery-codes}" data-submit-once class="flex flex-wrap items-end gap-2">
-                <div>
-                    <label for="regen-code" class="block text-sm font-medium text-gray-700 mb-1">
-                        Buat kode pemulihan baru
-                    </label>
-                    <input type="text" id="regen-code" name="code" inputmode="numeric" maxlength="6"
-                           placeholder="Kode 6 digit" data-testid="mfa-regenerate-code"
-                           class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500">
-                </div>
-                <button type="submit" class="bg-gray-700 hover:bg-gray-800 text-white px-4 py-2 rounded-lg text-sm">
-                    Buat ulang
-                </button>
-            </form>
-
-            <form th:unless="${mfaRequired}" method="post" th:action="@{/settings/mfa/disable}" data-submit-once
-                  class="flex flex-wrap items-end gap-2 border-t border-gray-200 pt-4">
-                <div>
-                    <label for="disable-code" class="block text-sm font-medium text-gray-700 mb-1">
-                        Nonaktifkan MFA
-                    </label>
-                    <input type="text" id="disable-code" name="code" inputmode="numeric" maxlength="6"
-                           placeholder="Kode 6 digit" data-testid="mfa-disable-code"
-                           class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500">
-                </div>
-                <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm">
-                    Nonaktifkan
-                </button>
-            </form>
-            <p th:if="${mfaRequired}" class="text-sm text-gray-600 border-t border-gray-200 pt-4">
-                Peran Anda mewajibkan MFA, jadi tidak bisa dinonaktifkan sendiri. Hubungi administrator
-                bila authenticator hilang.
-            </p>
-        </div>
-
-        <!-- Status: not enabled, show enrolment -->
-        <div th:if="${mfaAvailable and !mfaEnabled}" class="bg-white rounded-lg shadow p-6 space-y-4">
-            <h2 class="text-lg font-semibold text-gray-900">Aktifkan verifikasi dua langkah</h2>
-            <ol class="list-decimal list-inside text-sm text-gray-700 space-y-1">
-                <li>Buka aplikasi authenticator (Google Authenticator, Aegis, 1Password).</li>
-                <li>Pindai kode QR di bawah. Bila tidak bisa memindai, masukkan kuncinya secara manual.</li>
-                <li>Masukkan kode 6 digit yang muncul untuk mengonfirmasi.</li>
-            </ol>
-
-            <img th:src="${otpAuthQr}" alt="Kode QR untuk aplikasi authenticator" data-testid="mfa-qr"
-                 class="w-48 h-48 border border-gray-200 rounded-lg">
-
-            <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                <p class="text-xs uppercase tracking-wide text-gray-500 mb-1">Kunci (Base32)</p>
-                <p class="font-mono text-base break-all" th:text="${secret}" data-testid="mfa-secret">SECRET</p>
-                <p class="mt-2 text-xs text-gray-500">
-                    SHA1, <span th:text="${digits}">6</span> digit,
-                    <span th:text="${period}">30</span> detik.
-                </p>
+            <div class="n-section" th:unless="${mfaRequired}">
+                <h2>Turn off two-step login</h2>
+                <form method="post" th:action="@{/settings/mfa/disable}" data-submit-once class="n-group n-form">
+                    <label class="n-field"><span class="n-label">Code from your app</span>
+                    <input type="text" id="disable-code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit code" data-testid="mfa-disable-code" class="n-input"></label>
+                    <div class="n-form-foot"><button type="submit" class="n-btn n-btn-danger">Turn off</button></div>
+                </form>
             </div>
+            <p th:if="${mfaRequired}" class="n-hint">Your role requires two-step login, so you cannot turn it off. If you lose your authenticator, ask an administrator.</p>
+        </th:block>
 
-            <details class="text-sm text-gray-600">
-                <summary class="cursor-pointer">URI otpauth</summary>
-                <p class="mt-2 font-mono text-xs break-all" th:text="${otpAuthUri}">otpauth://...</p>
-            </details>
-
-            <form method="post" th:action="@{/settings/mfa/enable}" data-submit-once class="flex flex-wrap items-end gap-2">
-                <div>
-                    <label for="enable-code" class="block text-sm font-medium text-gray-700 mb-1">
-                        Kode dari aplikasi
-                    </label>
-                    <input type="text" id="enable-code" name="code" inputmode="numeric" maxlength="6"
-                           required placeholder="Kode 6 digit" data-testid="mfa-enable-code"
-                           class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500">
-                </div>
-                <button type="submit" data-testid="mfa-enable-submit"
-                        class="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg text-sm">
-                    Aktifkan
-                </button>
+        <div th:if="${mfaAvailable and !mfaEnabled}" class="n-section">
+            <h2>Turn on two-step login</h2>
+            <div class="n-group n-pad">
+                <ol class="list-decimal pl-5">
+                    <li>Open an authenticator app (Google Authenticator, Aegis, 1Password).</li>
+                    <li>Scan the QR code. If you cannot scan it, type the key.</li>
+                    <li>Type the 6-digit code from the app.</li>
+                </ol>
+                <img th:src="${otpAuthQr}" alt="QR code for your authenticator app" data-testid="mfa-qr" class="mt-4 w-48 h-48 rounded-lg border border-line bg-white">
+                <p class="mt-4 text-caption text-muted">Key (Base32)</p>
+                <p class="font-mono break-all" th:text="${secret}" data-testid="mfa-secret">SECRET</p>
+                <p class="text-caption text-muted">SHA1, <span th:text="${digits}">6</span> digits, <span th:text="${period}">30</span> seconds</p>
+                <details class="mt-3">
+                    <summary class="min-h-11 flex items-center gap-1 cursor-pointer">otpauth address</summary>
+                    <p class="font-mono text-caption break-all" th:text="${otpAuthUri}">otpauth://...</p>
+                </details>
+            </div>
+            <form method="post" th:action="@{/settings/mfa/enable}" data-submit-once class="n-group n-form">
+                <label class="n-field"><span class="n-label">Code from your app</span>
+                    <input type="text" id="enable-code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit code" data-testid="mfa-enable-code" class="n-input" required></label>
+                <div class="n-form-foot"><button type="submit" data-testid="mfa-enable-submit" class="n-btn n-btn-primary">Turn on</button></div>
             </form>
         </div>
     </section>

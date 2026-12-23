@@ -59,7 +59,7 @@ public class DataExportController {
 
         } catch (IOException e) {
             log.error("Failed to export data", e);
-            throw new DataExportException("Gagal mengekspor data: " + e.getMessage(), e);
+            throw new DataExportException("Export failed: " + e.getMessage(), e);
         }
     }
 }

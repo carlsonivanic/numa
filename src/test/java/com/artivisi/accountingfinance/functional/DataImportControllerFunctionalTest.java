@@ -36,17 +36,18 @@ class DataImportControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/settings/import");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Import Data");
-        assertThat(page.locator("#import-title")).hasText("Import Data Lengkap");
+        assertThat(page.locator("#page-title")).hasText("Import data");
+        assertThat(page.locator("#import-title")).hasText("Replace all data");
         assertThat(page.locator("#file")).hasAttribute("type", "file");
         assertThat(page.locator("#file")).hasAttribute("accept", ".zip");
         assertThat(page.locator("#file")).hasAttribute("name", "file");
         assertThat(page.locator("#btn-import")).hasAttribute("type", "submit");
-        assertThat(page.locator("#instructions-title")).hasText("Petunjuk");
+        assertThat(page.locator("#instructions-title")).hasText("How the import works");
         assertThat(page.locator("section ol li")).hasText(new String[] {
-                "Semua tabel akan dikosongkan (truncate)",
-                "Data dari CSV diimpor sesuai urutan dependensi",
-                "File dokumen dikembalikan ke folder storage"});
+                "All tables are emptied.",
+                "The CSV data is loaded in the order it depends on.",
+                "Attached files are put back in storage."});
+        assertThat(page.locator("#confirm-text")).hasAttribute("pattern", "REPLACE");
         assertThat(page.locator("#import-success-message")).hasCount(0);
         assertThat(page.locator("#import-error-message")).hasCount(0);
     }
@@ -63,7 +64,7 @@ class DataImportControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/settings/export");
-        assertThat(page.locator("#page-title")).hasText("Ekspor Data");
+        assertThat(page.locator("#page-title")).hasText("Export data");
     }
 
     @Test

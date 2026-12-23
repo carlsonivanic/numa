@@ -11,6 +11,7 @@ import com.artivisi.accountingfinance.ui.PlaywrightTestBase;
 import com.microsoft.playwright.APIRequest;
 import com.microsoft.playwright.APIRequestContext;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.microsoft.playwright.options.RequestOptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -20,6 +21,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
@@ -36,7 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import(ServiceTestDataInitializer.class)
 class UserControllerFunctionalTest extends PlaywrightTestBase {
 
-    private static final DateTimeFormatter TABLE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final DateTimeFormatter TABLE_TIME = DateTimeFormatter.ofPattern("d MMM yyyy HH:mm", Locale.ENGLISH);
 
     @Autowired private UserRepository userRepository;
     @Autowired private DeviceTokenRepository deviceTokenRepository;
@@ -60,7 +62,7 @@ class UserControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/users/new");
-        assertThat(page.locator("#page-title")).hasText("Pengguna Baru");
+        assertThat(page.locator("#page-title")).hasText("New user");
         assertThat(page.locator("#username")).hasValue("");
         assertThat(page.locator("#password")).hasValue("");
         assertThat(page.locator("#fullName")).hasValue("");
@@ -74,7 +76,7 @@ class UserControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/users/" + user.getId() + "/edit");
-        assertThat(page.locator("#page-title")).hasText("Edit Pengguna");
+        assertThat(page.locator("#page-title")).hasText("Edit user");
         assertThat(page.locator("#username")).hasValue(user.getUsername());
         assertThat(page.locator("#fullName")).hasValue(user.getFullName());
         assertThat(page.locator("#email")).hasValue(user.getEmail());
@@ -87,7 +89,7 @@ class UserControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/users/" + user.getId() + "/change-password");
-        assertThat(page.locator("#page-title")).hasText("Ubah Password");
+        assertThat(page.locator("#page-title")).hasText("Set password");
         assertThat(page.locator("#newPassword")).hasValue("");
         assertThat(page.locator("#confirmPassword")).hasValue("");
         page.locator("#btn-cancel").click();
@@ -123,10 +125,10 @@ class UserControllerFunctionalTest extends PlaywrightTestBase {
         Locator rows = page.locator("#device-sessions tbody tr");
         assertThat(rows).hasCount(2);
         assertThat(sessionRow(user, used).locator("td")).hasText(new String[] {
-                "Laptop Kantor", used.getClientId(), "Aktif", usedAfter.getCreatedAt().format(TABLE_TIME),
-                usedAfter.getLastUsedAt().format(TABLE_TIME), usedAfter.getLastUsedIp(), "Cabut"});
+                "Laptop Kantor", used.getClientId(), "Active", usedAfter.getCreatedAt().format(TABLE_TIME),
+                usedAfter.getLastUsedAt().format(TABLE_TIME), usedAfter.getLastUsedIp(), "Revoke"}, new LocatorAssertions.HasTextOptions().setUseInnerText(true));
         assertThat(sessionRow(user, idle).locator("td")).hasText(new String[] {
-                "Ponsel", idle.getClientId(), "Aktif", idleAfter.getCreatedAt().format(TABLE_TIME), "-", "-", "Cabut"});
+                "Ponsel", idle.getClientId(), "Active", idleAfter.getCreatedAt().format(TABLE_TIME), "-", "-", "Revoke"}, new LocatorAssertions.HasTextOptions().setUseInnerText(true));
         assertThat(page.locator("#form-revoke-all")).hasCount(1);
         takeManualScreenshot("users/device-sessions");
     }

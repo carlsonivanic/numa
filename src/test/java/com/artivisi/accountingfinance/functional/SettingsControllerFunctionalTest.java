@@ -26,6 +26,7 @@ import com.microsoft.playwright.APIRequest;
 import com.microsoft.playwright.APIRequestContext;
 import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.microsoft.playwright.options.FilePayload;
 import com.microsoft.playwright.options.FormData;
 import com.microsoft.playwright.options.RequestOptions;
@@ -323,8 +324,8 @@ class SettingsControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/settings/telegram");
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Pengaturan Telegram");
-        assertThat(page.locator("#telegram-settings-content")).containsText("Telegram Bot Tidak Aktif");
+        assertThat(page.locator("#page-title")).hasText("Telegram");
+        assertThat(page.locator("#telegram-settings-content")).containsText("Telegram bot is off");
         assertThat(page.locator("form[action='/settings/telegram/generate-code']")).hasCount(0);
 
         APIResponse response = post("/settings/telegram/generate-code", null);
@@ -357,7 +358,7 @@ class SettingsControllerFunctionalTest extends PlaywrightTestBase {
 
         assertEquals(baseUrl() + "/settings/telegram", response.url());
         page.setContent(response.text());
-        assertThat(page.locator("[data-testid='flash-success']")).containsText("Akun Telegram berhasil diputus");
+        assertThat(page.locator("[data-testid='flash-success']")).containsText("Telegram account unlinked");
         TelegramUserLink unlinked = telegramLinkRepository.findByUser(user).orElseThrow();
         assertFalse(unlinked.getIsActive());
         assertNull(unlinked.getTelegramUserId());
@@ -381,15 +382,15 @@ class SettingsControllerFunctionalTest extends PlaywrightTestBase {
         Locator row = page.locator("#device-tokens-table tbody tr");
         assertThat(row).hasCount(1);
         assertThat(row.locator("td").nth(0)).hasText("Laptop " + clientId);
-        assertThat(row.locator("td").nth(1)).hasText(clientId);
-        assertThat(row.locator("td").nth(3)).hasText("Aktif");
+        assertThat(row.locator("td").nth(1)).hasText(clientId, new LocatorAssertions.HasTextOptions().setUseInnerText(true));
+        assertThat(row.locator("td").nth(3)).hasText("Active");
 
-        page.onDialog(dialog -> dialog.accept());
         row.locator(".form-revoke-session button").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
 
-        assertThat(page.locator("[data-testid='flash-success']")).containsText("Sesi perangkat berhasil dicabut");
-        assertThat(page.locator("#empty-state")).hasText("Tidak ada sesi perangkat aktif");
+        assertThat(page.locator("[data-testid='flash-success']")).containsText("Device revoked");
+        assertThat(page.locator("#empty-state")).containsText("No signed-in devices");
         DeviceToken revoked = deviceTokenRepository.findById(token.getId()).orElseThrow();
         assertNotNull(revoked.getRevokedAt());
         assertEquals(user.getUsername(), revoked.getRevokedBy());
@@ -407,7 +408,7 @@ class SettingsControllerFunctionalTest extends PlaywrightTestBase {
 
         assertEquals(baseUrl() + "/settings/devices", response.url());
         page.setContent(response.text());
-        assertThat(page.locator("[data-testid='flash-error']")).containsText("Token tidak ditemukan");
+        assertThat(page.locator("[data-testid='flash-error']")).containsText("Token not found");
         assertNull(deviceTokenRepository.findById(foreign.getId()).orElseThrow().getRevokedAt());
         assertEquals(200, apiStatus(foreign));
     }
@@ -424,11 +425,11 @@ class SettingsControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/settings/devices");
         waitForPageLoad();
         assertThat(page.locator("#device-tokens-table tbody tr")).hasCount(2);
-        page.onDialog(dialog -> dialog.accept());
         page.locator("#form-revoke-all button").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
 
-        assertThat(page.locator("[data-testid='flash-success']")).containsText("2 sesi perangkat berhasil dicabut");
+        assertThat(page.locator("[data-testid='flash-success']")).containsText("2 devices revoked");
         assertThat(page.locator("#empty-state")).isVisible();
         assertEquals(401, apiStatus(first));
         assertEquals(401, apiStatus(second));
@@ -451,7 +452,7 @@ class SettingsControllerFunctionalTest extends PlaywrightTestBase {
 
         assertEquals(baseUrl() + "/settings/api-clients", response.url());
         page.setContent(response.text());
-        assertThat(page.locator("[data-testid='flash-error']")).containsText("Scope tidak dikenal: bogus:scope");
+        assertThat(page.locator("[data-testid='flash-error']")).containsText("Unknown scope: bogus:scope");
         assertThat(page.locator("#new-credentials")).hasCount(0);
         assertTrue(apiClientRepository.findAll().stream().noneMatch(c -> name.equals(c.getName())));
     }
@@ -466,7 +467,7 @@ class SettingsControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/settings/about");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Tentang Aplikasi");
+        assertThat(page.locator("#page-title")).hasText("About");
         assertThat(page.locator("#value-commit-id")).hasText(versionInfoService.getGitCommitShort());
         assertThat(page.locator("#btn-copy-commit")).hasAttribute("data-value", versionInfoService.getGitCommitId());
         assertThat(page.locator("#value-branch")).hasText(versionInfoService.getGitBranch());

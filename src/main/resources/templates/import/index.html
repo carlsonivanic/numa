@@ -1,101 +1,46 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/main :: layout('Import Data', ~{::#page-title}, ~{::section}, ~{::script})}"
-      lang="id">
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout('Import data', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
 <head>
-    <title>Import Data</title>
+    <title>Numa</title>
 </head>
 <body>
-    <h1 id="page-title">Import Data</h1>
+    <div id="page-head" class="n-head">
+        <h1 id="page-title">Import data</h1>
+    </div>
 
-    <section class="max-w-2xl mx-auto">
-        <!-- Success Message -->
-        <div id="import-success-message" th:if="${successMessage}" class="mb-4 p-4 bg-green-100 border border-green-400 text-green-700 rounded-lg">
-            <span th:text="${successMessage}">Success message</span>
-        </div>
+    <section class="n-stack n-narrow">
+        <div th:if="${successMessage}" id="import-success-message" role="status" class="n-notice n-good"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#check-circle"/></svg><span th:text="${successMessage}">Done</span></div>
+        <div th:if="${errorMessage}" id="import-error-message" role="alert" class="n-notice n-bad"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#warning-circle"/></svg><span class="break-all" th:text="${errorMessage}">Error</span></div>
+        <div class="n-notice n-bad"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#warning"/></svg><span>Import deletes ALL data and replaces it with the data in the file.</span></div>
 
-        <!-- Error Message -->
-        <div id="import-error-message" th:if="${errorMessage}" class="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg">
-            <span th:text="${errorMessage}">Error message</span>
-        </div>
-
-        <!-- Import Form -->
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-            <div class="flex items-center mb-4">
-                <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mr-4">
-                    <svg aria-hidden="true" class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-                    </svg>
-                </div>
-                <div>
-                    <h2 id="import-title" class="text-lg font-semibold text-gray-900">Import Data Lengkap</h2>
-                    <p class="text-sm text-gray-500">Upload file ZIP hasil ekspor untuk mengganti seluruh data</p>
-                </div>
-            </div>
-
-            <form th:action="@{/settings/import}" method="post" enctype="multipart/form-data" class="space-y-4">
-                <div>
-                    <label for="file" class="block text-sm font-medium text-gray-700 mb-1">File ZIP</label>
-                    <input type="file" id="file" name="file" accept=".zip"
-                           class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                           required>
-                </div>
-
-                <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-                    <div class="flex">
-                        <svg aria-hidden="true" class="w-5 h-5 text-yellow-600 mr-2 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                        </svg>
-                        <div class="text-sm text-yellow-700">
-                            <p class="font-medium">Peringatan</p>
-                            <p>Import akan menghapus SELURUH data yang ada dan menggantinya dengan data dari file. Pastikan Anda sudah mengekspor data terlebih dahulu sebagai backup.</p>
-                        </div>
-                    </div>
-                </div>
-
-                <button type="submit" id="btn-import"
-                        class="w-full px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors">
-                    Import Data
-                </button>
+        <div class="n-section">
+            <h2 id="import-title">Replace all data</h2>
+            <form th:action="@{/settings/import}" method="post" enctype="multipart/form-data" class="n-group n-form"
+                  data-confirm="Replace all data?" data-confirm-text="All data is deleted and replaced with the data in the file. You cannot undo this." data-confirm-label="Replace all data">
+                <p>1. <a id="link-to-export" th:href="@{/settings/export}" class="text-primary underline">Export your data</a> first, as a backup.</p>
+                <label class="n-field"><span class="n-label">2. Choose the ZIP file</span>
+                    <input type="file" id="file" name="file" accept=".zip" class="n-file" required></label>
+                <label class="n-field"><span class="n-label">3. Type REPLACE to confirm</span>
+                    <input type="text" id="confirm-text" pattern="REPLACE" required autocomplete="off" autocapitalize="characters" class="n-input"></label>
+                <div class="n-form-foot"><button type="submit" id="btn-import" class="n-btn n-btn-danger">Import data</button></div>
             </form>
         </div>
 
-        <!-- Info Section -->
-        <div class="mt-8 bg-gray-50 rounded-lg p-6">
-            <h3 id="instructions-title" class="text-lg font-semibold text-gray-900 mb-4">Petunjuk</h3>
-            <div class="space-y-4 text-sm text-gray-600">
-                <div>
-                    <h4 class="font-medium text-gray-900">Format File</h4>
-                    <p class="mt-1">File ZIP yang dihasilkan dari menu Ekspor Data. File berisi CSV untuk semua entitas dan folder dokumen.</p>
-                </div>
-                <div>
-                    <h4 class="font-medium text-gray-900">Proses Import</h4>
-                    <ol class="list-decimal list-inside mt-1 space-y-1">
-                        <li>Semua tabel akan dikosongkan (truncate)</li>
-                        <li>Data dari CSV diimpor sesuai urutan dependensi</li>
-                        <li>File dokumen dikembalikan ke folder storage</li>
-                    </ol>
-                </div>
-                <div>
-                    <h4 class="font-medium text-gray-900">Data yang Diimpor</h4>
-                    <p class="mt-1">Pengaturan perusahaan, bagan akun, template jurnal, klien, proyek, karyawan, transaksi, jurnal, dokumen, dan data lainnya.</p>
-                </div>
+        <div class="n-section">
+            <h2 id="instructions-title">How the import works</h2>
+            <div class="n-group n-pad">
+                <p>Use a ZIP file from Export data. It holds CSV files and a documents folder.</p>
+                <ol class="list-decimal pl-5 mt-3">
+                    <li>All tables are emptied.</li>
+                    <li>The CSV data is loaded in the order it depends on.</li>
+                    <li>Attached files are put back in storage.</li>
+                </ol>
+                <p class="mt-3 text-muted">It brings back company settings, accounts, entry templates, customers, projects, employees, transactions, journal entries, files and other data.</p>
             </div>
         </div>
-
-        <!-- Link to Export -->
-        <div class="mt-4 text-center">
-            <a id="link-to-export" th:href="@{/settings/export}" class="text-blue-600 hover:text-blue-800 text-sm">
-                &larr; Kembali ke halaman Ekspor
-            </a>
-        </div>
     </section>
-        <script th:inline="javascript" th:attr="nonce=${cspNonce}">
-            document.getElementById('btn-import')?.closest('form')?.addEventListener('submit', function(e) {
-                if (!confirm('PERINGATAN: Seluruh data akan dihapus dan diganti dengan data dari file. Lanjutkan?')) {
-                    e.preventDefault();
-                }
-            });
-        </script>
 </body>
 </html>

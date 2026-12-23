@@ -1,163 +1,51 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/main :: layout('Ekspor Data Pribadi (DSAR)', ~{::#page-title}, ~{::section}, ~{::script})}"
-      lang="id">
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout('Personal data export', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
 <head>
-    <title>Ekspor Data Pribadi (DSAR)</title>
+    <title>Numa</title>
 </head>
 <body>
-    <h1 id="page-title">Ekspor Data Pribadi (DSAR)</h1>
+    <div id="page-head" class="n-head">
+        <a data-back class="n-back" th:href="@{/settings/data-subjects/{id}(id=${employee.id})}"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg><span th:text="${employee.name}">Name</span></a>
+        <h1 id="page-title">Personal data export</h1>
+        <div class="n-actions no-print"><button type="button" id="btn-print" class="n-btn n-btn-soft" data-print><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#printer"/></svg>Print</button></div>
+    </div>
 
-    <section class="space-y-6">
-        <!-- Back Button -->
-        <div>
-            <a th:href="@{/settings/data-subjects/{id}(id=${employee.id})}" class="text-primary-600 hover:text-primary-800 flex items-center gap-1">
-                <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-                </svg>
-                Kembali ke Detail
-            </a>
-        </div>
-
-        <!-- DSAR Info -->
-        <div id="dsar-info-panel" class="bg-blue-50 border border-blue-200 rounded-lg p-4">
-            <div class="flex items-start gap-3">
-                <svg aria-hidden="true" class="w-6 h-6 text-blue-600 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-                <div>
-                    <h3 id="dsar-title" class="font-medium text-blue-900">Data Subject Access Request (DSAR)</h3>
-                    <p class="text-sm text-blue-700 mt-1">
-                        Sesuai GDPR Article 15 (Hak Akses) dan UU PDP Pasal 10, subjek data berhak memperoleh salinan data pribadi mereka.
-                        Data sensitif seperti NIK KTP, NPWP, dan nomor rekening ditampilkan dalam format tersamarkan.
-                    </p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Export Timestamp -->
-        <div class="text-sm text-gray-500">
-            Diekspor pada: <span id="export-timestamp" th:text="${#temporals.format(exportedData['export_timestamp'], 'dd MMMM yyyy HH:mm:ss')}">01 Januari 2024 12:00:00</span>
-        </div>
-
-        <!-- Exported Data Card -->
-        <div class="bg-white rounded-lg shadow">
-            <div class="px-6 py-4 border-b border-gray-200">
-                <h2 class="text-lg font-medium text-gray-900">Data Pribadi: <span id="export-name" th:text="${exportedData['name']}">Nama Karyawan</span></h2>
-            </div>
-            <div class="px-6 py-4">
-                <dl class="grid grid-cols-1 md:grid-cols-2 gap-4" id="exported-data">
-                    <!-- Basic Information -->
-                    <div class="col-span-2">
-                        <h3 class="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-3">Informasi Dasar</h3>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">NIK Karyawan</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${exportedData['employee_id'] ?: '-'}">EMP001</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">Nama</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${exportedData['name'] ?: '-'}">Nama Karyawan</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">Email</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${exportedData['email'] ?: '-'}">email@example.com</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">Telepon</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${exportedData['phone'] ?: '-'}">08123456789</dd>
-                    </div>
-                    <div class="col-span-2">
-                        <dt class="text-sm font-medium text-gray-500">Alamat</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${exportedData['address'] ?: '-'}">Alamat lengkap</dd>
-                    </div>
-
-                    <!-- Employment Details -->
-                    <div class="col-span-2 mt-4">
-                        <h3 class="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-3">Informasi Kepegawaian</h3>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">Jabatan</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${exportedData['job_title'] ?: '-'}">Software Engineer</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">Departemen</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${exportedData['department'] ?: '-'}">IT</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">Tipe Kepegawaian</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${exportedData['employment_type'] ?: '-'}">PERMANENT</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">Status Kepegawaian</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${exportedData['employment_status'] ?: '-'}">ACTIVE</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">Tanggal Masuk</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${exportedData['hire_date'] ?: '-'}">2020-01-01</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">Tanggal Resign</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${exportedData['resign_date'] ?: '-'}">-</dd>
-                    </div>
-
-                    <!-- Sensitive Data (Masked) -->
-                    <div class="col-span-2 mt-4">
-                        <h3 id="sensitive-data-header" class="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-3">Data Sensitif (Tersamarkan)</h3>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">NIK KTP</dt>
-                        <dd id="masked-nik" class="mt-1 text-sm text-gray-900 font-mono" th:text="${exportedData['nik_ktp'] ?: '-'}">31****01</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">NPWP</dt>
-                        <dd id="masked-npwp" class="mt-1 text-sm text-gray-900 font-mono" th:text="${exportedData['npwp'] ?: '-'}">12****00</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">Bank</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${exportedData['bank_name'] ?: '-'}">BCA</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">Nomor Rekening</dt>
-                        <dd id="masked-bank" class="mt-1 text-sm text-gray-900 font-mono" th:text="${exportedData['bank_account_number'] ?: '-'}">12****90</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">BPJS Kesehatan</dt>
-                        <dd class="mt-1 text-sm text-gray-900 font-mono" th:text="${exportedData['bpjs_kesehatan_number'] ?: '-'}">00****90</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">BPJS Ketenagakerjaan</dt>
-                        <dd class="mt-1 text-sm text-gray-900 font-mono" th:text="${exportedData['bpjs_ketenagakerjaan_number'] ?: '-'}">12****01</dd>
-                    </div>
-
-                    <!-- Timestamps -->
-                    <div class="col-span-2 mt-4">
-                        <h3 class="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-3">Metadata</h3>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">Data Dibuat</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${exportedData['created_at'] ?: '-'}">2020-01-01T00:00:00</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">Data Diperbarui</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${exportedData['updated_at'] ?: '-'}">2024-01-01T00:00:00</dd>
-                    </div>
-                </dl>
-            </div>
-        </div>
-
-        <!-- Print Button -->
-        <div class="flex gap-4">
-            <button id="btn-print" class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors flex items-center gap-2">
-                <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
-                </svg>
-                Cetak
-            </button>
+    <section class="n-stack n-narrow">
+        <div id="dsar-info-panel" class="n-notice n-info"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#info"/></svg><span>
+            <strong id="dsar-title">Data subject access request.</strong> A person has the right to a copy of their data (GDPR art. 15, UU PDP art. 10). NIK KTP, NPWP and account numbers are masked.</span></div>
+        <p class="text-caption text-muted">Exported on <span id="export-timestamp" th:text="${@ui.date(exportedData['export_timestamp'])}">date</span> for <span id="export-name" th:text="${exportedData['name']}">Name</span></p>
+        <div class="n-stack" id="exported-data">
+            <div class="n-section"><h2>Basic details</h2><dl class="n-group n-kv">
+                <div><dt>Employee number</dt><dd th:text="${exportedData['employee_id'] ?: '-'}">-</dd></div>
+                <div><dt>Name</dt><dd th:text="${exportedData['name'] ?: '-'}">-</dd></div>
+                <div><dt>Email</dt><dd class="break-all" th:text="${exportedData['email'] ?: '-'}">-</dd></div>
+                <div><dt>Phone</dt><dd th:text="${exportedData['phone'] ?: '-'}">-</dd></div>
+                <div><dt>Address</dt><dd th:text="${exportedData['address'] ?: '-'}">-</dd></div>
+            </dl></div>
+            <div class="n-section"><h2>Employment</h2><dl class="n-group n-kv">
+                <div><dt>Job title</dt><dd th:text="${exportedData['job_title'] ?: '-'}">-</dd></div>
+                <div><dt>Department</dt><dd th:text="${exportedData['department'] ?: '-'}">-</dd></div>
+                <div><dt>Employment type</dt><dd th:text="${exportedData['employment_type'] != null ? @ui.label(exportedData['employment_type']) : '-'}">-</dd></div>
+                <div><dt>Employment status</dt><dd th:text="${exportedData['employment_status'] != null ? @ui.label(exportedData['employment_status']) : '-'}">-</dd></div>
+                <div><dt>Hired on</dt><dd th:text="${exportedData['hire_date'] != null ? @ui.date(exportedData['hire_date']) : '-'}">-</dd></div>
+                <div><dt>Left on</dt><dd th:text="${exportedData['resign_date'] != null ? @ui.date(exportedData['resign_date']) : '-'}">-</dd></div>
+            </dl></div>
+            <div class="n-section"><h2 id="sensitive-data-header">Sensitive data (masked)</h2><dl class="n-group n-kv">
+                <div><dt>NIK KTP</dt><dd id="masked-nik" th:text="${exportedData['nik_ktp'] ?: '-'}">-</dd></div>
+                <div><dt>NPWP</dt><dd id="masked-npwp" th:text="${exportedData['npwp'] ?: '-'}">-</dd></div>
+                <div><dt>Bank</dt><dd th:text="${exportedData['bank_name'] ?: '-'}">-</dd></div>
+                <div><dt>Account number</dt><dd id="masked-bank" th:text="${exportedData['bank_account_number'] ?: '-'}">-</dd></div>
+                <div><dt>BPJS Kesehatan</dt><dd th:text="${exportedData['bpjs_kesehatan_number'] ?: '-'}">-</dd></div>
+                <div><dt>BPJS Ketenagakerjaan</dt><dd th:text="${exportedData['bpjs_ketenagakerjaan_number'] ?: '-'}">-</dd></div>
+            </dl></div>
+            <div class="n-section"><h2>Record</h2><dl class="n-group n-kv">
+                <div><dt>Created</dt><dd th:text="${exportedData['created_at'] != null ? @ui.date(exportedData['created_at']) : '-'}">-</dd></div>
+                <div><dt>Updated</dt><dd th:text="${exportedData['updated_at'] != null ? @ui.date(exportedData['updated_at']) : '-'}">-</dd></div>
+            </dl></div>
         </div>
     </section>
-        <script th:inline="javascript" th:attr="nonce=${cspNonce}">
-            document.getElementById('btn-print').addEventListener('click', function() { globalThis.print(); });
-        </script>
 </body>
 </html>

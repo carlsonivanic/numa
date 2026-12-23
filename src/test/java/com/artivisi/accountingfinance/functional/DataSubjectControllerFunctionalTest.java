@@ -70,19 +70,14 @@ class DataSubjectControllerFunctionalTest extends PlaywrightTestBase {
     @Autowired private JdbcTemplate jdbcTemplate;
 
     @Test
-    @DisplayName("Should open the data subject list from the settings sidebar")
+    @DisplayName("Should open the data subject list")
     void shouldOpenFromSidebar() {
         loginAsAdmin();
-        navigateTo("/dashboard");
-        waitForPageLoad();
-
-        page.locator("#nav-group-pengaturan").click();
-        page.locator("#nav-data-subjects").click();
+        navigateTo("/settings/data-subjects");
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/settings/data-subjects");
-        assertThat(page.locator("#page-title")).hasText("Hak Subjek Data (GDPR/UU PDP)");
-        assertThat(page.locator("#nav-data-subjects")).hasClass(java.util.regex.Pattern.compile("bg-primary-600"));
+        assertThat(page.locator("#page-title")).hasText("Data subjects");
     }
 
     @Test
@@ -103,7 +98,7 @@ class DataSubjectControllerFunctionalTest extends PlaywrightTestBase {
         Locator row = row(employee);
         assertThat(row).containsText(employee.getEmployeeId());
         assertThat(row).containsText(employee.getEmail());
-        assertThat(row).containsText("Aktif");
+        assertThat(row).containsText("Active");
         assertThat(row.locator("a[href='/settings/data-subjects/" + employee.getId() + "/anonymize']")).hasCount(1);
         assertThat(row(other)).hasCount(0);
     }
@@ -121,8 +116,8 @@ class DataSubjectControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(page.locator("main")).containsText(employee.getEmail());
         assertThat(page.locator("main")).containsText(employee.getPhone());
         assertThat(page.locator("#retention-status h3")).hasText("Data can be deleted");
-        assertThat(page.locator("#retention-status")).containsText("10 tahun (sesuai UU KUP Art. 28)");
-        assertThat(financialRecordsFlag()).hasText("Tidak");
+        assertThat(page.locator("#retention-status")).containsText("10 years (UU KUP art. 28)");
+        assertThat(financialRecordsFlag()).hasText("No");
         assertThat(page.locator("#btn-anonymize")).isVisible();
     }
 
@@ -137,11 +132,11 @@ class DataSubjectControllerFunctionalTest extends PlaywrightTestBase {
 
         assertThat(page.locator("#retention-status h3"))
                 .hasText("Data must be retained for 10 years after resignation");
-        assertThat(financialRecordsFlag()).hasText("Ya");
+        assertThat(financialRecordsFlag()).hasText("Yes");
 
         navigateTo("/settings/data-subjects/" + employee.getId() + "/anonymize");
         waitForPageLoad();
-        assertThat(page.locator("main")).containsText("Catatan Periode Retensi");
+        assertThat(page.locator("main")).containsText("Retention period");
     }
 
     @Test
@@ -155,7 +150,7 @@ class DataSubjectControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("#btn-export").click();
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Ekspor Data Pribadi (DSAR)");
+        assertThat(page.locator("#page-title")).hasText("Personal data export");
         assertThat(page.locator("#export-name")).hasText(employee.getName());
         Locator data = page.locator("#exported-data");
         assertThat(data).containsText(employee.getEmployeeId());
@@ -185,7 +180,7 @@ class DataSubjectControllerFunctionalTest extends PlaywrightTestBase {
         LocalDateTime before = LocalDateTime.now().minusSeconds(1);
 
         openDetail(employee);
-        assertThat(financialRecordsFlag()).hasText("Ya");
+        assertThat(financialRecordsFlag()).hasText("Yes");
         page.locator("#btn-anonymize").click();
         waitForPageLoad();
         page.locator("#reason").fill(reason);
@@ -194,8 +189,8 @@ class DataSubjectControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/settings/data-subjects");
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Data karyawan " + originalName
-                + " berhasil dianonimisasi sesuai permintaan hak hapus data (GDPR Art. 17)");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Data of " + originalName
+                + " anonymised (right to erasure, GDPR art. 17)");
 
         String anonymizedName = "ANONYMIZED-" + employee.getId().toString().substring(0, 8);
         Map<String, Object> raw = jdbcTemplate.queryForMap(
@@ -225,7 +220,7 @@ class DataSubjectControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("#search-input").fill(anonymizedName);
         page.locator("#search-input").press("End");
         Locator row = row(employee);
-        assertThat(row).containsText("Dianonimisasi");
+        assertThat(row).containsText("Anonymised");
         assertThat(row.locator("a[href$='/anonymize']")).hasCount(0);
 
         openDetail(employee);
@@ -253,7 +248,7 @@ class DataSubjectControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/settings/data-subjects/" + employee.getId() + "/anonymize");
         waitForPageLoad();
-        assertThat(page.locator("[data-testid='flash-error']")).hasText("Alasan anonimisasi wajib diisi");
+        assertThat(page.locator("[data-testid='flash-error']")).hasText("Write the reason");
 
         Employee unchanged = employeeRepository.findById(employee.getId()).orElseThrow();
         assertThat(unchanged.getName()).isEqualTo(employee.getName());
@@ -294,11 +289,11 @@ class DataSubjectControllerFunctionalTest extends PlaywrightTestBase {
     private void openDetail(Employee employee) {
         navigateTo("/settings/data-subjects/" + employee.getId());
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Detail Subjek Data");
+        assertThat(page.locator("#page-title")).hasText("Data subject");
     }
 
     private Locator financialRecordsFlag() {
-        return page.locator("#retention-status div:has(> dt:text-is('Memiliki Catatan Keuangan:')) > dd");
+        return page.locator("#retention-status div:has(> dt:text-is('Has financial records')) > dd");
     }
 
     private Locator row(Employee employee) {

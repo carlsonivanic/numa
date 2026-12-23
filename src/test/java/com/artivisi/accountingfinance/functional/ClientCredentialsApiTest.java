@@ -158,7 +158,7 @@ class ClientCredentialsApiTest extends PlaywrightTestBase {
         // Deactivate through the UI
         navigateTo("/settings/api-clients");
         waitForPageLoad();
-        page.locator("#api-client-" + credentials[0] + " button:has-text('Nonaktifkan')").click();
+        page.locator("#api-client-" + credentials[0] + " button:has-text('Turn off')").click();
         waitForPageLoad();
 
         APIResponse response = tokenRequest(Map.of(
@@ -182,7 +182,7 @@ class ClientCredentialsApiTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         page.locator("#client-name").fill(name);
-        page.locator("#client-scopes").fill(scopes);
+        page.locator("#client-scopes input[value='" + scopes + "']").check();
         page.locator("#client-user").selectOption(new com.microsoft.playwright.options.SelectOption().setLabel("admin"));
         page.locator("#btn-create-api-client").click();
         waitForPageLoad();

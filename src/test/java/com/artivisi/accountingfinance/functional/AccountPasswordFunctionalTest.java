@@ -108,7 +108,7 @@ class AccountPasswordFunctionalTest extends PlaywrightTestBase {
 
             changePassword(PASSWORD, NEW_PASSWORD, NEW_PASSWORD);
             assertThat(page).hasURL(baseUrl() + "/account/password");
-            assertThat(page.locator("#message-success")).containsText("Password berhasil diubah");
+            assertThat(page.locator("#message-success")).containsText("Password changed");
 
             User updated = reload(user);
             assertThat(passwordEncoder.matches(NEW_PASSWORD, updated.getPassword())).isTrue();
@@ -159,7 +159,7 @@ class AccountPasswordFunctionalTest extends PlaywrightTestBase {
         User created = userRepository.findByUsername(username).orElseThrow();
         assertThat(created.getPasswordChangeRequired()).isTrue();
         navigateTo("/users?search=" + username);
-        assertThat(page.locator("#badge-password-change-required-" + username)).hasText("Wajib ganti password");
+        assertThat(page.locator("#badge-password-change-required-" + username)).hasText("Must change password");
         navigateTo("/users/" + created.getId());
         assertThat(page.locator("#badge-password-change-required")).isVisible();
         assertThat(auditLogRepository.findByUsernameAndEventTypeAndTimestampAfter(

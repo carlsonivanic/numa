@@ -26,7 +26,6 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
@@ -54,7 +53,7 @@ class DataImportPersistenceTest extends PlaywrightTestBase {
             + "company_logo_path,established_date,is_pkp,pkp_since,industry,id_receivable_account,id_payable_account,"
             + "id_output_tax_account,id_input_tax_account\n";
     private static final String CONFIRM_MESSAGE =
-            "PERINGATAN: Seluruh data akan dihapus dan diganti dengan data dari file. Lanjutkan?";
+            "Replace all data? All data is deleted and replaced with the data in the file. You cannot undo this.";
 
     @TempDir
     Path tempDir;
@@ -101,7 +100,7 @@ class DataImportPersistenceTest extends PlaywrightTestBase {
         assertThat(message).isEqualTo(CONFIRM_MESSAGE);
         assertThat(page.locator("#import-error-message")).hasCount(0);
         assertThat(page.locator("#import-success-message"))
-                .hasText(Pattern.compile("Import berhasil: 2 record data, 0 dokumen dalam \\d+ ms"));
+                .hasText(Pattern.compile("Import done: 2 records, 0 documents in \\d+ ms"));
 
         assertThat(clientRepository.findAll().stream().map(Client::getCode).collect(Collectors.toSet()))
                 .containsExactlyInAnyOrder(prefix + "-A", prefix + "-B");
@@ -137,7 +136,7 @@ class DataImportPersistenceTest extends PlaywrightTestBase {
 
         assertThat(page.locator("#import-success-message")).hasCount(0);
         assertThat(page.locator("#import-error-message")).hasText(
-                "Error: Failed to import 08_projects.csv: No enum constant com.artivisi.accountingfinance.enums.ProjectStatus.BOGUS");
+                "Import failed: Failed to import 08_projects.csv: No enum constant com.artivisi.accountingfinance.enums.ProjectStatus.BOGUS");
         assertThat(clientCodes()).isEqualTo(clientsBefore);
         assertThat(clientRepository.findByCode(code)).isEmpty();
     }
@@ -156,7 +155,7 @@ class DataImportPersistenceTest extends PlaywrightTestBase {
         submitImport(zip, true);
 
         assertThat(page.locator("#import-error-message")).hasText(
-                "Error: Failed to import 02_chart_of_accounts.csv: No enum constant com.artivisi.accountingfinance.enums.AccountType.");
+                "Import failed: Failed to import 02_chart_of_accounts.csv: No enum constant com.artivisi.accountingfinance.enums.AccountType.");
         assertThat(accountRepository.count()).isEqualTo(accountsBefore);
         assertThat(journalEntryRepository.count()).isEqualTo(journalEntriesBefore);
         assertThat(accountRepository.findByAccountCode("1.1.02").orElseThrow().getAccountName()).isEqualTo("Bank BCA");
@@ -186,12 +185,12 @@ class DataImportPersistenceTest extends PlaywrightTestBase {
 
         Path zeroByte = Files.createFile(tempDir.resolve("zero.zip"));
         submitImport(zeroByte, true);
-        assertThat(page.locator("#import-error-message")).hasText("File tidak boleh kosong");
+        assertThat(page.locator("#import-error-message")).hasText("The file is empty");
 
         Path text = Files.writeString(tempDir.resolve("clients.csv"), CLIENTS_HEADER + "X,Y,,,,,,,,true,\n");
         submitImport(text, true);
         assertThat(page.locator("#import-error-message"))
-                .hasText("Format file tidak didukung. Gunakan file ZIP hasil ekspor.");
+                .hasText("File type not supported. Use a ZIP file from Export data.");
 
         assertThat(clientCodes()).isEqualTo(clientsBefore);
     }
@@ -210,7 +209,7 @@ class DataImportPersistenceTest extends PlaywrightTestBase {
 
         assertThat(page.locator("#import-error-message")).hasCount(0);
         assertThat(page.locator("#import-success-message"))
-                .hasText(Pattern.compile("Import berhasil: 1 record data, 0 dokumen dalam \\d+ ms"));
+                .hasText(Pattern.compile("Import done: 1 records, 0 documents in \\d+ ms"));
         Map<String, Object> after = companyConfigRow();
         assertThat(companyConfigRepository.count()).isEqualTo(1);
         assertThat(after).containsEntry("id", before.get("id"));
@@ -235,7 +234,7 @@ class DataImportPersistenceTest extends PlaywrightTestBase {
 
         assertThat(page.locator("#import-success-message")).hasCount(0);
         assertThat(page.locator("#import-error-message")).hasText(
-                "Error: Failed to import 01_company_config.csv: receivable account 9.9.99 not found in chart of accounts");
+                "Import failed: Failed to import 01_company_config.csv: receivable account 9.9.99 not found in chart of accounts");
         assertThat(companyConfigRow()).isEqualTo(before);
     }
 
@@ -250,7 +249,7 @@ class DataImportPersistenceTest extends PlaywrightTestBase {
         submitImport(zip, true);
 
         assertThat(page.locator("#import-error-message")).hasText(
-                "Error: Failed to import 01_company_config.csv: company_name is required when company identity columns are set");
+                "Import failed: Failed to import 01_company_config.csv: company_name is required when company identity columns are set");
         assertThat(companyConfigRow()).isEqualTo(before);
     }
 
@@ -269,19 +268,14 @@ class DataImportPersistenceTest extends PlaywrightTestBase {
         navigateTo("/settings/import");
         waitForPageLoad();
         page.locator("#file").setInputFiles(file);
-        AtomicReference<String> message = new AtomicReference<>();
-        page.onceDialog(dialog -> {
-            message.set(dialog.message());
-            if (accept) {
-                dialog.accept();
-            } else {
-                dialog.dismiss();
-            }
-        });
+        page.locator("#confirm-text").fill("REPLACE");
         page.locator("#btn-import").click();
+        String message = page.locator("#n-confirm [data-confirm-title]").innerText() + " "
+                + page.locator("#n-confirm [data-confirm-body]").innerText();
+        page.locator(accept ? "#n-confirm [data-confirm-ok]" : "#n-confirm button:not([data-confirm-ok])").click();
         waitForPageLoad();
         assertThat(page).hasURL(baseUrl() + "/settings/import");
-        return message.get();
+        return message;
     }
 
     private Set<String> clientCodes() {
