@@ -150,19 +150,21 @@ public class StatementController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo,
             Model model) {
-        model.addAttribute("accounts", statementService.shareholderAccounts());
+        var accounts = statementService.shareholderAccounts();
+        LocalDate today = LocalDate.now();
+        // The page shows a result at once: first account, this year.
+        if (accountId == null && !accounts.isEmpty()) accountId = accounts.getFirst().getId();
+        if (dateFrom == null) dateFrom = today.withDayOfYear(1);
+        if (dateTo == null) dateTo = today;
+        model.addAttribute("accounts", accounts);
         model.addAttribute("accountId", accountId);
         model.addAttribute("dateFrom", dateFrom);
         model.addAttribute("dateTo", dateTo);
-        if (accountId != null || dateFrom != null || dateTo != null) {
-            if (accountId == null || dateFrom == null || dateTo == null) {
-                model.addAttribute("errorMessage", "Pilih akun dan isi tanggal awal serta tanggal akhir");
-            } else {
-                try {
-                    model.addAttribute(ATTR_STATEMENT, statementService.generateShareholderStatement(accountId, dateFrom, dateTo));
-                } catch (IllegalArgumentException e) {
-                    model.addAttribute("errorMessage", e.getMessage());
-                }
+        if (accountId != null) {
+            try {
+                model.addAttribute(ATTR_STATEMENT, statementService.generateShareholderStatement(accountId, dateFrom, dateTo));
+            } catch (IllegalArgumentException e) {
+                model.addAttribute("errorMessage", e.getMessage());
             }
         }
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_SHAREHOLDER_STATEMENT);

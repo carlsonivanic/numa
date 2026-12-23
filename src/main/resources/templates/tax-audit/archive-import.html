@@ -1,38 +1,41 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/main :: layout('Impor Arsip Dokumen', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
-<head>
-    <title>Impor Arsip Dokumen</title>
-</head>
+      th:replace="~{layouts/main :: layout('Import archive', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
+<head><title>Import archive</title></head>
 <body>
-    <h1 id="page-title">Impor Arsip Dokumen</h1>
+    <div id="page-head" class="n-head">
+        <a data-back class="n-back" th:href="@{/tax-audit/archive}"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg>Archive</a>
+        <h1 id="page-title">Import archive</h1>
+    </div>
 
-    <section class="h-full flex flex-col overflow-y-auto space-y-6" data-testid="archive-import-page">
-        <div th:if="${errorMessage}" data-testid="flash-error" class="p-4 bg-red-50 border border-red-200 rounded-lg text-sm text-red-800">
-            <p th:text="${errorMessage}">Error</p>
-            <ul th:if="${importErrors}" class="mt-2 list-disc list-inside">
-                <li th:each="e : ${importErrors}" data-testid="import-error" th:text="${e}">Baris 2: ...</li>
-            </ul>
+    <section class="n-stack n-narrow" data-testid="archive-import-page">
+        <div th:if="${errorMessage}" data-testid="flash-error" role="alert" class="n-notice n-bad">
+            <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#warning-circle"/></svg>
+            <div><p th:text="${errorMessage}">Error</p>
+                <ul th:if="${importErrors}" class="mt-2 list-disc pl-5">
+                    <li th:each="e : ${importErrors}" data-testid="import-error" th:text="${e}">Line 2: ...</li>
+                </ul></div>
         </div>
-        <a th:href="@{/tax-audit/archive}" class="text-sm text-primary-700 hover:underline">Kembali ke arsip</a>
 
-        <form th:action="@{/tax-audit/archive/import}" method="post" enctype="multipart/form-data" id="archive-import-form"
-              class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 flex flex-wrap items-end gap-4 text-sm">
-            <div>
-                <label for="file" class="block text-gray-700 mb-1">File ZIP</label>
-                <input type="file" id="file" name="file" accept=".zip" required>
-            </div>
-            <button type="submit" id="btn-import-archive" class="px-4 py-2 font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700">Impor</button>
+        <form th:action="@{/tax-audit/archive/import}" method="post" enctype="multipart/form-data" id="archive-import-form" class="n-group n-form">
+            <label class="n-field"><span class="n-label">ZIP file</span>
+                <input type="file" id="file" name="file" accept=".zip" required class="n-file"></label>
+            <p class="n-hint">One wrong line refuses the whole import. You see all errors and no file is saved.</p>
+            <div class="n-form-foot"><button type="submit" id="btn-import-archive" class="n-btn n-btn-primary">Import</button></div>
         </form>
 
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 text-sm text-gray-700 space-y-2">
-            <h2 class="text-base font-semibold text-gray-900">Format ZIP</h2>
-            <p>Akar ZIP berisi <code>manifest.csv</code> (UTF-8, dipisah koma, baris pertama nama kolom) dan file-file yang disebut di dalamnya. File boleh di dalam folder; kolom <code>file</code> berisi jalurnya, mis. <code>2023/faktur/010-23-00000001.pdf</code>.</p>
-            <p>Kolom wajib: <code th:text="${#strings.listJoin(requiredColumns, ', ')}">file</code>. Kolom opsional: <code th:text="${#strings.listJoin(optionalColumns, ', ')}">doc_number</code>.</p>
-            <p>Nilai <code>type</code>: <span th:text="${#strings.listJoin(types.![name()], ', ')}">FAKTUR_PAJAK</span>. Nilai <code>source</code>: <span th:text="${#strings.listJoin(sources.![name()], ', ')}">BANK</span>.</p>
-            <p>Satu baris yang salah menolak seluruh impor; semua kesalahan ditampilkan dan tidak ada dokumen yang disimpan.</p>
-        </div>
+        <details class="n-group">
+            <summary class="n-row"><span class="n-row-main">How to build the ZIP</span>
+                <svg class="n-icon n-chevron" aria-hidden="true"><use href="/img/icons.svg#caret-right"/></svg></summary>
+            <div class="n-pad space-y-2 border-t border-line break-words">
+                <p>Put <code>manifest.csv</code> at the root (UTF-8, comma separated, first line = column names) with the files it names. Files may be in folders. Column <code>file</code> holds the path, for example <code>2023/faktur/010-23-00000001.pdf</code>.</p>
+                <p>Required columns: <code th:text="${#strings.listJoin(requiredColumns, ', ')}">file</code>.</p>
+                <p>Optional columns: <code th:text="${#strings.listJoin(optionalColumns, ', ')}">doc_number</code>.</p>
+                <p>Values of <code>type</code>: <code th:text="${#strings.listJoin(types.![name()], ', ')}">FAKTUR_PAJAK</code>.</p>
+                <p>Values of <code>source</code>: <code th:text="${#strings.listJoin(sources.![name()], ', ')}">BANK</code>.</p>
+            </div>
+        </details>
     </section>
 </body>
 </html>

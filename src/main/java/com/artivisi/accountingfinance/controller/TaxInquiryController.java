@@ -11,6 +11,7 @@ import com.artivisi.accountingfinance.security.Permission;
 import com.artivisi.accountingfinance.service.DocumentService;
 import com.artivisi.accountingfinance.service.SecurityAuditService;
 import com.artivisi.accountingfinance.service.TaxInquiryService;
+import com.artivisi.accountingfinance.util.UiLabels;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -61,6 +62,7 @@ public class TaxInquiryController {
     private final TaxInquiryService inquiryService;
     private final DocumentService documentService;
     private final SecurityAuditService securityAuditService;
+    private final UiLabels ui;
 
     @GetMapping
     public String list(@RequestParam(required = false) Integer year, Model model) {
@@ -96,7 +98,7 @@ public class TaxInquiryController {
         try {
             var c = inquiryService.create(new TaxInquiryService.NewCase(inquiryType, taxYear, letterNumber, letterDate,
                     receivedDate, taxOffice, subject, deadline, null, taxDocumentId), letterFile, authentication.getName());
-            redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Kasus " + c.getTitle() + " dibuat");
+            redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Case " + ui.label(c.getInquiryType()) + " " + c.getLetterNumber() + " created");
             return REDIRECT_CASE + c.getId();
         } catch (IllegalArgumentException | IllegalStateException e) {
             redirectAttributes.addFlashAttribute(FLASH_ERROR, e.getMessage());
@@ -124,7 +126,7 @@ public class TaxInquiryController {
         return run(id, redirectAttributes, () -> {
             var item = inquiryService.addItem(id, description, selfTestLine, selfTestLine != null ? periodMonth : null,
                     authentication.getName());
-            return "Permintaan " + item.getItemNo() + " dicatat";
+            return "Request " + item.getItemNo() + " recorded";
         });
     }
 
@@ -136,8 +138,8 @@ public class TaxInquiryController {
                            @RequestParam(required = false) MultipartFile file,
                            Authentication authentication, RedirectAttributes redirectAttributes) {
         return run(id, redirectAttributes, () -> {
-            TaxInquiryEntry e = inquiryService.addEntry(id, entryType, entryDate, content, itemId, file, authentication.getName());
-            return e.getEntryType().getIndonesianName() + " dicatat";
+            inquiryService.addEntry(id, entryType, entryDate, content, itemId, file, authentication.getName());
+            return "Note saved";
         });
     }
 
@@ -147,7 +149,7 @@ public class TaxInquiryController {
                           Authentication authentication, RedirectAttributes redirectAttributes) {
         return run(id, redirectAttributes, () -> {
             inquiryService.correct(id, entryId, content, authentication.getName());
-            return "Koreksi dicatat";
+            return "Correction recorded";
         });
     }
 
@@ -159,7 +161,7 @@ public class TaxInquiryController {
                            Authentication authentication, RedirectAttributes redirectAttributes) {
         return run(id, redirectAttributes, () -> {
             inquiryService.changeDeadline(id, deadline, reason, authentication.getName());
-            return "Tenggat diubah menjadi " + deadline;
+            return "Due date changed to " + ui.date(deadline);
         });
     }
 
@@ -170,7 +172,7 @@ public class TaxInquiryController {
                          Authentication authentication, RedirectAttributes redirectAttributes) {
         return run(id, redirectAttributes, () -> {
             inquiryService.changeStatus(id, status, reason, authentication.getName());
-            return "Status diubah menjadi " + status.getIndonesianName();
+            return "Status changed to " + ui.label(status);
         });
     }
 
@@ -182,7 +184,7 @@ public class TaxInquiryController {
                            Authentication authentication, RedirectAttributes redirectAttributes) {
         return run(id, redirectAttributes, () -> {
             inquiryService.recordDecision(id, decidedOn, decision, authentication.getName());
-            return "Keputusan dicatat, kasus selesai";
+            return "Decision recorded, case closed";
         });
     }
 
@@ -223,8 +225,8 @@ public class TaxInquiryController {
             String date = params.getFirst("disclosedOn");
             TaxInquiryEntry entry = inquiryService.disclose(id, selection,
                     date == null || date.isBlank() ? null : LocalDate.parse(date), params.getFirst("note"), authentication.getName());
-            redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Penyerahan " + selection.size()
-                    + " dokumen dicatat. Unduh file ZIP penyerahan di bawah.");
+            redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Hand-over of " + selection.size()
+                    + " files recorded. Download the ZIP file below.");
             redirectAttributes.addFlashAttribute("disclosureEntryId", entry.getId());
         } catch (IllegalArgumentException | IllegalStateException | java.time.format.DateTimeParseException e) {
             redirectAttributes.addFlashAttribute(FLASH_ERROR, e.getMessage());

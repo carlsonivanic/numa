@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.UUID;
 
 import static com.artivisi.accountingfinance.controller.ViewConstants.ATTR_CURRENT_PAGE;
@@ -26,14 +28,13 @@ public class TaxAuditController {
 
     private final TaxAuditWorkspaceService workspaceService;
 
-    /** Without a year only the selection form shows. */
+    /** Without a year the page shows last year. */
     @GetMapping
     public String year(@RequestParam(required = false) Integer year, Model model) {
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_TAX_AUDIT);
-        model.addAttribute("year", year);
-        if (year != null) {
-            model.addAttribute("view", workspaceService.year(year));
-        }
+        int selected = year != null ? year : LocalDate.now(ZoneId.systemDefault()).getYear() - 1;
+        model.addAttribute("year", selected);
+        model.addAttribute("view", workspaceService.year(selected));
         return "tax-audit/workspace";
     }
 

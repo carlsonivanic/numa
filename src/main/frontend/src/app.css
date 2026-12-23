@@ -212,6 +212,7 @@
     .n-group { background: var(--color-surface); border-radius: var(--radius-group); box-shadow: var(--shadow-group); }
     .n-pad { padding: 1rem; }
     .n-section > h2, .n-section-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 2rem; padding: 0 .25rem .25rem; }
+    .n-section > p:first-child { padding-bottom: .5rem; }
     .n-section h2 { font-size: var(--text-section); line-height: var(--text-section--line-height); font-weight: 600; }
     .n-row { position: relative; display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 3.25rem; padding: .625rem 1rem; text-align: left; }
     .n-row + .n-row::before { content: ''; position: absolute; top: 0; left: 1rem; right: 0; height: 1px; background: var(--color-line); }
@@ -223,6 +224,11 @@
     summary.n-row { list-style: none; }
     summary.n-row::-webkit-details-marker { display: none; }
     details[open] > summary.n-row .n-chevron { transform: rotate(90deg); }
+    /* A plain summary (no row or button class) gets the same thin chevron, not the browser triangle. */
+    .n-main summary:not(.n-row, .n-btn, .n-icon-btn, :has(.n-icon)) { list-style: none; cursor: pointer; }
+    .n-main summary:not(.n-row, .n-btn, .n-icon-btn, :has(.n-icon))::-webkit-details-marker { display: none; }
+    .n-main summary:not(.n-row, .n-btn, .n-icon-btn, :has(.n-icon))::after { content: ''; display: inline-block; width: .375rem; height: .375rem; margin-left: .5rem; vertical-align: .0625rem; border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
+    .n-main details[open] > summary:not(.n-row, .n-btn, .n-icon-btn, :has(.n-icon))::after { transform: rotate(135deg); vertical-align: .1875rem; }
     .n-row-lead { display: flex; justify-content: center; flex: none; width: 2rem; color: var(--color-muted); }
     .n-row-lead .n-icon { width: 1.375rem; height: 1.375rem; }
     .n-row-main { flex: 1; min-width: 0; }

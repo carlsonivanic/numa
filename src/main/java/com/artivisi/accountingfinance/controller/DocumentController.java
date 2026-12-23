@@ -43,10 +43,10 @@ import java.util.stream.Collectors;
 @PreAuthorize("hasAnyAuthority('" + Permission.TRANSACTION_VIEW + "', '" + Permission.INVOICE_VIEW + "', '" + Permission.DRAFT_VIEW + "')")
 public class DocumentController {
 
-    private static final String MSG_UPLOAD_FAILED = "Gagal mengunggah dokumen: ";
-    private static final String MSG_DELETE_FAILED = "Gagal menghapus dokumen: ";
-    private static final String MSG_UPLOAD_SUCCESS = "Dokumen berhasil diunggah";
-    private static final String MSG_DELETE_SUCCESS = "Dokumen berhasil dihapus";
+    private static final String MSG_UPLOAD_FAILED = "Upload failed: ";
+    private static final String MSG_DELETE_FAILED = "Delete failed: ";
+    private static final String MSG_UPLOAD_SUCCESS = "File uploaded";
+    private static final String MSG_DELETE_SUCCESS = "File deleted";
     private static final String AUDIT_UPLOADED_DOC = "Uploaded document: ";
     private static final String ATTR_MESSAGE = "message";
     private static final String ATTR_SUCCESS = "success";
@@ -209,12 +209,12 @@ public class DocumentController {
         response.setHeader(HX_TRIGGER, EVENT_EVIDENCE_CHANGED);
         Document document = documentService.findById(id);
         if (document.getTransaction() == null || !document.getTransaction().getId().equals(transactionId)) {
-            throw new IllegalArgumentException("Dokumen bukan lampiran transaksi ini");
+            throw new IllegalArgumentException("This file is not attached to this entry");
         }
         try {
             documentService.classify(id, evidenceType);
             model.addAttribute(ATTR_SUCCESS, true);
-            model.addAttribute(ATTR_MESSAGE, "Jenis bukti tersimpan");
+            model.addAttribute(ATTR_MESSAGE, "Proof type saved");
         } catch (IllegalStateException e) {
             model.addAttribute(ATTR_SUCCESS, false);
             // nosemgrep: semgrep.missing-html-escape-in-model - rendered only via th:text in fragments/document-list.html, which escapes
@@ -387,10 +387,10 @@ public class DocumentController {
                 return storedCountMessage(storedCount);
             }
             if (storedCount > 0) {
-                return storedCountMessage(storedCount) + "; " + failures.size() + " gagal: " + describe(failures);
+                return storedCountMessage(storedCount) + "; " + failures.size() + " failed: " + describe(failures);
             }
             if (failures.isEmpty()) {
-                return "Tidak ada file yang dipilih";
+                return "No file chosen";
             }
             // A single rejected file keeps the wording it had before multi-upload: the
             // validation message alone, or MSG_UPLOAD_FAILED prefixed to an I/O failure.
@@ -404,7 +404,7 @@ public class DocumentController {
          * count so the operator sees how many landed.
          */
         private static String storedCountMessage(int storedCount) {
-            return storedCount == 1 ? MSG_UPLOAD_SUCCESS : storedCount + " dokumen berhasil diunggah";
+            return storedCount == 1 ? MSG_UPLOAD_SUCCESS : storedCount + " files uploaded";
         }
 
         /** Names the rejected file only when the message has to cover more than one. */

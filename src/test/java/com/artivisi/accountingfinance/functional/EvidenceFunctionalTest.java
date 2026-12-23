@@ -86,12 +86,13 @@ class EvidenceFunctionalTest extends PlaywrightTestBase {
         UUID telcoId = accountRepository.findByAccountCode(TELCO).orElseThrow().getId();
         navigateTo("/evidence/requirements");
         waitForPageLoad();
+        page.locator("#btn-new-requirement").click();
         page.locator("#accountId").selectOption(telcoId.toString());
         page.locator("#evidenceType").selectOption("CONTRACT");
         page.locator("#minAmount").fill("1000000");
         page.locator("#btn-save-requirement").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).hasText("Aturan bukti tersimpan");
+        assertThat(page.getByTestId("flash-success")).hasText("Proof rule saved");
         Locator row = page.locator("[data-testid='requirement-row'][data-type='CONTRACT'][data-label^='Akun " + TELCO + "']");
         assertThat(row).hasCount(1);
         assertThat(row).containsText("1.000.000");
@@ -105,13 +106,13 @@ class EvidenceFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
         assertThat(page.getByTestId("gap-row")).hasCount(1);
         assertThat(page.locator("[data-testid='gap-row'][data-number='" + dueNumber + "']")).hasAttribute("data-missing", "CONTRACT");
-        assertThat(page.locator("#missing-summary")).containsText("2 transaksi terposting diperiksa, 1 wajib bukti, 1 kurang bukti");
+        assertThat(page.locator("#missing-summary")).containsText("2 posted entries checked, 1 need proof, 1 missing proof");
 
         navigateTo("/transactions/" + due);
         waitForPageLoad();
         Locator required = page.locator("[data-testid='evidence-required'][data-type='CONTRACT']");
         assertThat(required).hasAttribute("data-present", "false");
-        assertThat(required).containsText("Belum ada");
+        assertThat(required).containsText("Missing");
         page.locator("#document-file-input").setInputFiles(new FilePayload("kontrak-sewa.pdf", "application/pdf",
                 "%PDF-1.4 sewa".getBytes(StandardCharsets.UTF_8)));
         page.locator("#document-evidence-type").selectOption("CONTRACT");
@@ -119,7 +120,7 @@ class EvidenceFunctionalTest extends PlaywrightTestBase {
         assertThat(page.getByTestId("document-upload-success")).isVisible();
         assertThat(page.locator("[data-testid='evidence-panel']")).hasAttribute("data-complete", "true");
         assertThat(required).hasAttribute("data-present", "true");
-        assertThat(page.locator("[data-testid='evidence-item'][data-type='CONTRACT']")).hasText("Kontrak: kontrak-sewa.pdf");
+        assertThat(page.locator("[data-testid='evidence-item'][data-type='CONTRACT']")).hasText("Contract: kontrak-sewa.pdf");
 
         navigateTo("/evidence/missing?from=2191-02-01&to=2191-02-28");
         waitForPageLoad();
@@ -138,11 +139,11 @@ class EvidenceFunctionalTest extends PlaywrightTestBase {
         navigateTo("/transactions/" + trx);
         waitForPageLoad();
         assertThat(page.locator("[data-testid='evidence-panel']")).hasAttribute("data-complete", "false");
-        assertThat(page.getByTestId("document-evidence-label-" + docId)).hasText("Belum diklasifikasikan");
-        assertThat(page.getByTestId("evidence-note")).containsText("belum diklasifikasikan");
+        assertThat(page.getByTestId("document-evidence-label-" + docId)).hasText("No proof type");
+        assertThat(page.getByTestId("evidence-note")).containsText("no proof type");
 
         page.getByTestId("document-classify-" + docId).selectOption("CONTRACT");
-        assertThat(page.getByTestId("document-evidence-label-" + docId)).hasText("Kontrak");
+        assertThat(page.getByTestId("document-evidence-label-" + docId)).hasText("Contract");
         assertThat(page.locator("[data-testid='evidence-panel']")).hasAttribute("data-complete", "true");
         assertThat(queryService.evidenceFor(trx).missing()).isEmpty();
     }
@@ -222,7 +223,7 @@ class EvidenceFunctionalTest extends PlaywrightTestBase {
                 "%PDF-1.4 rk".getBytes(StandardCharsets.UTF_8)));
         page.locator("#btn-upload-statement").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).hasText("Rekening koran 2015-06 diarsipkan");
+        assertThat(page.getByTestId("flash-success")).hasText("Statement 2015-06 saved");
 
         Locator row = page.locator("[data-testid='statement-row'][data-bank='Bank Arsip " + marker + "']");
         assertThat(row.locator("[data-month='2015-05']")).hasAttribute("data-status", "NOT_EXPECTED");
@@ -252,10 +253,10 @@ class EvidenceFunctionalTest extends PlaywrightTestBase {
                 "%PDF-1.4 baru".getBytes(StandardCharsets.UTF_8)));
         page.locator("#btn-upload-statement").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).hasText("Rekening koran " + recent + " diarsipkan");
+        assertThat(page.getByTestId("flash-success")).hasText("Statement " + recent + " saved");
         Locator recentRow = page.locator("[data-testid='archive-row'][data-month='" + recent + "']").filter(
                 new Locator.FilterOptions().setHasText("Bank Arsip " + marker));
-        assertThat(recentRow).containsText("Masa simpan berjalan");
+        assertThat(recentRow).containsText("Still kept");
         assertThat(recentRow.getByTestId("btn-delete-archive")).hasCount(0);
         var recentArchive = archiveRepository.findActiveByBankAccount(bank.getId()).getLast();
         String csrf = page.locator("meta[name='_csrf']").getAttribute("content");
@@ -268,10 +269,12 @@ class EvidenceFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/evidence/bank-statements?year=2015");
         waitForPageLoad();
+        page.locator("#statement-history").click();
         page.locator("[data-testid='archive-row'][data-month='2015-06']").filter(
                 new Locator.FilterOptions().setHasText("Bank Arsip " + marker)).getByTestId("btn-delete-archive").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).hasText("Arsip rekening koran dihapus");
+        assertThat(page.getByTestId("flash-success")).hasText("Statement file deleted");
         assertThat(archiveRepository.findActiveByBankAccount(bank.getId())).extracting(a -> a.getYearMonth().toString())
                 .containsExactly(recent.toString());
     }

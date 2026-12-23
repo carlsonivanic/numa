@@ -228,7 +228,7 @@ class WriteEndpointAuthorizationTest extends PlaywrightTestBase {
 
         navigateTo("/analysis-reports/" + f.analysisReport.getId());
         waitForPageLoad();
-        assertThat(page.getByText(f.analysisReport.getTitle()).first()).isVisible();
+        assertThat(page.locator("#content").getByText(f.analysisReport.getTitle()).first()).isVisible();
         assertThat(page.locator("[data-testid='btn-delete']")).hasCount(0);
 
         navigateTo("/reports/rekonsiliasi-fiskal?year=" + FISCAL_YEAR);

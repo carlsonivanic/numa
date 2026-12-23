@@ -1,36 +1,36 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="id">
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head><title>Evidence panel fragment</title></head>
 <body>
 <div th:fragment="panel" id="evidence-panel" data-testid="evidence-panel"
      th:data-complete="${evidence.complete()}">
     <p th:if="${postingRequiresEvidence != null}" data-testid="evidence-posting-policy"
-       th:class="${evidence.complete()} ? 'mb-3 text-sm text-gray-600' : 'mb-3 text-sm font-medium text-red-700'"
-       th:text="${evidence.complete()} ? |Bukti diperiksa saat posting (berlaku sejak ${postingRequiresEvidence}).| : |Posting akan ditolak sampai bukti yang belum ada dilampirkan dan diklasifikasikan (berlaku sejak ${postingRequiresEvidence}).|"></p>
-    <p th:if="${#lists.isEmpty(evidence.required)}" data-testid="evidence-none-required" class="text-sm text-gray-500">
-        Tidak ada aturan bukti yang berlaku untuk transaksi ini.
+       th:class="${evidence.complete()} ? 'mb-3 text-caption text-muted' : 'mb-3 text-caption text-bad'"
+       th:text="${evidence.complete()} ? |Proof is checked at posting (from ${@ui.date(postingRequiresEvidence)}).| : |Posting is refused until you add the missing proof and choose its type (from ${@ui.date(postingRequiresEvidence)}).|"></p>
+    <p th:if="${#lists.isEmpty(evidence.required)}" data-testid="evidence-none-required" class="text-muted">
+        No proof rule applies to this entry.
     </p>
-    <ul th:unless="${#lists.isEmpty(evidence.required)}" class="space-y-2 text-sm">
+    <ul th:unless="${#lists.isEmpty(evidence.required)}" class="space-y-2">
         <li th:each="r : ${evidence.required}" data-testid="evidence-required" th:data-type="${r.evidenceType}"
-            th:data-present="${!evidence.missing.contains(r.evidenceType)}" class="flex items-start justify-between">
-            <div>
-                <span class="font-medium text-gray-900" th:text="${r.evidenceType.indonesianName}">Kontrak</span>
-                <p class="text-xs text-gray-500" th:text="|Diwajibkan oleh ${#strings.listJoin(r.rules, ', ')}|">Aturan</p>
+            th:data-present="${!evidence.missing.contains(r.evidenceType)}" class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+                <span class="font-medium" th:text="${@ui.label(r.evidenceType)}">Contract</span>
+                <p class="text-caption text-muted">Required by
+                    <th:block th:each="rule, s : ${r.rules}"><th:block th:replace="~{evidence/fragments/words :: rule(${rule})}"></th:block><th:block th:unless="${s.last}">, </th:block></th:block></p>
             </div>
-            <span class="px-2 py-1 text-xs font-medium rounded-full"
-                  th:classappend="${evidence.missing.contains(r.evidenceType)} ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'"
-                  th:text="${evidence.missing.contains(r.evidenceType)} ? 'Belum ada' : 'Ada'">Ada</span>
+            <span class="n-status" th:classappend="${evidence.missing.contains(r.evidenceType)} ? 'n-bad' : 'n-good'"
+                  th:text="${evidence.missing.contains(r.evidenceType)} ? 'Missing' : 'Added'">Added</span>
         </li>
     </ul>
     <div th:unless="${#lists.isEmpty(evidence.evidence)}" class="mt-4">
-        <p class="text-xs font-medium text-gray-500 uppercase mb-1">Bukti Tercatat</p>
-        <ul class="text-xs text-gray-700 space-y-1">
-            <li th:each="e : ${evidence.evidence}" data-testid="evidence-item" th:data-type="${e.evidenceType}" th:data-source="${e.source}"
-                th:text="|${e.evidenceType.indonesianName}: ${e.reference}|">Kontrak: K-1</li>
+        <p class="mb-1 text-caption text-muted">Proof on record</p>
+        <ul class="space-y-1 text-caption">
+            <li th:each="e : ${evidence.evidence}" data-testid="evidence-item" th:data-type="${e.evidenceType}" th:data-source="${e.source}" class="break-all"
+                th:text="|${@ui.label(e.evidenceType)}: ${e.source == 'BANK_MATCH' ? #strings.replace(e.reference, ' baris ', ' line ') : e.reference}|">Contract: K-1</li>
         </ul>
     </div>
-    <ul th:unless="${#lists.isEmpty(evidence.notes)}" class="mt-3 text-xs text-amber-700 space-y-1">
-        <li th:each="n : ${evidence.notes}" data-testid="evidence-note" th:text="${n}">Catatan</li>
+    <ul th:unless="${#lists.isEmpty(evidence.notes)}" class="mt-3 space-y-1 text-caption text-warn">
+        <li th:each="n : ${evidence.notes}" data-testid="evidence-note"><th:block th:replace="~{evidence/fragments/words :: note(${n})}"></th:block></li>
     </ul>
 </div>
 </body>

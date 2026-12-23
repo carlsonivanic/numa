@@ -49,7 +49,11 @@ public class BankStatementArchiveController {
     private final AlertRuleRepository alertRuleRepository;
 
     @GetMapping
-    public String grid(@RequestParam(required = false) Integer year, Model model) {
+    public String grid(@RequestParam(required = false) Integer year,
+                       @RequestParam(required = false) UUID bankAccountId,
+                       @RequestParam(required = false) String month, Model model) {
+        model.addAttribute("chosenAccount", bankAccountId);
+        model.addAttribute("chosenMonth", month);
         int selected = year != null ? year : LocalDate.now(ZoneId.systemDefault()).getYear();
         int graceDays = graceDays();
         model.addAttribute("year", selected);
@@ -72,7 +76,7 @@ public class BankStatementArchiveController {
                          RedirectAttributes redirectAttributes) {
         try {
             archiveService.archive(bankAccountId, month, file, authentication.getName(), LocalDate.now(ZoneId.systemDefault()));
-            redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Rekening koran " + month + " diarsipkan");
+            redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Statement " + month + " saved");
         } catch (IllegalArgumentException | EntityNotFoundException | IOException e) {
             redirectAttributes.addFlashAttribute(FLASH_ERROR, e.getMessage());
         }
@@ -84,7 +88,7 @@ public class BankStatementArchiveController {
     public String delete(@PathVariable UUID id, @RequestParam int year, RedirectAttributes redirectAttributes) {
         try {
             archiveService.delete(id, LocalDate.now(ZoneId.systemDefault()));
-            redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Arsip rekening koran dihapus");
+            redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Statement file deleted");
         } catch (IllegalStateException | IOException e) {
             redirectAttributes.addFlashAttribute(FLASH_ERROR, e.getMessage());
         }

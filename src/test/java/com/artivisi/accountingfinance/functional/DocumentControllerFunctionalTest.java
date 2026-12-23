@@ -212,7 +212,7 @@ class DocumentControllerFunctionalTest extends PlaywrightTestBase {
         page.setContent(response.text());
         assertThat(page.locator("[data-testid='document-upload-form']"))
                 .hasAttribute("hx-post", "/documents/transaction/" + transactionId);
-        assertThat(page.locator("#documents-empty-state")).hasText("Belum ada dokumen terlampir");
+        assertThat(page.locator("#documents-empty-state")).hasText("No files yet");
         assertThat(page.locator("[data-testid^='document-item-']")).hasCount(0);
         assertThat(page.locator("[data-testid='document-upload-success'], [data-testid='document-upload-error']")).hasCount(0);
     }
@@ -252,7 +252,7 @@ class DocumentControllerFunctionalTest extends PlaywrightTestBase {
 
         assertEquals(200, response.status());
         page.setContent(response.text());
-        assertThat(page.locator("[data-testid='document-upload-success']")).hasText("Dokumen berhasil diunggah");
+        assertThat(page.locator("[data-testid='document-upload-success']")).hasText("File uploaded");
         // The upload form is transaction-only; the invoice fragment has none
         assertThat(page.locator("[data-testid='document-upload-form']")).hasCount(0);
 
@@ -301,7 +301,7 @@ class DocumentControllerFunctionalTest extends PlaywrightTestBase {
 
         assertEquals(200, response.status());
         page.setContent(response.text());
-        assertThat(page.locator("[data-testid='document-upload-success']")).hasText("Dokumen berhasil dihapus");
+        assertThat(page.locator("[data-testid='document-upload-success']")).hasText("File deleted");
         assertThat(page.locator("[data-testid^='document-item-']")).hasCount(1);
         assertThat(documentItem(keptId)).containsText(kept);
         assertTrue(documentRepository.findById(deletedId).isEmpty(), "Deleted document still present: " + deletedId);
@@ -323,7 +323,7 @@ class DocumentControllerFunctionalTest extends PlaywrightTestBase {
 
         assertEquals(200, response.status());
         page.setContent(response.text());
-        assertThat(page.locator("[data-testid='document-upload-success']")).hasText("Dokumen berhasil diunggah");
+        assertThat(page.locator("[data-testid='document-upload-success']")).hasText("File uploaded");
         Locator item = itemByFilename(filename);
         assertThat(item).hasCount(1);
         UUID documentId = idOf(item);
@@ -349,7 +349,7 @@ class DocumentControllerFunctionalTest extends PlaywrightTestBase {
 
         assertEquals(200, response.status());
         page.setContent(response.text());
-        assertThat(page.locator("[data-testid='document-upload-success']")).hasText("Dokumen berhasil dihapus");
+        assertThat(page.locator("[data-testid='document-upload-success']")).hasText("File deleted");
         assertThat(documentItem(documentId)).hasCount(0);
         assertTrue(documentRepository.findByJournalEntryIdOrderByCreatedAtDesc(journalEntryId).stream()
                         .noneMatch(d -> d.getId().equals(documentId)),
@@ -369,7 +369,7 @@ class DocumentControllerFunctionalTest extends PlaywrightTestBase {
 
         assertEquals(200, response.status());
         page.setContent(response.text());
-        assertThat(page.locator("[data-testid='document-upload-success']")).hasText("Dokumen berhasil dihapus");
+        assertThat(page.locator("[data-testid='document-upload-success']")).hasText("File deleted");
         assertThat(page.locator("#documents-empty-state")).isVisible();
         assertThat(page.locator("[data-testid='document-upload-form']")).hasCount(0);
         assertTrue(documentRepository.findById(documentId).isEmpty(), "Deleted document still present: " + documentId);
@@ -398,7 +398,7 @@ class DocumentControllerFunctionalTest extends PlaywrightTestBase {
                 .setInputFiles(new FilePayload(filename, "application/pdf", pdfContent(filename)));
         page.locator("[data-testid='btn-upload-document']").click();
 
-        assertThat(page.locator("[data-testid='document-upload-success']")).hasText("Dokumen berhasil diunggah");
+        assertThat(page.locator("[data-testid='document-upload-success']")).hasText("File uploaded");
         assertThat(itemByFilename(filename)).hasCount(1);
         assertThat(page).hasURL(baseUrl() + "/transactions/" + transactionId + "/edit");
         List<Document> documents = documentRepository.findByTransactionIdOrderByCreatedAtDesc(transactionId);
@@ -439,7 +439,7 @@ class DocumentControllerFunctionalTest extends PlaywrightTestBase {
         // ...and the panel is the red one, counting what landed and naming the failure.
         Locator panel = page.locator("[data-testid='document-upload-error']");
         assertThat(panel).hasCount(1);
-        assertThat(panel).containsText("2 dokumen berhasil diunggah");
+        assertThat(panel).containsText("2 files uploaded");
         assertThat(panel).containsText(rejected);
         assertThat(page.locator("[data-testid='document-upload-success']")).hasCount(0);
 
@@ -460,7 +460,7 @@ class DocumentControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("[data-testid='btn-upload-document']").click();
 
         assertThat(page.locator("[data-testid='document-upload-error']"))
-                .hasText("Tidak ada file yang dipilih");
+                .hasText("No file chosen");
         assertThat(page.locator("[data-testid='document-upload-success']")).hasCount(0);
         assertTrue(documentRepository.findByTransactionIdOrderByCreatedAtDesc(transactionId).isEmpty(),
                 "An upload without files stored something");
@@ -483,7 +483,7 @@ class DocumentControllerFunctionalTest extends PlaywrightTestBase {
         // Single-file wording is unchanged by multi-upload: the validation message, no prefix.
         assertTrue(message.startsWith("File type 'application/x-sh' is not allowed"),
                 "Single rejection wording changed: " + message);
-        assertFalse(message.contains("Gagal mengunggah dokumen"), "Unexpected prefix: " + message);
+        assertFalse(message.contains("Upload failed"), "Unexpected prefix: " + message);
         assertThat(itemByFilename(rejected)).hasCount(0);
         assertTrue(documentRepository.findByTransactionIdOrderByCreatedAtDesc(transactionId).isEmpty(),
                 "Rejected file was stored");
@@ -504,7 +504,7 @@ class DocumentControllerFunctionalTest extends PlaywrightTestBase {
 
         Locator panel = page.locator("[data-testid='document-upload-error']");
         assertThat(panel).hasCount(1);
-        assertThat(panel).containsText("Gagal mengunggah dokumen");
+        assertThat(panel).containsText("Upload failed");
         assertThat(panel).containsText(wrongType);
         assertThat(panel).containsText(spoofed);
         assertThat(page.locator("[data-testid='document-upload-success']")).hasCount(0);
@@ -591,7 +591,7 @@ class DocumentControllerFunctionalTest extends PlaywrightTestBase {
         APIResponse response = upload(path, filename, contentType, content);
         assertEquals(200, response.status(), "Upload to " + path);
         page.setContent(response.text());
-        assertThat(page.locator("[data-testid='document-upload-success']")).hasText("Dokumen berhasil diunggah");
+        assertThat(page.locator("[data-testid='document-upload-success']")).hasText("File uploaded");
         Locator item = itemByFilename(filename);
         assertThat(item).hasCount(1);
         return idOf(item);
