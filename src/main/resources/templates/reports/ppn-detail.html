@@ -15,7 +15,7 @@
         <nav th:replace="~{fragments/tool-tabs :: ppn('faktur')}"></nav>
     </div>
 
-    <section id="ppn-detail-content" class="n-stack n-narrow !max-w-none">
+    <section id="ppn-detail-content" class="n-stack">
         <form th:action="@{/reports/ppn-detail}" method="get">
             <div th:replace="~{reports/fragments/period-selector :: period-selector('range')}"></div>
         </form>

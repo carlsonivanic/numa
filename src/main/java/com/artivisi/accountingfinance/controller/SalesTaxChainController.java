@@ -30,7 +30,7 @@ public class SalesTaxChainController {
     /** Exceptions do not expire with their masa, so the list runs up to the end of the selected masa. */
     @GetMapping
     public String report(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth masa, Model model) {
-        YearMonth period = masa != null ? masa : YearMonth.now(ZoneId.systemDefault());
+        YearMonth period = masa != null ? masa : YearMonth.now(ZoneId.systemDefault()).minusMonths(1);
         model.addAttribute("masa", period);
         model.addAttribute("recon", chainService.getReconciliation(period.getYear(), period.getMonthValue()));
         model.addAttribute("exceptions", chainService.findExceptions(null, period.atEndOfMonth()));

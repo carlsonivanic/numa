@@ -1,174 +1,162 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{layouts/main :: layout('Pemotongan PPh', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
+      th:replace="~{layouts/main :: layout('Withholding tax', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
 <head>
-    <title>Pemotongan PPh</title>
+    <title>Withholding tax</title>
 </head>
 <body>
-    <h1 id="page-title">Pemotongan PPh</h1>
+    <div id="page-head" class="n-head">
+        <h1 id="page-title">Withholding tax</h1>
+        <div class="n-actions">
+            <details sec:authorize="hasAuthority('TAX_EXPORT')" class="n-menu">
+                <summary id="btn-download" class="n-btn"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#download-simple"/></svg>Download</summary>
+                <div class="n-menu-panel">
+                    <a id="btn-export-bp21" th:href="@{/withholding/export/bp21(masa=${masa})}" class="n-menu-item"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#file-csv"/></svg>BP21 (PPh 21 non-employee)</a>
+                    <a id="btn-export-unifikasi" th:href="@{/withholding/export/bupot-unifikasi(masa=${masa})}" class="n-menu-item"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#file-csv"/></svg>Bupot Unifikasi (PPh 23, 26)</a>
+                </div>
+            </details>
+            <a sec:authorize="hasAuthority('TRANSACTION_CREATE')" id="btn-new-payment" th:href="@{/withholding/payments/new}" class="n-btn n-btn-primary"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#plus"/></svg>New payment</a>
+        </div>
+    </div>
+    <section class="n-stack" data-testid="withholding-report">
+        <th:block th:replace="~{fragments/kit :: flash}"></th:block>
 
-    <section class="space-y-6" data-testid="withholding-report">
-        <div th:if="${successMessage}" data-testid="flash-success"
-             class="p-4 rounded-lg bg-green-50 border border-green-200 text-sm font-medium text-green-800"
-             th:text="${successMessage}">Success</div>
-        <div th:if="${errorMessage}" data-testid="flash-error"
-             class="p-4 rounded-lg bg-red-50 border border-red-200 text-sm font-medium text-red-800"
-             th:text="${errorMessage}">Error</div>
+        <form th:action="@{/withholding}" method="get">
+            <div th:replace="~{fragments/kit :: month('masa', ${masa})}"></div>
+        </form>
 
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <form th:action="@{/withholding}" method="get" class="flex items-center gap-2">
-                <label for="masa" class="text-sm font-medium text-gray-700">Masa</label>
-                <input type="month" id="masa" name="masa" th:value="${masa}" class="px-3 py-2 border border-gray-300 rounded-lg text-sm">
-                <button type="submit" id="btn-filter-masa" class="px-3 py-2 border border-gray-300 rounded-lg text-sm">Tampilkan</button>
-            </form>
-            <div class="flex flex-wrap gap-2">
-                <a sec:authorize="hasAuthority('TAX_EXPORT')" id="btn-export-bp21" th:href="@{/withholding/export/bp21(masa=${masa})}"
-                   class="px-3 py-2 border border-gray-300 rounded-lg text-sm">Ekspor BP21</a>
-                <a sec:authorize="hasAuthority('TAX_EXPORT')" id="btn-export-unifikasi" th:href="@{/withholding/export/bupot-unifikasi(masa=${masa})}"
-                   class="px-3 py-2 border border-gray-300 rounded-lg text-sm">Ekspor Bupot Unifikasi</a>
-                <a sec:authorize="hasAuthority('TRANSACTION_CREATE')" id="btn-new-payment" th:href="@{/withholding/payments/new}"
-                   class="px-3 py-2 bg-primary-600 text-white rounded-lg text-sm hover:bg-primary-700">Pembayaran Baru</a>
+        <div class="n-section">
+            <h2>To pay to the tax office</h2>
+            <p class="px-1 pb-2 text-caption text-muted">Withholding is tax you keep back from a payment and pay to the tax office for the payee.</p>
+            <div class="n-group divide-y divide-line" id="table-masa-status">
+                <div th:each="s : ${statuses}" th:id="|status-${s.treatment().name()}|" class="px-4 py-3">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <p class="font-medium" th:text="${@ui.label(s.treatment())}">PPh 23</p>
+                            <p><span data-col="status" class="n-status" th:with="st=${s.status().name()}"
+                                     th:classappend="${st == 'ON_TIME'} ? 'n-good' : (${st == 'OVERDUE'} ? 'n-bad' : (${st == 'LATE' or st == 'OVERDEPOSITED'} ? 'n-warn' : ''))"
+                                     th:text="${@ui.label(s.status())}">Not due yet</span></p>
+                            <p class="text-caption text-muted">Due <span data-col="due" th:text="${@ui.date(s.dueDate())}">15 Jan 2027</span></p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-caption text-muted">Left to pay</p>
+                            <p class="text-section num" data-col="outstanding" th:text="${@ui.money(s.outstanding())}">Rp 0</p>
+                        </div>
+                    </div>
+                    <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-caption sm:grid-cols-4">
+                        <div><dt class="text-muted">Gross paid</dt><dd class="num" th:text="${@ui.money(s.gross())}">Rp 0</dd></div>
+                        <div><dt class="text-muted">Withheld</dt><dd class="num" data-col="withheld" th:text="${@ui.money(s.withheld())}">Rp 0</dd></div>
+                        <div><dt class="text-muted">In drafts</dt><dd class="num" th:text="${@ui.money(s.draftWithheld())}">Rp 0</dd></div>
+                        <div><dt class="text-muted">Paid</dt><dd class="num" data-col="deposited" th:text="${@ui.money(s.deposited())}">Rp 0</dd></div>
+                    </dl>
+                    <a sec:authorize="hasAuthority('TRANSACTION_CREATE')" th:if="${s.outstanding().signum() > 0}" class="n-btn n-sm n-btn-soft mt-2"
+                       th:href="@{/withholding(masa=${masa}, deposit=${s.treatment().name()})} + '#record-deposit'">Record deposit</a>
+                </div>
             </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow p-4 overflow-x-auto">
-            <h2 class="text-sm font-semibold text-gray-900 mb-3">Status Setor per Jenis Pajak</h2>
-            <table class="min-w-full text-sm" id="table-masa-status">
-                <thead><tr class="text-left text-gray-500">
-                    <th class="py-2 pr-4">Pajak</th><th class="py-2 pr-4 text-right">Bruto</th><th class="py-2 pr-4 text-right">Dipotong</th>
-                    <th class="py-2 pr-4 text-right">Draf</th><th class="py-2 pr-4 text-right">Disetor</th><th class="py-2 pr-4 text-right">Sisa</th>
-                    <th class="py-2 pr-4">Jatuh Tempo</th><th class="py-2">Status</th>
-                </tr></thead>
-                <tbody>
-                <tr th:each="s : ${statuses}" th:id="|status-${s.treatment().name()}|" class="border-t">
-                    <td class="py-2 pr-4" th:text="${s.treatment().indonesianName}">PPh</td>
-                    <td class="py-2 pr-4 text-right" th:text="${#numbers.formatDecimal(s.gross(), 1, 'POINT', 0, 'COMMA')}">0</td>
-                    <td class="py-2 pr-4 text-right" data-col="withheld" th:text="${#numbers.formatDecimal(s.withheld(), 1, 'POINT', 0, 'COMMA')}">0</td>
-                    <td class="py-2 pr-4 text-right" th:text="${#numbers.formatDecimal(s.draftWithheld(), 1, 'POINT', 0, 'COMMA')}">0</td>
-                    <td class="py-2 pr-4 text-right" data-col="deposited" th:text="${#numbers.formatDecimal(s.deposited(), 1, 'POINT', 0, 'COMMA')}">0</td>
-                    <td class="py-2 pr-4 text-right" data-col="outstanding" th:text="${#numbers.formatDecimal(s.outstanding(), 1, 'POINT', 0, 'COMMA')}">0</td>
-                    <td class="py-2 pr-4" data-col="due" th:text="${#temporals.format(s.dueDate(), 'dd/MM/yyyy')}">-</td>
-                    <td class="py-2" data-col="status" th:text="${s.status().indonesianName}">-</td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <div class="bg-white rounded-lg shadow p-4 overflow-x-auto">
-            <h2 class="text-sm font-semibold text-gray-900 mb-3">Pembayaran</h2>
-            <p th:if="${#lists.isEmpty(payments)}" class="text-sm text-gray-500">Tidak ada pembayaran pada masa ini.</p>
-            <table th:unless="${#lists.isEmpty(payments)}" class="min-w-full text-sm" id="table-payments">
-                <thead><tr class="text-left text-gray-500">
-                    <th class="py-2 pr-4">Tanggal</th><th class="py-2 pr-4">Penerima</th><th class="py-2 pr-4">Pajak</th>
-                    <th class="py-2 pr-4 text-right">Bruto</th><th class="py-2 pr-4 text-right">PPh</th><th class="py-2 pr-4 text-right">Dibayar</th><th class="py-2">Status</th>
-                </tr></thead>
-                <tbody>
-                <tr th:each="p : ${payments}" class="border-t">
-                    <td class="py-2 pr-4"><a class="text-primary-600 hover:underline" th:href="@{/withholding/payments/{id}(id=${p.id})}" th:text="${#temporals.format(p.paymentDate, 'dd/MM/yyyy')}">-</a></td>
-                    <td class="py-2 pr-4" th:text="${p.vendor.name}">-</td>
-                    <td class="py-2 pr-4" th:text="${p.treatment.indonesianName}">-</td>
-                    <td class="py-2 pr-4 text-right" th:text="${#numbers.formatDecimal(p.grossAmount, 1, 'POINT', 0, 'COMMA')}">0</td>
-                    <td class="py-2 pr-4 text-right" th:text="${#numbers.formatDecimal(p.taxAmount, 1, 'POINT', 0, 'COMMA')}">0</td>
-                    <td class="py-2 pr-4 text-right" th:text="${#numbers.formatDecimal(p.netAmount, 1, 'POINT', 0, 'COMMA')}">0</td>
-                    <td class="py-2" th:text="${p.transaction.status}">DRAFT</td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <div class="bg-white rounded-lg shadow p-4">
-            <h2 class="text-sm font-semibold text-gray-900 mb-3">Setoran</h2>
-            <div th:unless="${#lists.isEmpty(deposits)}" class="overflow-x-auto mb-4">
-                <table class="min-w-full text-sm" id="table-deposits">
-                    <thead><tr class="text-left text-gray-500">
-                        <th class="py-2 pr-4">Tanggal</th><th class="py-2 pr-4">Pajak</th><th class="py-2 pr-4 text-right">Jumlah</th>
-                        <th class="py-2 pr-4">NTPN</th><th class="py-2 pr-4">Status</th><th class="py-2"></th>
-                    </tr></thead>
+        <div class="n-section">
+            <h2>Payments</h2>
+            <div class="n-group">
+                <p th:if="${#lists.isEmpty(payments)}" class="n-pad text-muted">No payments with withholding in this month.</p>
+                <table th:unless="${#lists.isEmpty(payments)}" class="n-table" id="table-payments" aria-label="Payments">
+                    <thead><tr><th scope="col">Date</th><th scope="col">Payee</th><th scope="col">Tax</th><th scope="col" class="n-num">Gross</th>
+                        <th scope="col" class="n-num">Withheld</th><th scope="col" class="n-num">Paid to payee</th><th scope="col">Status</th></tr></thead>
                     <tbody>
-                    <tr th:each="d : ${deposits}" class="border-t">
-                        <td class="py-2 pr-4" th:text="${#temporals.format(d.depositDate, 'dd/MM/yyyy')}">-</td>
-                        <td class="py-2 pr-4" th:text="${d.treatment.indonesianName}">-</td>
-                        <td class="py-2 pr-4 text-right" th:text="${#numbers.formatDecimal(d.amount, 1, 'POINT', 0, 'COMMA')}">0</td>
-                        <td class="py-2 pr-4" th:text="${d.ntpn}">-</td>
-                        <td class="py-2 pr-4" data-col="deposit-status" th:text="${d.transaction.status}">DRAFT</td>
-                        <td class="py-2 flex gap-2">
-                            <form th:if="${d.transaction.draft}" sec:authorize="hasAuthority('TRANSACTION_POST')" th:action="@{/withholding/deposits/{id}/post(id=${d.id})}" method="post">
-                                <button type="submit" class="btn-post-deposit text-primary-600 hover:underline">Posting</button>
-                            </form>
-                            <form th:if="${d.transaction.draft}" sec:authorize="hasAuthority('TRANSACTION_DELETE')" th:action="@{/withholding/deposits/{id}/cancel(id=${d.id})}" method="post">
-                                <button type="submit" class="text-red-700 hover:underline">Batalkan</button>
-                            </form>
+                    <tr th:each="p : ${payments}">
+                        <td data-slot="sub"><a data-row-link th:href="@{/withholding/payments/{id}(id=${p.id})}" th:text="${@ui.date(p.paymentDate)}">1 Dec 2026</a><span class="n-phone-only" th:text="|, ${@ui.label(p.treatment)}|"></span></td>
+                        <td data-slot="title" th:text="${p.vendor.name}">Payee</td>
+                        <td th:text="${@ui.label(p.treatment)}">PPh 23</td>
+                        <td class="n-num" th:text="${@ui.money(p.grossAmount)}">Rp 0</td>
+                        <td data-slot="value" class="n-num" th:text="${@ui.money(p.taxAmount)}">Rp 0</td>
+                        <td class="n-num" th:text="${@ui.money(p.netAmount)}">Rp 0</td>
+                        <td data-slot="meta"><span class="n-status" th:with="st=${p.transaction.status.name()}" th:classappend="${st == 'POSTED'} ? 'n-good' : (${st == 'DRAFT'} ? 'n-warn' : '')" th:text="${@ui.label(p.transaction.status)}">Draft</span></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="n-section">
+            <h2>Deposits</h2>
+            <div th:unless="${#lists.isEmpty(deposits)}" class="n-group">
+                <table class="n-table" id="table-deposits" aria-label="Deposits">
+                    <thead><tr><th scope="col">Date</th><th scope="col">Tax</th><th scope="col" class="n-num">Amount</th><th scope="col">NTPN</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+                    <tbody>
+                    <tr th:each="d : ${deposits}">
+                        <td data-slot="sub"><span th:text="${@ui.date(d.depositDate)}">10 Dec 2026</span><span class="n-phone-only whitespace-normal break-all" th:if="${!#strings.isEmpty(d.ntpn)}" th:text="|, NTPN ${d.ntpn}|"></span></td>
+                        <td data-slot="title" th:text="${@ui.label(d.treatment)}">PPh 23</td>
+                        <td data-slot="value" class="n-num" th:text="${@ui.money(d.amount)}">Rp 0</td>
+                        <td th:text="${d.ntpn}">-</td>
+                        <td data-slot="meta"><span class="n-status" data-col="deposit-status" th:with="st=${d.transaction.status.name()}" th:classappend="${st == 'POSTED'} ? 'n-good' : (${st == 'DRAFT'} ? 'n-warn' : '')" th:text="${@ui.label(d.transaction.status)}">Draft</span></td>
+                        <td data-slot="actions">
+                            <div class="flex justify-end gap-2" th:if="${d.transaction.draft}">
+                                <form sec:authorize="hasAuthority('TRANSACTION_POST')" th:action="@{/withholding/deposits/{id}/post(id=${d.id})}" method="post">
+                                    <button type="submit" class="n-btn n-sm btn-post-deposit">Post</button>
+                                </form>
+                                <form sec:authorize="hasAuthority('TRANSACTION_DELETE')" th:action="@{/withholding/deposits/{id}/cancel(id=${d.id})}" method="post"
+                                      data-confirm="Cancel this draft deposit?" data-confirm-text="The draft is removed. Nothing was posted." data-confirm-label="Cancel draft">
+                                    <button type="submit" class="n-btn n-sm n-bad-text">Cancel</button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                     </tbody>
                 </table>
             </div>
-            <form sec:authorize="hasAuthority('TRANSACTION_CREATE')" th:action="@{/withholding/deposits}" method="post" class="grid grid-cols-2 md:grid-cols-3 gap-3 items-end">
-                <input type="hidden" name="year" th:value="${masa.year}">
-                <input type="hidden" name="month" th:value="${masa.monthValue}">
-                <div>
-                    <label for="deposit-treatment" class="block text-xs font-medium text-gray-700 mb-1">Pajak</label>
-                    <select id="deposit-treatment" name="treatment" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-primary-500 focus:border-primary-500">
-                        <option th:each="t : ${treatments}" th:value="${t.name()}" th:text="${t.indonesianName}"></option>
-                    </select>
-                </div>
-                <div>
-                    <label for="deposit-amount" class="block text-xs font-medium text-gray-700 mb-1">Jumlah</label>
-                    <input type="number" step="0.01" min="0" id="deposit-amount" name="amount" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-primary-500 focus:border-primary-500">
-                </div>
-                <div>
-                    <label for="deposit-date" class="block text-xs font-medium text-gray-700 mb-1">Tanggal Setor</label>
-                    <input type="date" id="deposit-date" name="depositDate" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-primary-500 focus:border-primary-500">
-                </div>
-                <div>
-                    <label for="deposit-bank" class="block text-xs font-medium text-gray-700 mb-1">Akun Bank</label>
-                    <select id="deposit-bank" name="bankAccountId" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-primary-500 focus:border-primary-500">
-                        <option value="">Pilih akun</option>
-                        <option th:each="a : ${bankAccounts}" th:value="${a.id}" th:text="|${a.accountCode} - ${a.accountName}|"></option>
-                    </select>
-                </div>
-                <div>
-                    <label for="deposit-billing" class="block text-xs font-medium text-gray-700 mb-1">Kode Billing</label>
-                    <input type="text" id="deposit-billing" name="billingCode" maxlength="50" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-primary-500 focus:border-primary-500">
-                </div>
-                <div>
-                    <label for="deposit-ntpn" class="block text-xs font-medium text-gray-700 mb-1">NTPN</label>
-                    <input type="text" id="deposit-ntpn" name="ntpn" maxlength="50" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-primary-500 focus:border-primary-500">
-                </div>
-                <div>
-                    <button type="submit" id="btn-save-deposit" class="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm hover:bg-primary-700">Simpan Draf Setoran</button>
-                </div>
-            </form>
-            <p class="mt-2 text-xs text-gray-500">Setoran di sini hanya mencatat PPh hasil pemotongan pembayaran di menu ini. PPh 21 karyawan disetor lewat template Setor PPh 21.</p>
+
+            <details sec:authorize="hasAuthority('TRANSACTION_CREATE')" id="record-deposit" class="n-group mt-2" th:open="${deposit != null}">
+                <summary class="n-row"><span class="n-row-main"><span class="n-row-title">Record a deposit</span></span><svg class="n-icon n-chevron" aria-hidden="true"><use href="/img/icons.svg#caret-right"/></svg></summary>
+                <form th:action="@{/withholding/deposits}" method="post" class="n-form n-pad">
+                    <input type="hidden" name="year" th:value="${masa.year}">
+                    <input type="hidden" name="month" th:value="${masa.monthValue}">
+                    <div class="n-form-grid">
+                        <label class="n-field"><span class="n-label">Tax</span>
+                            <select id="deposit-treatment" name="treatment" required class="n-select">
+                                <option th:each="t : ${treatments}" th:value="${t.name()}" th:text="${@ui.label(t)}" th:selected="${t == deposit}">PPh 23</option>
+                            </select></label>
+                        <label class="n-field"><span class="n-label">Amount</span>
+                            <span class="n-money"><span>Rp</span><input type="number" step="0.01" min="0" id="deposit-amount" name="amount" required class="n-input" data-money
+                                   th:value="${depositAmount}"></span></label>
+                        <label class="n-field"><span class="n-label">Date paid</span><input type="date" id="deposit-date" name="depositDate" required class="n-input"></label>
+                        <label class="n-field"><span class="n-label">Paid from</span>
+                            <select id="deposit-bank" name="bankAccountId" required class="n-select">
+                                <option value="">Choose an account</option>
+                                <option th:each="a : ${bankAccounts}" th:value="${a.id}" th:text="|${a.accountCode} - ${a.accountName}|"></option>
+                            </select></label>
+                        <label class="n-field"><span class="n-label">Billing code</span><input type="text" id="deposit-billing" name="billingCode" maxlength="50" class="n-input"></label>
+                        <label class="n-field"><span class="n-label">NTPN</span><input type="text" id="deposit-ntpn" name="ntpn" maxlength="50" class="n-input"><span class="n-hint">The receipt number of the payment.</span></label>
+                    </div>
+                    <p class="text-caption text-muted">This records only tax withheld from payments made here. Record employee PPh 21 with the template Setor PPh 21.</p>
+                    <button type="submit" id="btn-save-deposit" class="n-btn">Save draft deposit</button>
+                </form>
+            </details>
         </div>
 
-        <div class="bg-white rounded-lg shadow p-4 overflow-x-auto" id="undocumented-section">
-            <h2 class="text-sm font-semibold text-gray-900 mb-1">Pembayaran Jasa Tanpa Detail PPh</h2>
-            <p class="text-xs text-gray-500 mb-3">Transaksi terposting pada akun jasa yang tidak punya detail PPh 21, 23, 26 atau 4(2). Detail PPN tidak dihitung.</p>
-            <div th:unless="${#lists.isEmpty(undocumented.unclassifiedAccounts())}" id="unclassified-warning"
-                 class="mb-3 p-3 rounded-lg bg-yellow-50 border border-yellow-200 text-sm text-yellow-800">
-                Akun beban berikut punya transaksi pada masa ini tetapi belum diklasifikasi, jadi tidak diperiksa:
-                <span th:text="${#strings.listJoin(undocumented.unclassifiedAccounts(), ', ')}">-</span>.
-                Atur kolom Akun Jasa di Bagan Akun.
+        <div class="n-section" id="undocumented-section">
+            <h2>Service payments without PPh detail</h2>
+            <p class="px-1 pb-2 text-caption text-muted">Posted entries on service accounts that have no PPh 21, 23, 26 or 4(2) detail. PPN details do not count.</p>
+            <div th:unless="${#lists.isEmpty(undocumented.unclassifiedAccounts())}" id="unclassified-warning" class="n-notice n-warn mb-2">
+                <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#warning-circle"/></svg><span>Not checked, because these expense accounts are not classified:
+                <span th:text="${#strings.listJoin(undocumented.unclassifiedAccounts(), ', ')}">-</span>. Set "Service account" in the chart of accounts.</span>
             </div>
-            <p th:if="${#lists.isEmpty(undocumented.rows())}" id="undocumented-empty" class="text-sm text-gray-500">Tidak ada temuan pada akun jasa.</p>
-            <table th:unless="${#lists.isEmpty(undocumented.rows())}" class="min-w-full text-sm" id="table-undocumented">
-                <thead><tr class="text-left text-gray-500">
-                    <th class="py-2 pr-4">Tanggal</th><th class="py-2 pr-4">Transaksi</th><th class="py-2 pr-4">Keterangan</th>
-                    <th class="py-2 pr-4">Akun</th><th class="py-2 text-right">Jumlah</th>
-                </tr></thead>
-                <tbody>
-                <tr th:each="r : ${undocumented.rows()}" class="border-t">
-                    <td class="py-2 pr-4" th:text="${#temporals.format(r.transactionDate(), 'dd/MM/yyyy')}">-</td>
-                    <td class="py-2 pr-4"><a class="text-primary-600 hover:underline" th:href="@{/transactions/{id}(id=${r.transactionId()})}" th:text="${r.transactionNumber()}">-</a></td>
-                    <td class="py-2 pr-4" th:text="${r.description()}">-</td>
-                    <td class="py-2 pr-4" th:text="|${r.accountCode()} ${r.accountName()}|">-</td>
-                    <td class="py-2 text-right" th:text="${#numbers.formatDecimal(r.amount(), 1, 'POINT', 0, 'COMMA')}">0</td>
-                </tr>
-                </tbody>
-            </table>
+            <div class="n-group">
+                <p th:if="${#lists.isEmpty(undocumented.rows())}" id="undocumented-empty" class="n-pad text-muted">Nothing found on service accounts.</p>
+                <table th:unless="${#lists.isEmpty(undocumented.rows())}" class="n-table" id="table-undocumented" aria-label="Service payments without PPh detail">
+                    <thead><tr><th scope="col">Date</th><th scope="col">Entry</th><th scope="col">Description</th><th scope="col">Account</th><th scope="col" class="n-num">Amount</th></tr></thead>
+                    <tbody>
+                    <tr th:each="r : ${undocumented.rows()}">
+                        <td th:text="${@ui.date(r.transactionDate())}">1 Dec 2026</td>
+                        <td data-slot="sub"><a data-row-link th:href="@{/money(tx=${r.transactionId()})}" th:text="${r.transactionNumber()}">TRX</a><span class="n-phone-only" th:text="|, ${@ui.date(r.transactionDate())}|"></span></td>
+                        <td data-slot="title" th:text="${r.description()}">-</td>
+                        <td data-slot="meta" th:text="|${r.accountCode()} ${r.accountName()}|">-</td>
+                        <td data-slot="value" class="n-num" th:text="${@ui.money(r.amount())}">Rp 0</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </section>
 </body>

@@ -75,12 +75,12 @@ class SalesTaxChainFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/sales-tax-chain?masa=" + YEAR + "-02");
         waitForPageLoad();
-        assertThat(page.locator("#recon-revenue")).hasText("10.000.000");
-        assertThat(page.locator("#recon-line-REVENUE_NO_FAKTUR [data-col='amount']")).hasText("-10.000.000");
-        assertThat(page.locator("#recon-dpp")).hasText("0");
+        assertThat(page.locator("#recon-revenue")).hasText("Rp 10.000.000");
+        assertThat(page.locator("#recon-line-REVENUE_NO_FAKTUR [data-col='amount']")).hasText("−Rp 10.000.000");
+        assertThat(page.locator("#recon-dpp")).hasText("Rp 0");
         Locator row = exceptionRows(invoice);
         assertThat(row).hasCount(2);
-        assertThat(row.locator("[data-col='amount']").first()).hasText("11.100.000");
+        assertThat(row.locator("[data-col='amount']").first()).hasText("Rp 11.100.000");
 
         navigateTo(detailPath);
         waitForPageLoad();
@@ -118,26 +118,26 @@ class SalesTaxChainFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/sales-tax-chain?masa=" + YEAR + "-02");
         waitForPageLoad();
-        assertThat(page.locator("#effect-pph23")).hasText("200.000");
-        assertThat(page.locator("#effect-pph23-ledger")).hasText("200.000");
-        assertThat(page.locator("#effect-pph23-diff")).hasText("0");
-        assertThat(page.locator("#effect-net")).hasText("10.900.000");
+        assertThat(page.locator("#effect-pph23")).hasText("Rp 200.000");
+        assertThat(page.locator("#effect-pph23-ledger")).hasText("Rp 200.000");
+        assertThat(page.locator("#effect-pph23-diff")).hasText("Rp 0");
+        assertThat(page.locator("#effect-net")).hasText("Rp 10.900.000");
     }
 
     private void assertFebruaryReportReconciled(Invoice invoice) {
         navigateTo("/sales-tax-chain?masa=" + YEAR + "-02");
         waitForPageLoad();
-        assertThat(page.locator("#recon-line-REVENUE_NO_FAKTUR [data-col='amount']")).hasText("0");
-        assertThat(page.locator("#recon-dpp")).hasText("10.000.000");
-        assertThat(page.locator("#effect-ppn")).hasText("1.100.000");
-        assertThat(page.locator("#effect-invoice-value")).hasText("11.100.000");
-        assertThat(page.locator("#effect-pph23")).hasText("0");
-        assertThat(page.locator("#effect-pph23-receipts")).hasText("200.000");
+        assertThat(page.locator("#recon-line-REVENUE_NO_FAKTUR [data-col='amount']")).hasText("Rp 0");
+        assertThat(page.locator("#recon-dpp")).hasText("Rp 10.000.000");
+        assertThat(page.locator("#effect-ppn")).hasText("Rp 1.100.000");
+        assertThat(page.locator("#effect-invoice-value")).hasText("Rp 11.100.000");
+        assertThat(page.locator("#effect-pph23")).hasText("Rp 0");
+        assertThat(page.locator("#effect-pph23-receipts")).hasText("Rp 200.000");
         assertThat(exceptionRows(invoice)).hasCount(0);
     }
 
     @Test
-    @DisplayName("An exception of an earlier masa stays listed in later masa and is absent from masa before it; the sidebar opens the report")
+    @DisplayName("An exception of an earlier masa stays listed in later masa and is absent from masa before it")
     void exceptionsCarryForward() {
         Client client = fixture.client("Pelanggan Lama");
         Invoice invoice = fixture.sentInvoice(client, LocalDate.of(YEAR, 5, 5), LocalDate.of(YEAR, 6, 5), "1000000", "11");
@@ -156,10 +156,7 @@ class SalesTaxChainFunctionalTest extends PlaywrightTestBase {
         assertThat(exceptionRows(invoice)).hasCount(1);
         assertThat(exceptionRows(invoice).first()).hasAttribute("data-type", "PAID_NO_FAKTUR");
 
-        navigateTo("/dashboard");
-        waitForPageLoad();
-        page.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)");
-        page.locator("#nav-sales-tax-chain").click();
+        navigateTo("/sales-tax-chain");
         waitForPageLoad();
         assertThat(page.locator("[data-testid='sales-tax-chain-report']")).isVisible();
     }

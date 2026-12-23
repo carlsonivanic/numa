@@ -1,76 +1,45 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/main :: layout('Kalender Pajak - Tahunan', ~{::#page-title}, ~{::section}, ~{::script})}"
-      lang="id">
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout('Tax calendar by year', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
 <head>
-    <title>Kalender Pajak - Tahunan</title>
+    <title>Tax calendar by year</title>
 </head>
 <body>
-    <h1 id="page-title">Kalender Pajak Tahunan</h1>
-
-    <section class="space-y-6">
-        <!-- Header -->
-        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div class="flex flex-wrap items-center gap-4">
-                <label for="year-select" class="sr-only">Tahun</label>
-                <select id="year-select" name="year"
-                        class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500">
-                    <option th:each="y : ${#numbers.sequence(selectedYear - 5, selectedYear + 5)}"
-                            th:value="${y}"
-                            th:text="${y}"
-                            th:selected="${selectedYear == y}">Tahun</option>
+    <div id="page-head" class="n-head">
+        <a data-back class="n-back" th:href="@{/tax-calendar}"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg>Tax calendar</a>
+        <h1 id="page-title">Tax year</h1>
+    </div>
+    <section class="n-stack">
+        <form th:action="@{/tax-calendar/yearly}" method="get">
+            <div class="n-stepper">
+                <button type="button" class="n-icon-btn" data-step="-1" aria-label="Previous year"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg></button>
+                <select id="year-select" name="year" class="n-select" aria-label="Year" data-autosubmit>
+                    <option th:each="y : ${#numbers.sequence(selectedYear - 5, selectedYear + 5)}" th:value="${y}" th:text="${y}" th:selected="${selectedYear == y}">2026</option>
                 </select>
+                <button type="button" class="n-icon-btn" data-step="1" aria-label="Next year"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-right"/></svg></button>
             </div>
+            <noscript><button type="submit" class="n-btn">Show</button></noscript>
+        </form>
 
-            <a th:href="@{/tax-calendar}"
-               class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors flex items-center gap-2">
-                <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                </svg>
-                Kembali
-            </a>
-        </div>
-
-        <!-- Yearly Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            <div th:each="summary : ${summaries}"
-                 th:attr="data-testid=|month-card-${summary.month}|"
-                 class="bg-white rounded-lg shadow overflow-hidden">
-                <a th:href="@{/tax-calendar(year=${summary.year}, month=${summary.month})}"
-                   class="block hover:bg-gray-50 transition-colors">
-                    <div class="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
-                        <span class="font-medium text-gray-900" th:text="${monthNames[summary.month]}">Januari</span>
-                        <span th:if="${summary.allCompleted}"
-                              class="text-xs px-2 py-1 bg-green-100 text-green-800 rounded-full">Selesai</span>
-                        <span th:if="${summary.overdueCount > 0}"
-                              class="text-xs px-2 py-1 bg-red-100 text-red-800 rounded-full"
-                              th:text="${summary.overdueCount + ' terlambat'}">2 terlambat</span>
-                        <span th:if="${!summary.allCompleted and summary.overdueCount == 0 and summary.dueSoonCount > 0}"
-                              class="text-xs px-2 py-1 bg-yellow-100 text-yellow-800 rounded-full"
-                              th:text="${summary.dueSoonCount + ' segera'}">1 segera</span>
-                    </div>
-                    <div class="p-4">
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="completion-count text-sm text-gray-500"
-                                  th:text="${summary.completedCount + '/' + summary.totalDeadlines}">5/8</span>
-                            <span class="completion-percent text-sm text-gray-500"
-                                  th:text="${summary.completionPercentage + '%'}">62%</span>
-                        </div>
-                        <div class="w-full bg-gray-200 rounded-full h-2">
-                            <style th:inline="text" th:attr="nonce=${cspNonce}">#tax-yearly-progress-[[${summary.month}]] { width: [[${summary.completionPercentage}]]%; }</style>
-                            <div th:id="'tax-yearly-progress-' + ${summary.month}"
-                                 class="h-2 rounded-full"
-                                 th:classappend="${summary.allCompleted ? 'bg-green-500' : (summary.overdueCount > 0 ? 'bg-red-500' : 'bg-primary-500')}"></div>
-                        </div>
-                    </div>
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+            <div th:each="summary : ${summaries}" th:attr="data-testid=|month-card-${summary.month}|" class="n-group">
+                <a th:href="@{/tax-calendar(year=${summary.year}, month=${summary.month})}" class="block px-4 py-3">
+                    <span class="flex items-center justify-between gap-2">
+                        <span class="font-medium" th:text="${monthNames[summary.month]}">January</span>
+                        <span th:if="${summary.allCompleted}" class="n-status n-good">All done</span>
+                        <span th:if="${summary.overdueCount > 0}" class="n-status n-bad" th:text="|${summary.overdueCount} late|">2 late</span>
+                        <span th:if="${!summary.allCompleted and summary.overdueCount == 0 and summary.dueSoonCount > 0}" class="n-status n-warn" th:text="|${summary.dueSoonCount} due soon|">1 due soon</span>
+                    </span>
+                    <span class="mt-1 flex justify-between text-caption text-muted">
+                        <span><span class="completion-count num" th:text="|${summary.completedCount}/${summary.totalDeadlines}|">5/9</span> done</span>
+                        <span class="completion-percent num" th:text="|${summary.completionPercentage}%|">55%</span>
+                    </span>
+                    <progress class="mt-1 h-1.5 w-full accent-primary" max="100" th:value="${summary.completionPercentage}" th:aria-label="|${monthNames[summary.month]} progress|"></progress>
                 </a>
             </div>
         </div>
     </section>
-        <script th:inline="javascript" th:attr="nonce=${cspNonce}">
-            document.getElementById('year-select')?.addEventListener('change', function() {
-                globalThis.location.href = '/tax-calendar/yearly?year=' + this.value;
-            });
-        </script>
 </body>
 </html>

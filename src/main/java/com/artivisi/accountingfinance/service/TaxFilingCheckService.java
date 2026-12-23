@@ -69,7 +69,7 @@ public class TaxFilingCheckService {
     private static final String NOMOR_BUPOT = "nomorBupot";
     private static final String NOMOR_FAKTUR = "nomorFaktur";
     private static final String DPP_FP03 = "dppFp03";
-    private static final String DJP_LEDGER_OF_MASA = " buku besar Coretax untuk masa ini";
+    private static final String DJP_LEDGER_OF_MASA = " in the Coretax taxpayer ledger of this month";
     /** Faktur rows: AMENDED/diganti is the replaced faktur, not valid. */
     private static final Pattern VOID_STATUS = Pattern.compile("(?i).*(cancel|batal|amend|ganti|reject|tolak).*");
     /**
@@ -251,9 +251,9 @@ public class TaxFilingCheckService {
         Optional<TaxReferenceImport> fakturs = imported(TaxReferenceType.FAKTUR_KELUARAN, period);
         BigDecimal djp = fakturs.map(i -> sum(validRows(i), "dpp")).orElse(null);
 
-        String basis = "Buku: pendapatan posted masa ini (sama dengan Rantai Pajak Penjualan). Dilaporkan: jumlah baris DPP "
-                + "SPT Masa PPN termasuk ekspor jasa dan penyerahan tanpa PPN. DJP: harga jual (dpp) faktur keluaran "
-                + "Coretax yang tidak batal/diganti, dibandingkan dengan DPP berfaktur yang dilaporkan (kode 01-08).";
+        String basis = "Books: revenue posted this month (same as Sales tax chain). Filed: sum of the DPP lines of the "
+                + "PPN return, with service export and sales without PPN. Coretax: sales price (dpp) of outgoing Faktur "
+                + "not cancelled or replaced, compared with the filed DPP that has a Faktur (codes 01-08).";
         Status status;
         if (filing.isEmpty()) {
             status = Status.NOT_FILED;
@@ -295,9 +295,9 @@ public class TaxFilingCheckService {
         BigDecimal book = items.stream().map(Item::bookAmount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
         djpRows.stream().filter(r -> !matched.contains(digits(text(r, NOMOR_FAKTUR))))
                 .map(TaxFilingCheckService::coretaxOnlyFp03Item).forEach(items::add);
-        String basis = "Harga jual di semua sisi. Per faktur: nomor faktur kode 03 di Rantai Pajak Penjualan (tanggal faktur "
-                + "masa ini) dicocokkan dengan faktur keluaran Coretax kode 03; buku = pendapatan posted transaksinya, DJP = "
-                + "harga jual (dpp) Coretax. Dilaporkan: dppFp03 SPT Masa PPN.";
+        String basis = "Sales price on every side. Per Faktur: the code 03 Faktur number of Sales tax chain (Faktur date "
+                + "this month) is matched with the Coretax code 03 Faktur; books = posted revenue of its entry, Coretax = "
+                + "sales price (dpp). Filed: dppFp03 of the PPN return.";
         boolean anyFp03 = !ours.isEmpty() || !djpRows.isEmpty() || (reported != null && reported.signum() != 0);
         Amounts amounts = new Amounts(book, reported, djp);
         Status status = fp03Status(anyFp03, ours.isEmpty(), filing.isPresent(), fakturs.isPresent(), amounts, items);
@@ -311,9 +311,9 @@ public class TaxFilingCheckService {
         BigDecimal hargaJual = shared ? null : revenue.getOrDefault(faktur.transactionId(), BigDecimal.ZERO);
         String note = null;
         if (shared) {
-            note = "Transaksi memuat lebih dari satu faktur kode 03; harga jual per faktur tidak bisa dipisahkan dari pendapatan";
+            note = "The entry holds more than one code 03 Faktur; the sales price per Faktur cannot be split from revenue";
         } else if (row == null && imported) {
-            note = "Tidak ada di faktur keluaran Coretax";
+            note = "Not in the Coretax outgoing Faktur";
         }
         BigDecimal difference = djpDpp == null || hargaJual == null ? null : djpDpp.subtract(hargaJual);
         return new Item(faktur.transactionNumber(), faktur.fakturNumber(), hargaJual, djpDpp, difference, note);
@@ -322,8 +322,8 @@ public class TaxFilingCheckService {
     private static Item coretaxOnlyFp03Item(Map<String, Object> row) {
         String reference = text(row, "referensi");
         return new Item(reference, text(row, NOMOR_FAKTUR), null, amount(row, "dpp"), null,
-                "Ada di Coretax, tidak tercatat sebagai faktur kode 03 di Numa"
-                        + (reference == null ? "" : " (referensi " + reference + ")"));
+                "In Coretax, not recorded as a code 03 Faktur in Numa"
+                        + (reference == null ? "" : " (reference " + reference + ")"));
     }
 
     private Status fp03Status(boolean anyFp03, boolean noneInNuma, boolean filed, boolean imported, Amounts amounts,
@@ -347,7 +347,7 @@ public class TaxFilingCheckService {
         CompanyConfig config = companyConfigService.getConfig();
         if (config.getOutputTaxAccount() == null || config.getInputTaxAccount() == null) {
             return line(LineCode.PPN_PAYABLE, Status.NOT_CONFIGURED, new Amounts(null, null, null),
-                    "Akun PPN keluaran dan PPN masukan belum diisi di Pengaturan Perusahaan.", explanations, List.of());
+                    "Set the PPN out and PPN in accounts in Company settings.", explanations, List.of());
         }
         BigDecimal book = ledger.credits(config.getOutputTaxAccount()).subtract(ledger.debits(config.getInputTaxAccount()));
         Optional<TaxFiling> filing = filing(TaxFilingType.PPN, period);
@@ -356,11 +356,11 @@ public class TaxFilingCheckService {
         BigDecimal djp = djpLedger.imported() ? djpLedger.taxReturn(KAP_PPN).negate() : null;
         BigDecimal paid = djpLedger.payments(KAP_PPN, KJS_MASA);
 
-        String basis = "Buku: kredit akun PPN keluaran " + config.getOutputTaxAccount().getAccountCode()
-                + " dikurangi debit akun PPN masukan " + config.getInputTaxAccount().getAccountCode()
-                + " masa ini. Dilaporkan: ppnKeluaran - ppnMasukanDikreditkan bila diisi, selain itu kurang bayar - "
-                + "lebih bayar. DJP: baris TaxReturn KAP " + KAP_PPN + DJP_LEDGER_OF_MASA
-                + (djpLedger.imported() ? "; pembayaran KJS " + KJS_MASA + ": " + paid : "") + ".";
+        String basis = "Books: credit of PPN out account " + config.getOutputTaxAccount().getAccountCode()
+                + " minus debit of PPN in account " + config.getInputTaxAccount().getAccountCode()
+                + " this month. Filed: ppnKeluaran - ppnMasukanDikreditkan when filled, else underpaid - overpaid. "
+                + "Coretax: TaxReturn lines KAP " + KAP_PPN + DJP_LEDGER_OF_MASA
+                + (djpLedger.imported() ? "; payments KJS " + KJS_MASA + ": " + paid : "") + ".";
         Status status;
         if (filing.isEmpty()) {
             status = Status.NOT_FILED;
@@ -379,7 +379,7 @@ public class TaxFilingCheckService {
         Optional<JournalTemplate> payrollTemplate = payrollReconciliationService.findPayrollTemplate();
         if (payrollTemplate.isEmpty()) {
             return line(LineCode.PPH21, Status.NOT_CONFIGURED, new Amounts(null, null, null),
-                    "Template payroll \"" + PayrollReconciliationService.PAYROLL_TEMPLATE_NAME + "\" tidak ditemukan.", explanations, List.of());
+                    "Payroll template \"" + PayrollReconciliationService.PAYROLL_TEMPLATE_NAME + "\" not found.", explanations, List.of());
         }
         JournalTemplate template = payrollTemplate.get();
         Optional<ChartOfAccount> account = template.getLines().stream()
@@ -388,7 +388,7 @@ public class TaxFilingCheckService {
                 .map(JournalTemplateLine::getAccount).findFirst();
         if (account.isEmpty()) {
             return line(LineCode.PPH21, Status.NOT_CONFIGURED, new Amounts(null, null, null),
-                    "Template payroll tidak punya baris kredit berakun tetap dengan formula pph21.", explanations, List.of());
+                    "The payroll template has no credit line with a fixed account and the formula pph21.", explanations, List.of());
         }
         UUID payrollTemplateId = template.getId();
         BigDecimal book = ledger.credits(account.get()).subtract(ledger.debits(account.get(),
@@ -398,9 +398,9 @@ public class TaxFilingCheckService {
         BigDecimal reported = filing.map(f -> sumLines(f, List.of("pph21Pegawai", "pph21BukanPegawai"))).orElse(null);
         LedgerRows djpLedger = ledgerRows(period);
         BigDecimal djp = djpLedger.imported() ? djpLedger.taxReturn(KAP_PPH21).negate() : null;
-        String basis = "Buku: kredit akun hutang PPh 21 " + account.get().getAccountCode()
-                + " masa ini, dikurangi debit dari jurnal payroll (kelebihan potong Desember). Dilaporkan: pph21Pegawai + "
-                + "pph21BukanPegawai. DJP: baris TaxReturn KAP " + KAP_PPH21 + DJP_LEDGER_OF_MASA + ".";
+        String basis = "Books: credit of PPh 21 payable account " + account.get().getAccountCode()
+                + " this month, minus debits from payroll entries (December over-withholding). Filed: pph21Pegawai + "
+                + "pph21BukanPegawai. Coretax: TaxReturn lines KAP " + KAP_PPH21 + DJP_LEDGER_OF_MASA + ".";
         Status status;
         if (filing.isEmpty()) {
             status = Status.NOT_FILED;
@@ -438,11 +438,11 @@ public class TaxFilingCheckService {
                         .thenComparing(r -> text(r, NOMOR_BUPOT)))
                 .map(r -> withMasaSource(bupotItem(r, revenue, counterpartyDetails, used), r)).toList();
 
-        String basis = "Buku: debit akun " + account.getAccountCode() + " masa ini. DJP: PPh bukti potong PPh 23 diterima "
-                + "(Coretax) dengan masaPajak masa ini, atau tanggal bupot masa ini bila masaPajak kosong; AMENDMENT "
-                + "menggantikan bupot bernomor sama. Per bupot: invoice "
-                + "dicari dari referensiNomor, lalu dari NPWP pemotong + DPP di invoice, lalu di transaksi pendapatan posted "
-                + "dengan NPWP lawan transaksi yang sama dan pendapatan = DPP; PPh seharusnya = 2% x nilai tersebut.";
+        String basis = "Books: debit of account " + account.getAccountCode() + " this month. Coretax: PPh of PPh 23 Bupot received "
+                + "with this masaPajak, or a Bupot date in this month when masaPajak is empty; AMENDMENT replaces the Bupot "
+                + "with the same number. Per Bupot: the invoice is found from referensiNomor, then from the withholder NPWP "
+                + "+ DPP on invoices, then on posted revenue entries with the same counterparty NPWP and revenue = DPP; "
+                + "expected PPh = 2% of that value.";
         Status status;
         if (bupots.isEmpty()) {
             status = Status.NOT_IMPORTED;
@@ -458,16 +458,16 @@ public class TaxFilingCheckService {
         List<ChartOfAccount> accounts = chartOfAccountRepository.findBySelfTestRoleOrderByAccountCodeAsc(SelfTestRole.PREPAID_PPH25);
         if (accounts.isEmpty()) {
             return line(LineCode.PPH25, Status.NOT_CONFIGURED, new Amounts(null, null, null),
-                    "Belum ada akun dengan peran \"" + SelfTestRole.PREPAID_PPH25.getIndonesianName()
-                            + "\" di bagan akun.", explanations, List.of());
+                    "No account has the role \"" + SelfTestRole.PREPAID_PPH25.getIndonesianName()
+                            + "\" in the chart of accounts.", explanations, List.of());
         }
         BigDecimal book = accounts.stream().map(ledger::debits).reduce(BigDecimal.ZERO, BigDecimal::add);
         Optional<TaxFiling> filing = filing(TaxFilingType.PPH25, period);
         BigDecimal expected = filing.map(f -> f.reported("angsuran")).orElse(null);
         LedgerRows djpLedger = ledgerRows(period);
         BigDecimal djp = djpLedger.imported() ? djpLedger.payments(KAP_PPH25, KJS_MASA) : null;
-        String basis = "Buku: debit akun " + accounts.stream().map(ChartOfAccount::getAccountCode).collect(Collectors.joining(", "))
-                + " masa ini. Seharusnya: angsuran di register Angsuran PPh 25. DJP: pembayaran KAP " + KAP_PPH25 + " KJS "
+        String basis = "Books: debit of account " + accounts.stream().map(ChartOfAccount::getAccountCode).collect(Collectors.joining(", "))
+                + " this month. Expected: the instalment in the PPh 25 register. Coretax: payments KAP " + KAP_PPH25 + " KJS "
                 + KJS_MASA + DJP_LEDGER_OF_MASA + ".";
         Status status;
         if (expected == null) {
@@ -497,8 +497,8 @@ public class TaxFilingCheckService {
         rentAccounts.addAll(chartOfAccountRepository.findBySelfTestRoleOrderByAccountCodeAsc(SelfTestRole.PREPAID_RENT_PPH42));
         if (rentAccounts.isEmpty()) {
             return line(LineCode.PPH4A2_SEWA, Status.NOT_CONFIGURED, new Amounts(null, null, null),
-                    "Belum ada akun dengan peran \"" + SelfTestRole.RENT_PPH42.getIndonesianName() + "\" atau \""
-                            + SelfTestRole.PREPAID_RENT_PPH42.getIndonesianName() + "\" di bagan akun.",
+                    "No account has the role \"" + SelfTestRole.RENT_PPH42.getIndonesianName() + "\" or \""
+                            + SelfTestRole.PREPAID_RENT_PPH42.getIndonesianName() + "\" in the chart of accounts.",
                     explanations, List.of());
         }
         List<ChartOfAccount> payables = chartOfAccountRepository.findByAccountName(PPH4A2_PAYABLE).stream()
@@ -507,7 +507,7 @@ public class TaxFilingCheckService {
                 .toList();
         if (payables.size() != 1) {
             return line(LineCode.PPH4A2_SEWA, Status.NOT_CONFIGURED, new Amounts(null, null, null),
-                    "Bagan akun harus memuat tepat satu akun kewajiban bernama '" + PPH4A2_PAYABLE + "', ditemukan "
+                    "The chart of accounts needs exactly one liability account named '" + PPH4A2_PAYABLE + "', found "
                             + payables.size(), explanations, List.of());
         }
         ChartOfAccount payable = payables.get(0);
@@ -526,12 +526,13 @@ public class TaxFilingCheckService {
         LedgerRows djpLedger = ledgerRows(period);
         BigDecimal djp = djpLedger.imported() ? djpLedger.payments(KAP_PPH4A2, KJS_SEWA) : null;
 
-        String basis = "Buku: sewa tanah/bangunan yang dibayar atau diakru masa ini (debit akun "
+        String basis = "Books: land or building rent paid or accrued this month (debit of account "
                 + rentAccounts.stream().map(ChartOfAccount::getAccountCode).collect(Collectors.joining(", "))
-                + " dengan kredit kas/bank atau kewajiban; amortisasi sewa dibayar di muka tidak dihitung; reklasifikasi keluar dari akun sewa masa ini mengurangi bruto), PPh = 10% x "
-                + "bruto " + grossTotal.toPlainString() + ". Per transaksi: PPh yang dipotong = kredit akun "
-                + payable.getAccountCode() + ". Dilaporkan: pph4a2 SPT Masa PPh Unifikasi. DJP: pembayaran KAP "
-                + KAP_PPH4A2 + " KJS " + KJS_SEWA + DJP_LEDGER_OF_MASA + ".";
+                + " with credit of cash/bank or a liability; prepaid rent amortisation not counted; a move out of a rent "
+                + "account this month lowers the gross), PPh = 10% x gross " + grossTotal.toPlainString()
+                + ". Per entry: PPh withheld = credit of account " + payable.getAccountCode()
+                + ". Filed: pph4a2 of the Unifikasi return. Coretax: payments KAP " + KAP_PPH4A2 + " KJS " + KJS_SEWA
+                + DJP_LEDGER_OF_MASA + ".";
         BigDecimal withheldTotal = items.stream().map(Item::djpAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         Amounts amounts = new Amounts(book, reported, djp);
         Status status = pph4a2Status(amounts, withheldTotal, djpLedger.imported(), filing.isPresent());
@@ -557,8 +558,8 @@ public class TaxFilingCheckService {
             }
             BigDecimal expected = gross.multiply(PPH4A2_SEWA_RATE).setScale(0, RoundingMode.HALF_UP);
             return Optional.of(new RentJournal(new Item(t.getTransactionNumber(), t.getDescription(), expected,
-                    BigDecimal.ZERO, expected.negate(), "Reklasifikasi keluar dari akun sewa " + gross.negate().toPlainString()
-                            + "; mengurangi bruto masa ini, PPh " + expected.toPlainString()), gross));
+                    BigDecimal.ZERO, expected.negate(), "Moved out of the rent account " + gross.negate().toPlainString()
+                            + "; lowers the gross of this month, PPh " + expected.toPlainString()), gross));
         }
         boolean paidOrAccrued = t.getJournalEntries().stream()
                 .filter(j -> j.getCreditAmount().signum() > 0)
@@ -573,8 +574,8 @@ public class TaxFilingCheckService {
                 .filter(d -> d.getTaxType() == TaxType.PPH_42 && d.getCounterpartyName() != null)
                 .map(TaxTransactionDetail::getCounterpartyName).findFirst().orElse(t.getDescription());
         return Optional.of(new RentJournal(new Item(t.getTransactionNumber(), counterparty, expected, withheld,
-                withheld.subtract(expected), "Sewa bruto " + gross.toPlainString() + "; PPh 10% = " + expected.toPlainString()
-                        + "; dipotong (kredit " + payable.getAccountCode() + ") " + withheld.toPlainString()), gross));
+                withheld.subtract(expected), "Gross rent " + gross.toPlainString() + "; PPh 10% = " + expected.toPlainString()
+                        + "; withheld (credit " + payable.getAccountCode() + ") " + withheld.toPlainString()), gross));
     }
 
     private Status pph4a2Status(Amounts amounts, BigDecimal withheldTotal, boolean ledgerImported, boolean filed) {
@@ -616,7 +617,7 @@ public class TaxFilingCheckService {
         }
         String npwp = npwp16(text(row, "npwpPemotong"));
         if (npwp.isEmpty()) {
-            return new Item(reference, bupotNumber, null, pph, null, "Bupot tanpa NPWP pemotong");
+            return new Item(reference, bupotNumber, null, pph, null, "Bupot without the withholder NPWP");
         }
         LocalDate date = LocalDate.parse(text(row, "tanggalBupot"));
         invoice = invoiceRepository.findIssuedWithPayments().stream()
@@ -626,7 +627,7 @@ public class TaxFilingCheckService {
                 .max(Comparator.comparing(Invoice::getInvoiceDate));
         if (invoice.isPresent()) {
             return bupotItem(invoice.get().getInvoiceNumber(), bupotNumber, invoice.get().getAmount(), pph,
-                    "Dicocokkan dari NPWP pemotong dan DPP invoice");
+                    "Matched by withholder NPWP and invoice DPP");
         }
         Optional<JournalEntryRepository.TransactionAmount> transaction = counterpartyDetails.stream()
                 .filter(d -> npwp16(d.getCounterpartyNpwp()).equals(npwp))
@@ -640,18 +641,18 @@ public class TaxFilingCheckService {
         if (transaction.isPresent()) {
             used.add(transaction.get().transactionId());
             return bupotItem(transaction.get().transactionNumber(), bupotNumber, transaction.get().amount(), pph,
-                    "Dicocokkan dari NPWP lawan transaksi dan pendapatan = DPP");
+                    "Matched by counterparty NPWP and revenue = DPP");
         }
         return new Item(reference, bupotNumber, null, pph, null,
-                "Tidak ada invoice atau transaksi pendapatan dengan NPWP " + npwp + " dan nilai " + dpp);
+                "No invoice or revenue entry with NPWP " + npwp + " and value " + dpp);
     }
 
     /** Appends to the item note whether the bupot's masa came from masaPajak or from tanggalBupot (issue #68). */
     private static Item withMasaSource(Item item, Map<String, Object> row) {
         String masaPajak = text(row, TaxReferenceService.MASA_PAJAK);
         String source = masaPajak != null
-                ? "Masa dari masaPajak " + masaPajak
-                : "Masa dari tanggalBupot " + text(row, "tanggalBupot") + " (masaPajak kosong)";
+                ? "Month from masaPajak " + masaPajak
+                : "Month from tanggalBupot " + text(row, "tanggalBupot") + " (masaPajak empty)";
         String note = item.note() == null ? source : item.note() + "; " + source;
         return new Item(item.invoiceNumber(), item.documentNumber(), item.bookAmount(), item.djpAmount(),
                 item.difference(), note);

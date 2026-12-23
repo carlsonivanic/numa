@@ -42,8 +42,8 @@ public class TaxExportController {
             @RequestParam(required = false) String endMonth,
             Model model) {
 
-        // Default to current month if not specified
-        YearMonth currentMonth = YearMonth.now(ZoneId.systemDefault());
+        // Default to the month that is due now: last month
+        YearMonth currentMonth = YearMonth.now(ZoneId.systemDefault()).minusMonths(1);
         YearMonth start = startMonth != null ? YearMonth.parse(startMonth) : currentMonth;
         YearMonth end = endMonth != null ? YearMonth.parse(endMonth) : currentMonth;
 

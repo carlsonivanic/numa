@@ -177,7 +177,7 @@ class TaxDeadlineServiceTest {
         assertThatThrownBy(() -> taxDeadlineService.markAsCompleted(
                 PPH_21_PAYMENT_ID, 2067, 4, LocalDate.of(2067, 5, 12), "REF-003", null))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Kewajiban pajak sudah ditandai selesai untuk periode ini");
+                .hasMessage("This tax deadline is already done for this month");
 
         assertThat(completionRepository.findByYearAndMonth(2067, 4))
                 .singleElement()

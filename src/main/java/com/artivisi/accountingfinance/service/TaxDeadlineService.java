@@ -130,7 +130,7 @@ public class TaxDeadlineService {
                 .findByTaxDeadlineAndYearAndMonth(deadline, year, month);
 
         if (existing.isPresent()) {
-            throw new IllegalArgumentException("Kewajiban pajak sudah ditandai selesai untuk periode ini");
+            throw new IllegalArgumentException("This tax deadline is already done for this month");
         }
 
         TaxDeadlineCompletion completion = new TaxDeadlineCompletion();

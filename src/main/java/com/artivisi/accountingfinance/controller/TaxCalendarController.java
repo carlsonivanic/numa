@@ -19,8 +19,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @io.swagger.v3.oas.annotations.Hidden
 @Controller
@@ -53,6 +55,10 @@ public class TaxCalendarController {
         MonthlyChecklistSummary summary = taxDeadlineService.getMonthlyChecklistSummary(selectedYear, selectedMonth);
 
         model.addAttribute("summary", summary);
+        // Open deadlines by due date (late ones first, they have the earliest dates); done ones apart.
+        model.addAttribute("openGroups", summary.deadlines().stream().filter(d -> !d.isCompleted())
+                .collect(Collectors.groupingBy(TaxDeadlineStatus::dueDate, LinkedHashMap::new, Collectors.toList())));
+        model.addAttribute("done", summary.deadlines().stream().filter(TaxDeadlineStatus::isCompleted).toList());
         model.addAttribute("selectedYear", selectedYear);
         model.addAttribute("selectedMonth", selectedMonth);
         model.addAttribute("monthNames", getMonthNames());
@@ -91,7 +97,7 @@ public class TaxCalendarController {
 
         try {
             taxDeadlineService.markAsCompleted(deadlineId, year, month, completedDate, referenceNumber, notes);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Kewajiban pajak berhasil ditandai selesai");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Tax deadline marked as done");
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, e.getMessage());
         }
@@ -109,7 +115,7 @@ public class TaxCalendarController {
 
         try {
             taxDeadlineService.removeCompletion(completionId);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Status selesai berhasil dihapus");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Tax deadline is open again");
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, e.getMessage());
         }
@@ -148,7 +154,7 @@ public class TaxCalendarController {
     }
 
     private String[] getMonthNames() {
-        return new String[]{"", "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-                "Juli", "Agustus", "September", "Oktober", "November", "Desember"};
+        return new String[]{"", "January", "February", "March", "April", "May", "June",
+                "July", "August", "September", "October", "November", "December"};
     }
 }

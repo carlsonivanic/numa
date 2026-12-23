@@ -212,6 +212,10 @@
     .n-group { background: var(--color-surface); border-radius: var(--radius-group); box-shadow: var(--shadow-group); }
     .n-pad { padding: 1rem; }
     .n-section > h2, .n-section-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 2rem; padding: 0 .25rem .25rem; }
+    .n-main progress { appearance: none; overflow: hidden; border: 0; border-radius: 9px; background: var(--color-subtle); }
+    .n-main progress::-webkit-progress-bar { background: var(--color-subtle); }
+    .n-main progress::-webkit-progress-value { background: var(--color-primary); }
+    .n-main progress::-moz-progress-bar { background: var(--color-primary); }
     .n-section > p:first-child { padding-bottom: .5rem; }
     .n-section h2 { font-size: var(--text-section); line-height: var(--text-section--line-height); font-weight: 600; }
     .n-row { position: relative; display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 3.25rem; padding: .625rem 1rem; text-align: left; }

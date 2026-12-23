@@ -65,8 +65,8 @@ class TaxDetailEntryTest extends PlaywrightTestBase {
         openTransaction(ppn);
 
         assertThat(page.locator("[data-testid='tax-detail-section-card']")).isVisible();
-        assertThat(page.locator("[data-testid='tax-detail-empty']")).containsText("Belum ada detail pajak");
-        assertThat(page.locator("[data-testid='btn-add-tax-detail']")).hasText("Tambah Detail Pajak");
+        assertThat(page.locator("[data-testid='tax-detail-empty']")).containsText("No tax details yet");
+        assertThat(page.locator("[data-testid='btn-add-tax-detail']")).hasText("Add tax detail");
     }
 
     @Test
@@ -85,7 +85,7 @@ class TaxDetailEntryTest extends PlaywrightTestBase {
         page.locator("[data-testid='counterparty-name']").fill("PT Client Test");
         page.locator("[data-testid='btn-save-tax-detail']").click();
 
-        assertThat(page.locator("[data-testid='tax-detail-section']")).containsText("Detail pajak berhasil disimpan");
+        assertThat(page.locator("[data-testid='tax-detail-section']")).containsText("Tax detail saved");
         TaxTransactionDetail saved = onlyDetail(ppn);
         assertThat(saved.getTaxType()).isEqualTo(TaxType.PPN_KELUARAN);
         assertThat(saved.getFakturNumber()).isEqualTo(faktur);
@@ -96,11 +96,11 @@ class TaxDetailEntryTest extends PlaywrightTestBase {
         assertThat(saved.getCounterpartyName()).isEqualTo("PT Client Test");
 
         Locator card = card(saved);
-        assertThat(card).containsText("PPN Keluaran");
-        assertThat(card).containsText("No. Faktur: " + faktur);
+        assertThat(card).containsText("PPN out");
+        assertThat(card).containsText("Faktur " + faktur);
         assertThat(card).containsText("Rp 10.000.000");
         assertThat(card).containsText("Rp 1.100.000");
-        assertThat(card).containsText("15/01/" + YEAR);
+        assertThat(card).containsText("15 Jan " + YEAR);
         assertThat(card).containsText("PT Client Test");
     }
 
@@ -120,7 +120,7 @@ class TaxDetailEntryTest extends PlaywrightTestBase {
         page.locator("[data-testid='counterparty-name']").fill("CV Konsultan Test");
         page.locator("[data-testid='btn-save-tax-detail']").click();
 
-        assertThat(page.locator("[data-testid='tax-detail-section']")).containsText("Detail pajak berhasil disimpan");
+        assertThat(page.locator("[data-testid='tax-detail-section']")).containsText("Tax detail saved");
         TaxTransactionDetail saved = onlyDetail(pph23);
         assertThat(saved.getTaxType()).isEqualTo(TaxType.PPH_23);
         assertThat(saved.getBupotNumber()).isEqualTo(bupot);
@@ -132,7 +132,7 @@ class TaxDetailEntryTest extends PlaywrightTestBase {
 
         Locator card = card(saved);
         assertThat(card).containsText("PPh 23");
-        assertThat(card).containsText("No. Bupot: " + bupot);
+        assertThat(card).containsText("Bupot " + bupot);
         assertThat(card).containsText("Rp 5.000.000");
         assertThat(card).containsText("Rp 100.000");
         assertThat(card).containsText("24-104-01");
@@ -163,8 +163,8 @@ class TaxDetailEntryTest extends PlaywrightTestBase {
 
         openAddForm(ppn);
 
-        assertThat(page.locator("[data-testid='dpp']")).hasValue("10000000.00");
-        assertThat(page.locator("[data-testid='ppn']")).hasValue("1100000.00");
+        assertThat(page.locator("[data-testid='dpp']")).hasValue("10.000.000");
+        assertThat(page.locator("[data-testid='ppn']")).hasValue("1.100.000");
     }
 
     @Test
@@ -177,7 +177,7 @@ class TaxDetailEntryTest extends PlaywrightTestBase {
         openAddForm(first);
         fillPpn(faktur, "PT Duplicate Test");
         page.locator("[data-testid='btn-save-tax-detail']").click();
-        assertThat(page.locator("[data-testid='tax-detail-section']")).containsText("Detail pajak berhasil disimpan");
+        assertThat(page.locator("[data-testid='tax-detail-section']")).containsText("Tax detail saved");
 
         openAddForm(second);
         fillPpn(faktur, "PT Duplicate Test 2");
@@ -209,7 +209,7 @@ class TaxDetailEntryTest extends PlaywrightTestBase {
         name.fill("PT Edit Test Updated");
         page.locator("[data-testid='btn-save-tax-detail']").click();
 
-        assertThat(page.locator("[data-testid='tax-detail-section']")).containsText("Detail pajak berhasil diperbarui");
+        assertThat(page.locator("[data-testid='tax-detail-section']")).containsText("Tax detail updated");
         TaxTransactionDetail updated = onlyDetail(pph23);
         assertThat(updated.getId()).isEqualTo(created.getId());
         assertThat(updated.getCounterpartyName()).isEqualTo("PT Edit Test Updated");
@@ -228,10 +228,10 @@ class TaxDetailEntryTest extends PlaywrightTestBase {
         page.locator("[data-testid='btn-save-tax-detail']").click();
         TaxTransactionDetail created = onlyDetail(ppn);
 
-        page.onDialog(dialog -> dialog.accept());
-        card(created).locator("button[title='Hapus']").click();
+        card(created).locator("button[title='Delete']").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
 
-        assertThat(page.locator("[data-testid='tax-detail-section']")).containsText("Detail pajak berhasil dihapus");
+        assertThat(page.locator("[data-testid='tax-detail-section']")).containsText("Tax detail deleted");
         assertThat(page.locator("[data-testid='tax-detail-empty']")).isVisible();
         assertThat(taxTransactionDetailRepository.findById(created.getId())).isEmpty();
     }
@@ -305,7 +305,7 @@ class TaxDetailEntryTest extends PlaywrightTestBase {
         navigateTo("/transactions/tax-details/bulk?startDate=" + YEAR + "-01-01&endDate=" + YEAR + "-12-31");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Input Detail Pajak");
+        assertThat(page.locator("#page-title")).hasText("Tax details");
         assertThat(page.locator("#startDate")).hasValue(YEAR + "-01-01");
         assertThat(page.locator("#endDate")).hasValue(YEAR + "-12-31");
         Locator pendingRow = page.locator("[data-testid='bulk-row-" + pending.getId() + "']");

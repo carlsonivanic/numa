@@ -38,18 +38,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 class TaxCalendarControllerFunctionalTest extends PlaywrightTestBase {
 
     private static final int YEAR = 2067;
-    private static final String[] MONTHS = {"", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli",
-            "Agustus", "September", "Oktober", "November", "Desember"};
+    private static final String[] MONTHS = {"", "January", "February", "March", "April", "May", "June", "July",
+            "August", "September", "October", "November", "December"};
     private static final Map<TaxDeadlineType, String> NAMES = Map.of(
-            TaxDeadlineType.PPH_21_PAYMENT, "Setor PPh 21",
-            TaxDeadlineType.PPH_23_PAYMENT, "Setor PPh 23",
-            TaxDeadlineType.PPH_26_PAYMENT, "Setor PPh 26",
-            TaxDeadlineType.PPH_42_PAYMENT, "Setor PPh 4(2)",
-            TaxDeadlineType.PPH_25_PAYMENT, "Setor PPh 25",
-            TaxDeadlineType.PPN_PAYMENT, "Setor PPN",
-            TaxDeadlineType.SPT_PPH_21, "Lapor SPT PPh 21",
-            TaxDeadlineType.SPT_PPH_23, "Lapor SPT PPh 23",
-            TaxDeadlineType.SPT_PPN, "Lapor SPT PPN");
+            TaxDeadlineType.PPH_21_PAYMENT, "Pay PPh 21",
+            TaxDeadlineType.PPH_23_PAYMENT, "Pay PPh 23",
+            TaxDeadlineType.PPH_26_PAYMENT, "Pay PPh 26",
+            TaxDeadlineType.PPH_42_PAYMENT, "Pay PPh 4(2)",
+            TaxDeadlineType.PPH_25_PAYMENT, "Pay PPh 25 instalment",
+            TaxDeadlineType.PPN_PAYMENT, "Pay PPN",
+            TaxDeadlineType.SPT_PPH_21, "File SPT PPh 21",
+            TaxDeadlineType.SPT_PPH_23, "File SPT PPh 23",
+            TaxDeadlineType.SPT_PPN, "File SPT PPN");
 
     @Autowired private TaxDeadlineRepository deadlineRepository;
     @Autowired private TaxDeadlineCompletionRepository completionRepository;
@@ -64,8 +64,8 @@ class TaxCalendarControllerFunctionalTest extends PlaywrightTestBase {
     void shouldShowDeadlinesForPeriod() {
         openPeriod(YEAR, 1);
 
-        assertThat(page.locator("#page-title")).hasText("Kalender Pajak");
-        assertThat(page.locator("[data-testid='checklist-title']")).hasText("Checklist Kewajiban Pajak - Januari " + YEAR);
+        assertThat(page.locator("#page-title")).hasText("Tax calendar");
+        assertThat(page.locator("[data-testid='checklist-title']")).hasText("Taxes for January " + YEAR);
         assertThat(page.locator("#month-selector")).hasValue("1");
         assertThat(page.locator("#year-selector")).hasValue(String.valueOf(YEAR));
         assertThat(page.locator("[data-testid='total-count']")).hasText("9");
@@ -78,13 +78,13 @@ class TaxCalendarControllerFunctionalTest extends PlaywrightTestBase {
             Locator row = row(type);
             assertThat(row).containsText(NAMES.get(type));
             assertThat(row.locator(".due-date")).hasText(formatDate(expectedDueDate(type, YEAR, 1)));
-            assertThat(row.locator(".btn-mark-complete")).hasText("Tandai Selesai");
+            assertThat(row.locator(".btn-mark-complete")).hasText("Mark as done");
         }
-        assertThat(row(TaxDeadlineType.PPH_21_PAYMENT).locator(".due-date")).hasText("15 Februari " + YEAR);
-        assertThat(row(TaxDeadlineType.SPT_PPH_23).locator(".due-date")).hasText("20 Februari " + YEAR);
-        assertThat(row(TaxDeadlineType.SPT_PPN).locator(".due-date")).hasText("28 Februari " + YEAR);
-        assertThat(page.locator(".deadline-row").first().locator(".due-date")).hasText("15 Februari " + YEAR);
-        assertThat(page.locator(".deadline-row").last().locator(".due-date")).hasText("28 Februari " + YEAR);
+        assertThat(row(TaxDeadlineType.PPH_21_PAYMENT).locator(".due-date")).hasText("15 Feb " + YEAR);
+        assertThat(row(TaxDeadlineType.SPT_PPH_23).locator(".due-date")).hasText("20 Feb " + YEAR);
+        assertThat(row(TaxDeadlineType.SPT_PPN).locator(".due-date")).hasText("28 Feb " + YEAR);
+        assertThat(page.locator(".deadline-row").first().locator(".due-date")).hasText("15 Feb " + YEAR);
+        assertThat(page.locator(".deadline-row").last().locator(".due-date")).hasText("28 Feb " + YEAR);
         takeManualScreenshot("tax-calendar");
     }
 
@@ -92,13 +92,13 @@ class TaxCalendarControllerFunctionalTest extends PlaywrightTestBase {
     @DisplayName("Due dates roll into the next year for December and end on 29 February in a leap year")
     void shouldRollDueDatesAcrossYearAndLeapFebruary() {
         openPeriod(YEAR, 12);
-        assertThat(row(TaxDeadlineType.PPH_25_PAYMENT).locator(".due-date")).hasText("15 Januari " + (YEAR + 1));
-        assertThat(row(TaxDeadlineType.SPT_PPH_21).locator(".due-date")).hasText("20 Januari " + (YEAR + 1));
-        assertThat(row(TaxDeadlineType.PPN_PAYMENT).locator(".due-date")).hasText("31 Januari " + (YEAR + 1));
+        assertThat(row(TaxDeadlineType.PPH_25_PAYMENT).locator(".due-date")).hasText("15 Jan " + (YEAR + 1));
+        assertThat(row(TaxDeadlineType.SPT_PPH_21).locator(".due-date")).hasText("20 Jan " + (YEAR + 1));
+        assertThat(row(TaxDeadlineType.PPN_PAYMENT).locator(".due-date")).hasText("31 Jan " + (YEAR + 1));
 
         openPeriod(YEAR + 1, 1);
-        assertThat(row(TaxDeadlineType.PPN_PAYMENT).locator(".due-date")).hasText("29 Februari " + (YEAR + 1));
-        assertThat(row(TaxDeadlineType.SPT_PPN).locator(".due-date")).hasText("29 Februari " + (YEAR + 1));
+        assertThat(row(TaxDeadlineType.PPN_PAYMENT).locator(".due-date")).hasText("29 Feb " + (YEAR + 1));
+        assertThat(row(TaxDeadlineType.SPT_PPN).locator(".due-date")).hasText("29 Feb " + (YEAR + 1));
     }
 
     @Test
@@ -112,7 +112,7 @@ class TaxCalendarControllerFunctionalTest extends PlaywrightTestBase {
         LocalDate today = LocalDate.now();
         for (TaxDeadlineType type : TaxDeadlineType.values()) {
             long late = ChronoUnit.DAYS.between(expectedDueDate(type, 2021, 7), today);
-            assertThat(row(type).locator(".days-left")).hasText("Terlambat " + late + " hari");
+            assertThat(row(type).locator(".days-left")).hasText("Overdue by " + late + " days");
         }
     }
 
@@ -123,12 +123,12 @@ class TaxCalendarControllerFunctionalTest extends PlaywrightTestBase {
 
         page.locator("#month-selector").selectOption("3");
         page.waitForURL("**/tax-calendar?year=" + YEAR + "&month=3");
-        assertThat(page.locator("[data-testid='checklist-title']")).hasText("Checklist Kewajiban Pajak - Maret " + YEAR);
-        assertThat(row(TaxDeadlineType.PPH_21_PAYMENT).locator(".due-date")).hasText("15 April " + YEAR);
+        assertThat(page.locator("[data-testid='checklist-title']")).hasText("Taxes for March " + YEAR);
+        assertThat(row(TaxDeadlineType.PPH_21_PAYMENT).locator(".due-date")).hasText("15 Apr " + YEAR);
 
         page.locator("#year-selector").selectOption(String.valueOf(YEAR + 1));
         page.waitForURL("**/tax-calendar?year=" + (YEAR + 1) + "&month=3");
-        assertThat(page.locator("[data-testid='checklist-title']")).hasText("Checklist Kewajiban Pajak - Maret " + (YEAR + 1));
+        assertThat(page.locator("[data-testid='checklist-title']")).hasText("Taxes for March " + (YEAR + 1));
         assertThat(page.locator("#year-selector option")).hasCount(11);
         assertThat(page.locator("#year-selector option").first()).hasText(String.valueOf(YEAR + 1 - 5));
     }
@@ -140,22 +140,22 @@ class TaxCalendarControllerFunctionalTest extends PlaywrightTestBase {
         String reference = "NTPN-" + UUID.randomUUID().toString().substring(0, 12);
         openPeriod(YEAR, 2);
 
-        assertThat(page.locator("[data-testid='complete-modal']")).isHidden();
-        row(TaxDeadlineType.PPH_23_PAYMENT).locator(".btn-mark-complete").click();
-        assertThat(page.locator("[data-testid='complete-modal']")).isVisible();
-        page.locator("#completedDate").fill(YEAR + "-03-10");
-        page.locator("#referenceNumber").fill(reference);
-        page.locator("#notes").fill("Setor lewat bank persepsi");
-        page.locator("#btn-modal-save").click();
+        Locator pending = row(TaxDeadlineType.PPH_23_PAYMENT);
+        assertThat(pending.locator("form")).isHidden();
+        pending.locator(".btn-mark-complete").click();
+        pending.locator("input[name='completedDate']").fill(YEAR + "-03-10");
+        pending.locator("input[name='referenceNumber']").fill(reference);
+        pending.locator("textarea[name='notes']").fill("Setor lewat bank persepsi");
+        pending.locator(".btn-save-complete").click();
         page.waitForURL("**/tax-calendar?year=" + YEAR + "&month=2");
 
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Kewajiban pajak berhasil ditandai selesai");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Tax deadline marked as done");
         assertThat(page.locator("[data-testid='completed-count']")).hasText("1");
         Locator row = row(TaxDeadlineType.PPH_23_PAYMENT);
-        assertThat(row.locator(".completed-date")).hasText("10 Maret " + YEAR);
+        assertThat(row.locator(".completed-date")).hasText("10 Mar " + YEAR);
         assertThat(row.locator(".reference-number")).hasText(reference);
         assertThat(row.locator(".btn-mark-complete")).hasCount(0);
-        assertThat(row.locator("form.form-uncomplete button")).hasText("Batalkan");
+        assertThat(row.locator("form.form-uncomplete button")).hasText("Undo");
 
         TaxDeadlineCompletion completion = completionRepository.findByDeadlineIdAndYearAndMonth(pph23.getId(), YEAR, 2)
                 .orElseThrow(() -> new AssertionError("Completion was not saved"));
@@ -175,7 +175,7 @@ class TaxCalendarControllerFunctionalTest extends PlaywrightTestBase {
 
         assertThat(postComplete(sptPpn, 4, YEAR + "-05-20", "BPE-FIRST").status()).isEqualTo(302);
         openPeriod(YEAR, 4);
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Kewajiban pajak berhasil ditandai selesai");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Tax deadline marked as done");
         APIResponse second = postComplete(sptPpn, 4, YEAR + "-05-25", "BPE-SECOND");
         assertThat(second.status()).isEqualTo(302);
         assertThat(second.headers().get("location")).endsWith("/tax-calendar?year=" + YEAR + "&month=4");
@@ -183,7 +183,7 @@ class TaxCalendarControllerFunctionalTest extends PlaywrightTestBase {
         openPeriod(YEAR, 4);
         assertThat(page.locator("[data-testid='flash-success']")).hasCount(0);
         assertThat(page.locator("[data-testid='flash-error']"))
-                .hasText("Kewajiban pajak sudah ditandai selesai untuk periode ini");
+                .hasText("This tax deadline is already done for this month");
         List<TaxDeadlineCompletion> completions = completionRepository.findByYearAndMonth(YEAR, 4);
         assertThat(completions).hasSize(1);
         assertThat(completions.getFirst().getReferenceNumber()).isEqualTo("BPE-FIRST");
@@ -199,16 +199,14 @@ class TaxCalendarControllerFunctionalTest extends PlaywrightTestBase {
         openPeriod(YEAR, 5);
         assertThat(page.locator("[data-testid='completed-count']")).hasText("1");
 
-        page.onceDialog(dialog -> {
-            assertThat(dialog.message()).isEqualTo("Yakin ingin menghapus status selesai?");
-            dialog.accept();
-        });
         row(TaxDeadlineType.PPH_21_PAYMENT).locator("form.form-uncomplete button").click();
+        assertThat(page.locator("#n-confirm [data-confirm-title]")).hasText("Mark as not done?");
+        page.locator("#n-confirm [data-confirm-ok]").click();
         page.waitForURL("**/tax-calendar?year=" + YEAR + "&month=5");
 
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Status selesai berhasil dihapus");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Tax deadline is open again");
         assertThat(page.locator("[data-testid='completed-count']")).hasText("0");
-        assertThat(row(TaxDeadlineType.PPH_21_PAYMENT).locator(".btn-mark-complete")).hasText("Tandai Selesai");
+        assertThat(row(TaxDeadlineType.PPH_21_PAYMENT).locator(".btn-mark-complete")).hasText("Mark as done");
         assertThat(completionRepository.findByDeadlineIdAndYearAndMonth(pph21.getId(), YEAR, 5)).isEmpty();
     }
 
@@ -223,11 +221,11 @@ class TaxCalendarControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("a[href='/tax-calendar/yearly?year=" + YEAR + "']").click();
         page.waitForURL("**/tax-calendar/yearly?year=" + YEAR);
 
-        assertThat(page.locator("#page-title")).hasText("Kalender Pajak Tahunan");
+        assertThat(page.locator("#page-title")).hasText("Tax year");
         assertThat(page.locator("#year-select")).hasValue(String.valueOf(YEAR));
         assertThat(page.locator("[data-testid^='month-card-']")).hasCount(12);
         Locator june = page.locator("[data-testid='month-card-6']");
-        assertThat(june).containsText("Juni");
+        assertThat(june).containsText("June");
         assertThat(june.locator(".completion-count")).hasText("2/9");
         assertThat(june.locator(".completion-percent")).hasText("22%");
         Locator november = page.locator("[data-testid='month-card-11']");
@@ -244,10 +242,10 @@ class TaxCalendarControllerFunctionalTest extends PlaywrightTestBase {
         page.waitForURL("**/tax-calendar/yearly?year=" + (YEAR - 1));
         assertThat(page.locator("[data-testid='month-card-6'] .completion-count")).hasText("0/9");
 
-        page.locator("a[href='/tax-calendar']").filter(new Locator.FilterOptions().setHasText("Kembali")).click();
+        page.locator("a[href='/tax-calendar']").filter(new Locator.FilterOptions().setHasText("Tax calendar")).click();
         page.waitForURL("**/tax-calendar");
         assertThat(page.locator("[data-testid='checklist-title']")).hasText(
-                "Checklist Kewajiban Pajak - " + MONTHS[currentTaxPeriod().getMonthValue()] + " " + currentTaxPeriod().getYear());
+                "Taxes for " + MONTHS[currentTaxPeriod().getMonthValue()] + " " + currentTaxPeriod().getYear());
     }
 
     @Test
@@ -255,7 +253,7 @@ class TaxCalendarControllerFunctionalTest extends PlaywrightTestBase {
     void shouldShowUpcomingDeadlinesByStatus() {
         navigateTo("/tax-calendar/upcoming");
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Deadline Pajak Mendatang");
+        assertThat(page.locator("#page-title")).hasText("Coming deadlines");
 
         Expected expected = expectedForCurrentPeriod();
         assertSection("overdue-section", expected.overdue());
@@ -273,28 +271,28 @@ class TaxCalendarControllerFunctionalTest extends PlaywrightTestBase {
 
         Expected expected = expectedForCurrentPeriod();
         Locator widget = page.locator("body");
-        assertThat(widget).containsText("Kewajiban Pajak");
+        assertThat(widget).containsText("Tax deadlines");
         if (expected.overdue().isEmpty() && expected.dueSoon().isEmpty()) {
-            assertThat(widget).containsText("Semua kewajiban pajak sudah selesai");
+            assertThat(widget).containsText("No tax deadline needs you now");
             return;
         }
         LocalDate today = LocalDate.now();
         YearMonth period = currentTaxPeriod();
         if (!expected.overdue().isEmpty()) {
-            assertThat(widget).containsText("Terlambat (" + expected.overdue().size() + ")");
+            assertThat(widget).containsText("Late (" + expected.overdue().size() + ")");
         }
         if (!expected.dueSoon().isEmpty()) {
-            assertThat(widget).containsText("Segera Jatuh Tempo (" + expected.dueSoon().size() + ")");
+            assertThat(widget).containsText("Due soon (" + expected.dueSoon().size() + ")");
         }
         for (TaxDeadlineType type : expected.overdue()) {
             long late = ChronoUnit.DAYS.between(expectedDueDate(type, period.getYear(), period.getMonthValue()), today);
-            assertThat(widgetItem(type)).containsText("Terlambat " + late + " hari");
+            assertThat(widgetItem(type)).containsText("Overdue by " + late + " days");
         }
         for (TaxDeadlineType type : expected.dueSoon()) {
             long left = ChronoUnit.DAYS.between(today, expectedDueDate(type, period.getYear(), period.getMonthValue()));
-            assertThat(widgetItem(type)).containsText(left + " hari lagi");
+            assertThat(widgetItem(type)).containsText(left + " days left");
         }
-        assertThat(widget).not().containsText("Semua kewajiban pajak sudah selesai");
+        assertThat(widget).not().containsText("No tax deadline needs you now");
     }
 
     private record Expected(List<TaxDeadlineType> overdue, List<TaxDeadlineType> dueSoon, List<TaxDeadlineType> later) {}
@@ -341,7 +339,7 @@ class TaxCalendarControllerFunctionalTest extends PlaywrightTestBase {
     }
 
     private Locator widgetItem(TaxDeadlineType type) {
-        return page.locator("div.flex.items-center.justify-between.text-sm").filter(new Locator.FilterOptions()
+        return page.locator(".deadline-item").filter(new Locator.FilterOptions()
                 .setHas(page.getByText(NAMES.get(type), new Page.GetByTextOptions().setExact(true))));
     }
 
@@ -359,14 +357,14 @@ class TaxCalendarControllerFunctionalTest extends PlaywrightTestBase {
     }
 
     private static String formatDate(LocalDate date) {
-        return date.getDayOfMonth() + " " + MONTHS[date.getMonthValue()] + " " + date.getYear();
+        return date.getDayOfMonth() + " " + MONTHS[date.getMonthValue()].substring(0, 3) + " " + date.getYear();
     }
 
     private void openPeriod(int year, int month) {
         navigateTo("/tax-calendar?year=" + year + "&month=" + month);
         waitForPageLoad();
         assertThat(page.locator("[data-testid='checklist-title']"))
-                .hasText("Checklist Kewajiban Pajak - " + MONTHS[month] + " " + year);
+                .hasText("Taxes for " + MONTHS[month] + " " + year);
     }
 
     private Locator row(TaxDeadlineType type) {

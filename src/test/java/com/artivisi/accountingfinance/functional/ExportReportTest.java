@@ -52,10 +52,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ExportReportTest extends PlaywrightTestBase {
 
+    private static final java.time.format.DateTimeFormatter SHORT =
+            java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale.ENGLISH);
+
     private static final int YEAR = 2075;
     private static final String START = YEAR + "-04-01";
     private static final String END = YEAR + "-04-30";
-    private static final String PERIOD = "Periode: 1 April " + YEAR + " - 30 April " + YEAR;
+    private static final String PERIOD = "1 Apr " + YEAR + " to 30 Apr " + YEAR;
 
     @Autowired private TransactionRepository transactionRepository;
     @Autowired private JournalEntryRepository journalEntryRepository;
@@ -124,20 +127,19 @@ class ExportReportTest extends PlaywrightTestBase {
         navigateTo("/reports/pph23-withholding?startDate=" + START + "&endDate=" + END);
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Pemotongan PPh 23");
-        assertThat(page.locator("#report-period")).hasText(PERIOD);
-        assertThat(page.locator("#total-withheld")).hasText("200.000");
-        assertThat(page.locator("#total-deposited")).hasText("(200.000)");
-        assertThat(page.locator("#balance")).hasText("0");
-        assertThat(page.locator("#pph23-content")).containsText("LUNAS");
-        assertThat(page.locator("#pph23-message")).hasText("Semua PPh 23 sudah disetor");
+        assertThat(page.locator("#page-title")).hasText("PPh 23");
+        assertThat(page.locator("#total-withheld")).hasText("Rp 200.000");
+        assertThat(page.locator("#total-deposited")).hasText("Rp 200.000");
+        assertThat(page.locator("#balance")).hasText("Rp 0");
+        assertThat(page.locator("#pph23-content")).containsText("Paid");
+        assertThat(page.locator("#pph23-message")).hasText("All PPh 23 is paid.");
         takeManualScreenshot("reports-pph23-withholding");
 
         navigateTo("/reports/pph23-withholding?startDate=" + START + "&endDate=" + YEAR + "-04-20");
         waitForPageLoad();
-        assertThat(page.locator("#total-deposited")).hasText("(0)");
-        assertThat(page.locator("#balance")).hasText("200.000");
-        assertThat(page.locator("#pph23-message")).hasText("Masih ada PPh 23 yang harus disetor ke negara");
+        assertThat(page.locator("#total-deposited")).hasText("Rp 0");
+        assertThat(page.locator("#balance")).hasText("Rp 200.000");
+        assertThat(page.locator("#pph23-message")).hasText("Pay this PPh 23 before the due date.");
     }
 
     @Test
@@ -146,13 +148,13 @@ class ExportReportTest extends PlaywrightTestBase {
         navigateTo("/reports/tax-summary?startDate=" + START + "&endDate=" + END);
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Ringkasan Pajak");
-        assertThat(page.locator("#report-period")).hasText(PERIOD);
-        assertTaxRow("1.1.25", "PPN Masukan", "440.000", "0", "440.000");
-        assertTaxRow("2.1.03", "Hutang PPN", "0", "5.500.000", "5.500.000");
-        assertTaxRow("2.1.21", "Hutang PPh 23", "200.000", "200.000", "0");
-        assertTaxRow("2.1.20", "Hutang PPh 21", "0", "0", "0");
-        assertThat(page.locator("#tax-summary-content tfoot")).containsText("5.940.000");
+        assertThat(page.locator("#page-title")).hasText("Tax summary");
+        assertThat(page.locator("#report-period")).hasText(LocalDate.parse(START).format(SHORT) + " to " + LocalDate.parse(END).format(SHORT));
+        assertTaxRow("1.1.25", "PPN Masukan", "Rp 440.000", "Rp 0", "Rp 440.000");
+        assertTaxRow("2.1.03", "Hutang PPN", "Rp 0", "Rp 5.500.000", "Rp 5.500.000");
+        assertTaxRow("2.1.21", "Hutang PPh 23", "Rp 200.000", "Rp 200.000", "Rp 0");
+        assertTaxRow("2.1.20", "Hutang PPh 21", "Rp 0", "Rp 0", "Rp 0");
+        assertThat(page.locator("#tax-summary-content tfoot")).containsText("Rp 5.940.000");
         assertThat(page.locator("a[href='/reports/ppn-summary?startDate=" + START + "&endDate=" + END + "']")).hasCount(1);
         assertThat(page.locator("a[href='/reports/pph23-withholding?startDate=" + START + "&endDate=" + END + "']")).hasCount(1);
         takeManualScreenshot("reports-tax-summary");
@@ -166,6 +168,7 @@ class ExportReportTest extends PlaywrightTestBase {
         assertThat(page.locator("#no-project-selected")).isVisible();
 
         page.locator("#projectId").selectOption(projectA.getId().toString());
+        page.waitForURL(url -> url.contains("projectId=" + projectA.getId()));
         submitRange("/reports/project-profitability");
 
         assertThat(page).hasURL(java.util.regex.Pattern.compile(".*projectId=" + projectA.getId() + ".*"));
@@ -176,12 +179,13 @@ class ExportReportTest extends PlaywrightTestBase {
         assertThat(page.locator("#total-revenue")).hasText("50.000.000");
         assertThat(page.locator("#total-expense")).hasText("(10.000.000)");
         assertThat(page.locator("#gross-profit")).hasText("40.000.000");
-        assertThat(page.locator("#profit-label")).hasText("LABA KOTOR");
+        assertThat(page.locator("#profit-label")).hasText("Gross profit");
         assertThat(page.locator("#profit-margin")).hasText("80.00%");
         assertThat(page.locator("#cost-budget")).hasText("25.000.000");
         assertThat(page.locator("#cost-spent")).hasText("0");
         assertThat(page.locator("#progress-percent")).hasText("0%");
-        assertThat(page.locator("#risk-level")).hasText("LOW");
+        assertThat(page.locator("#risk-level")).hasText("Low");
+        shoot("project");
     }
 
     @Test
@@ -192,6 +196,7 @@ class ExportReportTest extends PlaywrightTestBase {
         assertThat(page.locator("#no-client-selected")).isVisible();
 
         page.locator("#clientId").selectOption(clientA.getId().toString());
+        page.waitForURL(url -> url.contains("clientId=" + clientA.getId()));
         submitRange("/reports/client-profitability");
 
         assertThat(page.locator("#client-name")).hasText(clientA.getName());
@@ -205,6 +210,7 @@ class ExportReportTest extends PlaywrightTestBase {
         assertThat(row).containsText(projectA.getName());
         assertThat(row).containsText("50.000.000");
         assertThat(row).containsText("40.000.000");
+        shoot("customer");
     }
 
     @Test
@@ -213,7 +219,7 @@ class ExportReportTest extends PlaywrightTestBase {
         navigateTo("/reports/client-ranking?startDate=" + START + "&endDate=" + END + "&limit=0");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Peringkat Klien");
+        assertThat(page.locator("#page-title")).hasText("Customer ranking");
         assertThat(page.locator("#limit")).hasValue("0");
         Locator rows = page.locator("#ranking-table .ranking-row");
         assertThat(rows).hasCount(2);
@@ -226,9 +232,9 @@ class ExportReportTest extends PlaywrightTestBase {
         assertThat(rows.nth(1)).containsText("20.000.000");
         assertThat(rows.nth(1)).containsText("100.00%");
         assertThat(rows.nth(1)).containsText("28.57%");
+        shoot("ranking");
 
         page.locator("#limit").selectOption("5");
-        page.locator("#btn-generate").click();
         page.waitForURL(url -> url.contains("limit=5"));
         assertThat(rows).hasCount(2);
 
@@ -316,5 +322,15 @@ class ExportReportTest extends PlaywrightTestBase {
     private ChartOfAccount account(String code) {
         return accountRepository.findByAccountCode(code)
                 .orElseThrow(() -> new IllegalStateException("Seeded account missing: " + code));
+    }
+
+    private void shoot(String name) {
+        var before = page.viewportSize();
+        for (int w : new int[] {1280, 360}) {
+            page.setViewportSize(w, 800);
+            page.screenshot(new com.microsoft.playwright.Page.ScreenshotOptions().setFullPage(true)
+                    .setPath(java.nio.file.Paths.get("/tmp/numa-shots/wp7/filled/" + name + "-" + w + ".png")));
+        }
+        page.setViewportSize(before.width, before.height);
     }
 }

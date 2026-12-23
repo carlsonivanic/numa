@@ -232,8 +232,8 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
         assertThat(credit.get("bookAmount").decimalValue()).isEqualByComparingTo("200000");
         assertThat(credit.get("djpAmount").decimalValue()).isEqualByComparingTo("200000");
         assertThat(credit.get("items").get(0).get("note").asText())
-                .isEqualTo("Tidak ada invoice atau transaksi pendapatan dengan NPWP 0123456789012345 dan nilai 10000000; "
-                        + "Masa dari tanggalBupot 2019-03-20 (masaPajak kosong)");
+                .isEqualTo("No invoice or revenue entry with NPWP 0123456789012345 and value 10000000; "
+                        + "Month from tanggalBupot 2019-03-20 (masaPajak empty)");
 
         // An explanation closes the line without changing its status
         long openBefore = withBupot.get("openCount").asLong();
@@ -302,8 +302,8 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
         assertThat(aprilCredit.get("djpAmount").decimalValue()).isEqualByComparingTo("240000");
         assertThat(aprilCredit.get("items")).hasSize(1);
         JsonNode aprilItem = aprilCredit.get("items").get(0);
-        assertThat(aprilItem.get("note").asText()).isEqualTo("Dicocokkan dari NPWP lawan transaksi dan pendapatan = DPP; "
-                + "Masa dari tanggalBupot 2019-04-20 (masaPajak kosong)");
+        assertThat(aprilItem.get("note").asText()).isEqualTo("Matched by counterparty NPWP and revenue = DPP; "
+                + "Month from tanggalBupot 2019-04-20 (masaPajak empty)");
         assertThat(aprilItem.get("bookAmount").decimalValue()).isEqualByComparingTo("240000");
         assertThat(aprilItem.get("difference").decimalValue()).isEqualByComparingTo("0");
         assertThat(aprilItem.get("invoiceNumber").asText()).isEqualTo(transactionNumber(sale));
@@ -322,7 +322,7 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
         assertThat(twoItems.get(0).get("invoiceNumber").asText()).isEqualTo(transactionNumber(sale));
         assertThat(twoItems.get(1).get("documentNumber").asText()).isEqualTo("BP23-2019-0005");
         assertThat(twoItems.get(1).get("bookAmount").isNull()).isTrue();
-        assertThat(twoItems.get(1).get("note").asText()).startsWith("Tidak ada invoice atau transaksi pendapatan");
+        assertThat(twoItems.get(1).get("note").asText()).startsWith("No invoice or revenue entry");
     }
 
     private void aprilRent() throws Exception {
@@ -361,7 +361,7 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
         JsonNode gudangItem = rentItems.get(transactionNumber(gudang));
         assertThat(gudangItem.get("bookAmount").decimalValue()).isEqualByComparingTo("100000");
         assertThat(gudangItem.get("djpAmount").decimalValue()).isEqualByComparingTo("0");
-        assertThat(gudangItem.get("note").asText()).contains("Sewa bruto 1000000");
+        assertThat(gudangItem.get("note").asText()).contains("Gross rent 1000000");
     }
 
     private void aprilRentReclass() throws Exception {
@@ -379,7 +379,7 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
         assertThat(reclassItem.get("bookAmount").decimalValue()).isEqualByComparingTo("-100000");
         assertThat(reclassItem.get("djpAmount").decimalValue()).isEqualByComparingTo("0");
         assertThat(reclassItem.get("difference").decimalValue()).isEqualByComparingTo("100000");
-        assertThat(reclassItem.get("note").asText()).startsWith("Reklasifikasi keluar dari akun sewa 1000000");
+        assertThat(reclassItem.get("note").asText()).startsWith("Moved out of the rent account 1000000");
     }
 
     private void juneBupotIssuedInJuly() throws Exception {
@@ -404,7 +404,7 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
         assertThat(june.get("djpAmount").decimalValue()).isEqualByComparingTo("100000");
         assertThat(june.get("items")).hasSize(1);
         assertThat(june.get("items").get(0).get("documentNumber").asText()).isEqualTo("BP23-2019-0006");
-        assertThat(june.get("items").get(0).get("note").asText()).endsWith("; Masa dari masaPajak 2019-06");
+        assertThat(june.get("items").get(0).get("note").asText()).endsWith("; Month from masaPajak 2019-06");
         assertThat(status(check("2019-07"), "PPH23_CREDIT")).isEqualTo("NOT_IMPORTED");
     }
 
@@ -461,7 +461,7 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
             assertThat(page.navigate(baseUrl() + "/reports/spt-checklist?year=2010").status()).isEqualTo(200);
             assertThat(page.locator("body")).not().containsText("Conflict");
             assertThat(page.navigate(baseUrl() + "/reports/tax-check?period=2010-05").status()).isEqualTo(200);
-            assertThat(page.locator("[data-testid='tax-check-row-PPN_PAYABLE']")).containsText("Belum dikonfigurasi");
+            assertThat(page.locator("[data-testid='tax-check-row-PPN_PAYABLE']")).containsText("Not set up");
         } finally {
             jdbcTemplate.update("UPDATE company_config SET id_output_tax_account = ?, id_input_tax_account = ?",
                     saved.get("id_output_tax_account"), saved.get("id_input_tax_account"));
@@ -483,23 +483,24 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
 
         loginAsAdmin();
         navigateTo("/reports/spt-checklist?year=2010");
+        page.getByText("Show months to check").click();
         Locator open = page.locator("[data-testid='tax-check-open-2010-05']");
-        assertThat(open).containsText("baris terbuka");
+        assertThat(open).containsText("open lines");
         open.click();
         page.waitForURL(java.util.regex.Pattern.compile(".*/reports/tax-check\\?period=2010-05$"));
 
         Locator dpp = page.locator("[data-testid='tax-check-row-PPN_DPP']");
         assertThat(dpp.locator("[data-testid='row-status']")).hasAttribute("data-status", "DIFFERENCE");
-        assertThat(dpp.locator("[data-testid='row-book']")).hasText("5.000.000");
-        assertThat(dpp.locator("[data-testid='row-reported']")).hasText("4.000.000");
-        assertThat(dpp.locator("[data-testid='row-djp']")).hasText("4.000.000");
-        assertThat(dpp.locator("[data-testid='row-difference']")).hasText("-1.000.000");
-        assertThat(page.locator("[data-testid='import-faktur-keluaran']")).containsText("1 baris");
-        assertThat(page.locator("[data-testid='import-buku-besar']")).containsText("belum diimpor");
+        assertThat(dpp.locator("[data-testid='row-book']")).hasText("Rp 5.000.000");
+        assertThat(dpp.locator("[data-testid='row-reported']")).hasText("Rp 4.000.000");
+        assertThat(dpp.locator("[data-testid='row-djp']")).hasText("Rp 4.000.000");
+        assertThat(dpp.locator("[data-testid='row-difference']")).hasText("−Rp 1.000.000");
+        assertThat(page.locator("[data-testid='import-faktur-keluaran']")).containsText("1 row");
+        assertThat(page.locator("[data-testid='import-buku-besar']")).containsText("Not imported");
 
         dpp.locator("[data-testid='row-explanation-input']").fill("Faktur 1.000.000 terbit April");
         dpp.locator("[data-testid='btn-save-explanation']").click();
-        assertThat(page.locator("[data-testid='flash-success']")).containsText("Penjelasan disimpan");
+        assertThat(page.locator("[data-testid='flash-success']")).containsText("Explanation saved");
         assertThat(page.locator("[data-testid='tax-check-row-PPN_DPP'] [data-testid='row-explanation-input']"))
                 .hasValue("Faktur 1.000.000 terbit April");
 

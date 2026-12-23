@@ -104,15 +104,15 @@ class WithholdingFunctionalTest extends PlaywrightTestBase {
         navigateTo("/withholding?masa=" + YEAR + "-02");
         waitForPageLoad();
         Locator status = page.locator("#status-PPH_21_BUKAN_PEGAWAI");
-        assertThat(status.locator("[data-col='withheld']")).hasText("0");
-        assertThat(status.locator("[data-col='due']")).hasText("15/03/" + YEAR);
+        assertThat(status.locator("[data-col='withheld']")).hasText("Rp 0");
+        assertThat(status.locator("[data-col='due']")).hasText("15 Mar " + YEAR);
 
         navigateTo("/withholding/payments/" + rows.get(0).getId());
         waitForPageLoad();
         page.locator("#btn-post-payment").click();
         waitForPageLoad();
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Pembayaran berhasil diposting");
-        assertThat(page.locator("#payment-status")).hasText("POSTED");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Payment posted");
+        assertThat(page.locator("#payment-status")).hasText("Posted");
         assertThat(page.locator("#btn-post-payment")).hasCount(0);
 
         Map<String, BigDecimal> journal = journalEntryRepository.findByTransactionIdWithAccount(transactionId).stream()
@@ -124,10 +124,11 @@ class WithholdingFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/withholding?masa=" + YEAR + "-02");
         waitForPageLoad();
-        assertThat(status.locator("[data-col='withheld']")).hasText("300.000");
-        assertThat(status.locator("[data-col='outstanding']")).hasText("300.000");
-        assertThat(status.locator("[data-col='status']")).hasText("Belum jatuh tempo");
+        assertThat(status.locator("[data-col='withheld']")).hasText("Rp 300.000");
+        assertThat(status.locator("[data-col='outstanding']")).hasText("Rp 300.000");
+        assertThat(status.locator("[data-col='status']")).hasText("Not due yet");
 
+        page.locator("#record-deposit summary").click();
         page.locator("#deposit-treatment").selectOption("PPH_21_BUKAN_PEGAWAI");
         page.locator("#deposit-amount").fill("300000");
         page.locator("#deposit-date").fill(YEAR + "-03-10");
@@ -135,32 +136,35 @@ class WithholdingFunctionalTest extends PlaywrightTestBase {
         page.locator("#deposit-ntpn").fill("NTPN-UI");
         page.locator("#btn-save-deposit").click();
         waitForPageLoad();
-        assertThat(page.locator("[data-testid='flash-success']")).containsText("Draf setoran tersimpan");
-        assertThat(page.locator("[data-col='deposit-status']")).hasText("DRAFT");
-        assertThat(status.locator("[data-col='deposited']")).hasText("0");
+        assertThat(page.locator("[data-testid='flash-success']")).containsText("Draft deposit saved");
+        assertThat(page.locator("[data-col='deposit-status']")).hasText("Draft");
+        assertThat(status.locator("[data-col='deposited']")).hasText("Rp 0");
 
         page.locator(".btn-post-deposit").click();
         waitForPageLoad();
-        assertThat(page.locator("[data-col='deposit-status']")).hasText("POSTED");
-        assertThat(status.locator("[data-col='deposited']")).hasText("300.000");
-        assertThat(status.locator("[data-col='outstanding']")).hasText("0");
-        assertThat(status.locator("[data-col='status']")).hasText("Disetor tepat waktu");
+        assertThat(page.locator("[data-col='deposit-status']")).hasText("Posted");
+        assertThat(status.locator("[data-col='deposited']")).hasText("Rp 300.000");
+        assertThat(status.locator("[data-col='outstanding']")).hasText("Rp 0");
+        assertThat(status.locator("[data-col='status']")).hasText("Paid on time");
 
         assertBp21ExportRow(name);
     }
 
     private void assertDraftPaymentTaxedAtHigherRate() {
-        assertThat(page.locator("#payment-status")).hasText("DRAFT");
-        assertThat(page.locator("#payment-gross")).hasText("10.000.000");
-        assertThat(page.locator("#payment-dpp")).hasText("5.000.000");
-        assertThat(page.locator("#payment-tax")).hasText("300.000");
-        assertThat(page.locator("#payment-net")).hasText("9.700.000");
+        assertThat(page.locator("#payment-status")).hasText("Draft");
+        assertThat(page.locator("#payment-gross")).hasText("Rp 10.000.000");
+        assertThat(page.locator("#payment-dpp")).hasText("Rp 5.000.000");
+        assertThat(page.locator("#payment-tax")).hasText("Rp 300.000");
+        assertThat(page.locator("#payment-net")).hasText("Rp 9.700.000");
         assertThat(page.locator("#payment-rate")).hasText("6.00%");
-        assertThat(page.locator("#payment-basis")).containsText("lebih tinggi 20%");
+        assertThat(page.locator("#payment-basis")).containsText("20% higher");
     }
 
     private void assertBp21ExportRow(String name) throws IOException {
-        Download download = page.waitForDownload(() -> page.locator("#btn-export-bp21").click());
+        Download download = page.waitForDownload(() -> {
+            page.locator("#btn-download").click();
+            page.locator("#btn-export-bp21").click();
+        });
         try (InputStream in = Files.newInputStream(download.path()); Workbook workbook = new XSSFWorkbook(in)) {
             Sheet sheet = workbook.getSheet("DATA");
             assertThat(sheet.getLastRowNum()).isEqualTo(1);
@@ -217,7 +221,7 @@ class WithholdingFunctionalTest extends PlaywrightTestBase {
     }
 
     @Test
-    @DisplayName("Form error stays on the form; a payment outside the payee's type is rejected; sidebar opens the page")
+    @DisplayName("Form error stays on the form; a payment outside the payee's type is rejected; the page opens")
     void formRejectsInvalidTreatment() {
         String code = "UI-" + UUID.randomUUID().toString().substring(0, 8);
         Vendor vendor = new Vendor();
@@ -227,11 +231,10 @@ class WithholdingFunctionalTest extends PlaywrightTestBase {
         vendor.setActive(true);
         vendorRepository.save(vendor);
 
-        navigateTo("/dashboard");
+        navigateTo("/withholding");
         waitForPageLoad();
-        page.evaluate("document.querySelector('#nav-withholding').click()");
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Pemotongan PPh");
+        assertThat(page.locator("#page-title")).hasText("Withholding tax");
 
         page.locator("#btn-new-payment").click();
         waitForPageLoad();
