@@ -56,16 +56,16 @@ public class StatementService {
 
     public CurrentAccountStatement generateShareholderStatement(UUID accountId, LocalDate dateFrom, LocalDate dateTo) {
         if (dateFrom == null || dateTo == null) {
-            throw new IllegalArgumentException("Tanggal awal dan akhir wajib diisi");
+            throw new IllegalArgumentException("Enter the start date and the end date");
         }
         if (dateTo.isBefore(dateFrom)) {
-            throw new IllegalArgumentException("Tanggal akhir sebelum tanggal awal");
+            throw new IllegalArgumentException("The end date is before the start date");
         }
         ChartOfAccount account = accountRepository.findById(accountId)
-                .orElseThrow(() -> new EntityNotFoundException("Akun tidak ditemukan: " + accountId));
+                .orElseThrow(() -> new EntityNotFoundException("Account not found: " + accountId));
         if (account.getCloseCheckRole() != CloseCheckRole.SHAREHOLDER_CURRENT) {
-            throw new IllegalArgumentException("Akun " + account.getAccountCode()
-                    + " bukan rekening koran pemegang saham/direksi");
+            throw new IllegalArgumentException("Account " + account.getAccountCode()
+                    + " is not a shareholder or director account");
         }
         BigDecimal opening = journalEntryRepository.sumCreditBeforeDate(accountId, dateFrom)
                 .subtract(journalEntryRepository.sumDebitBeforeDate(accountId, dateFrom));

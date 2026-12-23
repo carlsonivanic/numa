@@ -1,61 +1,49 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/main :: layout('Pembayaran Payroll dari Mutasi Bank', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout('Payroll payment from bank line', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
 <head>
-    <title>Pembayaran Payroll dari Mutasi Bank</title>
+    <title>Payroll payment from bank line</title>
 </head>
 <body>
-    <h1 id="page-title">Pembayaran Payroll dari Mutasi Bank</h1>
+    <div id="page-head" class="n-head">
+        <h1 id="page-title">Payroll payment from bank line</h1>
+    </div>
 
-    <section class="space-y-6">
-        <div th:if="${errorMessage}" id="error-message" data-testid="error-message" class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg" th:text="${errorMessage}">Error</div>
+    <section class="n-stack n-narrow">
+        <div th:if="${errorMessage}" id="error-message" data-testid="error-message" role="alert" class="n-notice n-bad"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#warning-circle"/></svg><span th:text="${errorMessage}">Error</span></div>
 
-        <div class="bg-white rounded-lg shadow p-4 text-sm space-y-1" data-testid="bank-line">
-            <p th:text="|Mutasi baris ${item.lineNumber}: ${#temporals.format(item.transactionDate, 'dd/MM/yyyy')} · ${item.description}|">Mutasi</p>
-            <p>Uang keluar: <span class="font-medium" data-testid="bank-line-amount" th:text="${#numbers.formatDecimal(item.debitAmount, 1, 'COMMA', 0, 'POINT')}">0</span></p>
-            <p class="text-gray-600">Jumlah pembayaran adalah uang keluar dikurangi biaya. Tanggal dan akun bank mengikuti mutasi. Jurnalnya langsung dicocokkan dengan baris ini.</p>
-        </div>
+        <dl class="n-group n-kv" data-testid="bank-line">
+            <div><dt>Bank line</dt><dd th:text="|${item.lineNumber}: ${@ui.date(item.transactionDate)}, ${item.description}|">1</dd></div>
+            <div><dt>Money out</dt><dd data-testid="bank-line-amount" th:text="${@ui.money(item.debitAmount)}">Rp 0</dd></div>
+        </dl>
+        <p class="n-hint">The payment is the money out minus the fee. Date and bank account follow the bank line. The journal is matched to this line.</p>
 
-        <form th:action="@{/payroll/payments/from-bank-line}" method="post"
-              class="bg-white rounded-lg shadow p-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-end" data-testid="bank-line-form">
+        <form th:action="@{/payroll/payments/from-bank-line}" method="post" class="n-group n-form" data-testid="bank-line-form">
             <input type="hidden" name="reconciliationId" th:value="${reconciliationId}">
             <input type="hidden" name="itemId" th:value="${item.id}">
-            <div>
-                <label for="bank-run" class="block text-xs font-medium text-gray-700 mb-1">Payroll</label>
-                <select id="bank-run" name="runId" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
-                    <option value="">Pilih payroll</option>
+            <label class="n-field"><span class="n-label">Payroll</span>
+                <select id="bank-run" name="runId" required class="n-select">
+                    <option value="">Choose a payroll</option>
                     <option th:each="r : ${runPayments}" th:value="${r.run().id}"
-                            th:text="|${r.run().payrollPeriod} (sisa gaji bersih ${#numbers.formatDecimal(r.balance(T(com.artivisi.accountingfinance.entity.PayrollLiability).NET_PAY).outstanding(), 1, 'COMMA', 0, 'POINT')})|">2026-01</option>
-                </select>
-            </div>
-            <div>
-                <label for="bank-liability" class="block text-xs font-medium text-gray-700 mb-1">Hutang</label>
-                <select id="bank-liability" name="liability" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
-                    <option th:each="l : ${liabilities}" th:value="${l.name()}" th:text="${l.label}">Gaji bersih</option>
-                </select>
-            </div>
-            <div>
-                <label for="bank-fee" class="block text-xs font-medium text-gray-700 mb-1">Biaya Transfer</label>
-                <input id="bank-fee" type="number" name="feeAmount" min="0" step="0.01" value="0" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
-            </div>
-            <div>
-                <label for="bank-fee-account" class="block text-xs font-medium text-gray-700 mb-1">Akun Biaya (jika ada biaya)</label>
-                <select id="bank-fee-account" name="feeAccountCode" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                            th:text="|${r.run().payrollPeriod} (net salary left ${@ui.money(r.balance(T(com.artivisi.accountingfinance.entity.PayrollLiability).NET_PAY).outstanding())})|">2026-01</option>
+                </select></label>
+            <label class="n-field"><span class="n-label">Debt that is paid</span>
+                <select id="bank-liability" name="liability" required class="n-select">
+                    <option th:each="l : ${liabilities}" th:value="${l.name()}" th:text="${@ui.label(l)}">Net salary</option>
+                </select></label>
+            <label class="n-field"><span class="n-label">Transfer fee (Rp)</span>
+                <input id="bank-fee" type="number" name="feeAmount" min="0" step="0.01" value="0" required class="n-input"></label>
+            <label class="n-field"><span class="n-label">Fee account (when there is a fee)</span>
+                <select id="bank-fee-account" name="feeAccountCode" class="n-select">
                     <option value="">-</option>
                     <option th:each="a : ${feeAccounts}" th:value="${a.accountCode}" th:text="|${a.accountCode} ${a.accountName}|">5.9.01</option>
-                </select>
-            </div>
-            <div>
-                <label for="bank-notes" class="block text-xs font-medium text-gray-700 mb-1">Catatan</label>
-                <input id="bank-notes" type="text" name="notes" maxlength="1000" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
-            </div>
-            <div class="flex items-center gap-3">
-                <label class="flex items-center gap-1 text-xs text-gray-700">
-                    <input id="bank-autopost" type="checkbox" name="autoPost" value="true"> Langsung posting
-                </label>
-                <button type="submit" id="btn-pay-from-bank" class="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm hover:bg-primary-700">Catat dan Cocokkan</button>
-            </div>
+                </select></label>
+            <label class="n-field"><span class="n-label">Notes (optional)</span>
+                <input id="bank-notes" type="text" name="notes" maxlength="1000" class="n-input"></label>
+            <label class="n-check"><input id="bank-autopost" type="checkbox" name="autoPost" value="true"> Post now</label>
+            <div class="n-form-foot"><button type="submit" id="btn-pay-from-bank" class="n-btn n-btn-primary">Record and match</button></div>
         </form>
     </section>
 </body>

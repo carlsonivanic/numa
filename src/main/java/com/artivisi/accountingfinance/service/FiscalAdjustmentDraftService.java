@@ -123,7 +123,7 @@ public class FiscalAdjustmentDraftService {
             FiscalTreatment treatment = flag.getAccount().getFiscalTreatment();
             if (treatment == FiscalTreatment.NON_DEDUCTIBLE || treatment == FiscalTreatment.CONDITIONAL) {
                 flagsCoveredByAccount.add(flag.getTransaction().getTransactionNumber() + " "
-                        + flag.getAccount().getAccountCode() + " (akun " + treatment + ")");
+                        + flag.getAccount().getAccountCode() + " (account " + treatment + ")");
             } else if (!alreadyConfirmed.contains(flag.getTransaction().getId())) {
                 groups.computeIfAbsent(new FlagGroup(flag.getAccount(), flag.getPasal(),
                         flag.getAdjustmentCategory(), flag.getAdjustmentDirection()), k -> new ArrayList<>()).add(flag);
@@ -135,7 +135,7 @@ public class FiscalAdjustmentDraftService {
             FiscalAdjustment draft = new FiscalAdjustment();
             draft.setYear(year);
             draft.setDescription(group.account().getAccountCode() + " " + group.account().getAccountName()
-                    + " (transaksi ditandai)");
+                    + " (marked entries)");
             draft.setAdjustmentCategory(group.category());
             draft.setAdjustmentDirection(group.direction());
             draft.setAccountCode(group.account().getAccountCode());
@@ -152,7 +152,7 @@ public class FiscalAdjustmentDraftService {
                 total = total.add(link.getAmount());
             }
             draft.setAmount(total);
-            draft.setNotes("Transaksi yang ditandai koreksi fiskal: " + members.stream()
+            draft.setNotes("Entries marked for fiscal correction: " + members.stream()
                     .map(f -> f.getTransaction().getTransactionNumber()).collect(Collectors.joining(", ")) + ".");
             drafts.add(fiscalAdjustmentRepository.save(draft));
         });
@@ -162,17 +162,17 @@ public class FiscalAdjustmentDraftService {
     @Transactional
     public FiscalAdjustment confirm(UUID id, BigDecimal reviewedAmount) {
         FiscalAdjustment adjustment = fiscalAdjustmentRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Koreksi fiskal tidak ditemukan: " + id));
+                .orElseThrow(() -> new EntityNotFoundException("Fiscal correction not found: " + id));
         if (adjustment.getStatus() != FiscalAdjustmentStatus.DRAFT) {
-            throw new IllegalStateException("Koreksi fiskal ini sudah dikonfirmasi");
+            throw new IllegalStateException("This fiscal correction is already confirmed");
         }
         if (reviewedAmount != null) {
             if (reviewedAmount.signum() <= 0) {
-                throw new IllegalArgumentException("Jumlah koreksi harus positif");
+                throw new IllegalArgumentException("The correction amount must be positive");
             }
             if (!adjustment.getLinks().isEmpty() && reviewedAmount.compareTo(adjustment.getAmount()) != 0) {
-                throw new IllegalArgumentException("Koreksi ini tertaut ke transaksi dengan jumlah " + adjustment.getAmount()
-                        + "; ubah tautannya, bukan jumlahnya");
+                throw new IllegalArgumentException("This correction is linked to entries with amount " + adjustment.getAmount()
+                        + "; change the links, not the amount");
             }
             adjustment.setAmount(reviewedAmount);
         }
@@ -194,11 +194,11 @@ public class FiscalAdjustmentDraftService {
         draft.setSource(FiscalAdjustmentSource.GENERATED);
         if (treatment == FiscalTreatment.CONDITIONAL) {
             draft.setPasal(PASAL_CONDITIONAL);
-            draft.setNotes("Akun bersyarat. Saldo " + balance + ", natura dengan penerima " + benefit
-                    + ", koreksi terkonfirmasi " + already + ". Periksa syarat pembebanannya sebelum konfirmasi.");
+            draft.setNotes("Conditional account. Balance " + balance + ", benefits in kind with receivers " + benefit
+                    + ", confirmed corrections " + already + ". Check the deduction conditions before you confirm.");
         } else {
             draft.setPasal(PASAL_NON_DEDUCTIBLE);
-            draft.setNotes("Akun tidak dapat dikurangkan. Saldo " + balance + ", koreksi terkonfirmasi " + already + ".");
+            draft.setNotes("Non-deductible account. Balance " + balance + ", confirmed corrections " + already + ".");
         }
         return draft;
     }

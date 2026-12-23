@@ -168,10 +168,10 @@ public class DecisionRequestService {
     public DecisionRequest create(CreateInput input, Actor actor) {
         requireManage(actor);
         if (input.type() == null) {
-            throw new IllegalArgumentException("type wajib diisi");
+            throw new IllegalArgumentException("type is required");
         }
         if (input.visibility() == null) {
-            throw new IllegalArgumentException("visibility wajib diisi (CONSULTANT atau INTERNAL)");
+            throw new IllegalArgumentException("visibility is required (CONSULTANT or INTERNAL)");
         }
         DecisionSubjectResolver.Subject subject = subjectResolver.resolve(input.subjectType(), input.subjectId(),
                 blankToNull(input.subjectRef()));
@@ -205,10 +205,10 @@ public class DecisionRequestService {
         boolean answered = request.getStatus() == DecisionRequestStatus.ANSWERED
                 || request.getStatus() == DecisionRequestStatus.REJECTED;
         if (!request.isAwaitingAnswer() && !answered) {
-            throw new IllegalStateException("Permintaan berstatus " + request.getStatus().getIndonesianName()
-                    + " tidak dapat direvisi");
+            throw new IllegalStateException("You cannot do this: the request status is " + request.getStatus().name().toLowerCase()
+                    + "");
         }
-        refuseWithDraft(request, "direvisi");
+        refuseWithDraft(request, "revise");
         DecisionSubjectResolver.Subject subject = subjectResolver.resolve(request.getSubjectType(),
                 request.getSubjectId(), request.getSubjectRef());
         request.setSubjectLabel(truncate(subject.label(), 255));
@@ -233,10 +233,10 @@ public class DecisionRequestService {
         requireManage(actor);
         DecisionRequest request = load(id, actor);
         if (request.getStatus() != DecisionRequestStatus.ANSWERED && request.getStatus() != DecisionRequestStatus.REJECTED) {
-            throw new IllegalStateException("Hanya jawaban berstatus Dijawab atau Ditolak yang dapat dipertanyakan");
+            throw new IllegalStateException("You can only question an answered or rejected request");
         }
-        requireText(comment, "Komentar");
-        refuseWithDraft(request, "dipertanyakan");
+        requireText(comment, "Comment");
+        refuseWithDraft(request, "question");
         request.clearAnswer();
         request.setStatus(DecisionRequestStatus.REOPENED);
         request.setUpdatedBy(actor.username());
@@ -248,11 +248,11 @@ public class DecisionRequestService {
         requireManage(actor);
         DecisionRequest request = load(id, actor);
         if (request.getStatus() == DecisionRequestStatus.EXECUTED || request.getStatus() == DecisionRequestStatus.WITHDRAWN) {
-            throw new IllegalStateException("Permintaan berstatus " + request.getStatus().getIndonesianName()
-                    + " tidak dapat ditarik");
+            throw new IllegalStateException("You cannot do this: the request status is " + request.getStatus().name().toLowerCase()
+                    + "");
         }
-        requireText(reason, "Alasan");
-        refuseWithDraft(request, "ditarik");
+        requireText(reason, "Reason");
+        refuseWithDraft(request, "withdraw");
         request.setStatus(DecisionRequestStatus.WITHDRAWN);
         request.setUpdatedBy(actor.username());
         appendEvent(request, DecisionEventType.WITHDRAWN, reason.trim(), null, null, actor);
@@ -262,9 +262,9 @@ public class DecisionRequestService {
     public void comment(UUID id, String text, Actor actor) {
         DecisionRequest request = load(id, actor);
         if (!actor.canManage() && !mayAnswer(request, actor)) {
-            throw new org.springframework.security.access.AccessDeniedException("Tidak berhak mengomentari permintaan ini");
+            throw new org.springframework.security.access.AccessDeniedException("You cannot comment on this request");
         }
-        requireText(text, "Komentar");
+        requireText(text, "Comment");
         appendEvent(request, DecisionEventType.COMMENT, text.trim(), null, null, actor);
     }
 
@@ -273,15 +273,15 @@ public class DecisionRequestService {
         requireManage(actor);
         DecisionRequest request = load(id, actor);
         if (request.getStatus() != DecisionRequestStatus.ANSWERED && request.getStatus() != DecisionRequestStatus.EXECUTED) {
-            throw new IllegalStateException("Transaksi hasil hanya dapat ditautkan pada permintaan yang sudah dijawab");
+            throw new IllegalStateException("You can only link a result entry to an answered request");
         }
         if (transactionId == null) {
-            throw new IllegalArgumentException("transactionId wajib diisi");
+            throw new IllegalArgumentException("transactionId is required");
         }
         Transaction transaction = transactionRepository.findById(transactionId)
-                .orElseThrow(() -> new EntityNotFoundException("Transaksi tidak ditemukan: " + transactionId));
+                .orElseThrow(() -> new EntityNotFoundException("Entry not found: " + transactionId));
         if (linkRepository.existsByRequestIdAndTransactionId(id, transactionId)) {
-            throw new IllegalStateException("Transaksi sudah tertaut pada permintaan ini");
+            throw new IllegalStateException("This entry is already linked to the request");
         }
         DecisionRequestTransaction link = new DecisionRequestTransaction();
         link.setRequest(request);
@@ -298,13 +298,13 @@ public class DecisionRequestService {
         requireManage(actor);
         DecisionRequest request = load(id, actor);
         if (request.getStatus() != DecisionRequestStatus.ANSWERED) {
-            throw new IllegalStateException("Hanya permintaan berstatus Dijawab yang dapat diselesaikan");
+            throw new IllegalStateException("You can only complete an answered request");
         }
-        requireText(note, "Catatan pelaksanaan");
+        requireText(note, "Completion note");
         Optional<Transaction> draft = pendingDraft(id);
         if (draft.isPresent()) {
-            throw new IllegalStateException("Jawaban ini membuat draft " + label(draft.get())
-                    + "; permintaan selesai saat draft diposting");
+            throw new IllegalStateException("This answer makes draft " + label(draft.get())
+                    + "; the request is completed when the draft is posted");
         }
         markExecuted(request, actor.username(), note.trim(), null);
         return request;
@@ -321,21 +321,21 @@ public class DecisionRequestService {
         if (!mayAnswer(request, actor)) {
             throw new org.springframework.security.access.AccessDeniedException(
                     request.getVisibility() == DecisionVisibility.INTERNAL
-                            ? "Permintaan internal dijawab oleh pemilik/akuntan"
-                            : "Permintaan ini dijawab oleh konsultan");
+                            ? "The owner or accountant answers an internal request"
+                            : "The consultant answers this request");
         }
         if (!request.isAwaitingAnswer()) {
-            throw new IllegalStateException("Permintaan sudah " + request.getStatus().getIndonesianName().toLowerCase()
-                    + "; jawaban kedua ditolak");
+            throw new IllegalStateException("The request is already " + request.getStatus().name().toLowerCase()
+                    + "; a second answer is not allowed");
         }
         if (input.kind() == null) {
-            throw new IllegalArgumentException("Jenis jawaban wajib diisi");
+            throw new IllegalArgumentException("Choose an answer type");
         }
         DecisionSubjectResolver.Subject subject = subjectResolver.resolve(request.getSubjectType(),
                 request.getSubjectId(), request.getSubjectRef());
         if (!subject.fingerprint().equals(request.getSubjectFingerprint())) {
-            throw new IllegalStateException("Subjek " + request.getSubjectLabel()
-                    + " berubah sejak permintaan dibuat; minta penyusun merevisi permintaan sebelum dijawab");
+            throw new IllegalStateException("Subject " + request.getSubjectLabel()
+                    + " changed after the request was made; ask the author to revise the request before you answer");
         }
         DecisionOption executed = validateAnswer(request, input);
         request.setAnswerKind(input.kind());
@@ -373,7 +373,7 @@ public class DecisionRequestService {
                 .map(DecisionRequestTransaction::getRequest)
                 .filter(r -> r.getStatus() == DecisionRequestStatus.ANSWERED)
                 .forEach(r -> markExecuted(r, transaction.getPostedBy(),
-                        "Draft " + transaction.getTransactionNumber() + " diposting", transaction.getId()));
+                        "Draft " + transaction.getTransactionNumber() + " posted", transaction.getId()));
     }
 
     // ==================== Internals ====================
@@ -415,41 +415,41 @@ public class DecisionRequestService {
         return switch (input.kind()) {
             case OPTION -> {
                 if (type != DecisionRequestType.JOURNAL_OPTIONS && type != DecisionRequestType.VALUE_CHOICE) {
-                    throw new IllegalArgumentException("Memilih opsi hanya untuk " + DecisionRequestType.JOURNAL_OPTIONS
-                            + " dan " + DecisionRequestType.VALUE_CHOICE);
+                    throw new IllegalArgumentException("You can choose an option only for " + DecisionRequestType.JOURNAL_OPTIONS
+                            + " and " + DecisionRequestType.VALUE_CHOICE);
                 }
                 if (blankToNull(input.option()) == null) {
-                    throw new IllegalArgumentException("Opsi wajib dipilih");
+                    throw new IllegalArgumentException("Choose an option");
                 }
                 yield request.option(input.option().trim())
-                        .orElseThrow(() -> new IllegalArgumentException("Opsi tidak dikenal: " + input.option()));
+                        .orElseThrow(() -> new IllegalArgumentException("Unknown option: " + input.option()));
             }
             case VALUE -> {
                 if (type != DecisionRequestType.VALUE_CHOICE || !request.isAllowTypedValue()) {
-                    throw new IllegalArgumentException("Permintaan ini tidak menerima nilai isian");
+                    throw new IllegalArgumentException("This request does not accept a typed value");
                 }
-                requireText(input.value(), "Nilai");
+                requireText(input.value(), "Value");
                 yield null;
             }
             case ACCEPT -> {
                 if (type != DecisionRequestType.PROPOSAL_REVIEW) {
-                    throw new IllegalArgumentException("Menerima usulan hanya untuk " + DecisionRequestType.PROPOSAL_REVIEW);
+                    throw new IllegalArgumentException("You can accept a proposal only for " + DecisionRequestType.PROPOSAL_REVIEW);
                 }
                 yield request.getOptions().getFirst();
             }
             case CORRECTION -> {
                 if (type != DecisionRequestType.PROPOSAL_REVIEW) {
-                    throw new IllegalArgumentException("Koreksi usulan hanya untuk " + DecisionRequestType.PROPOSAL_REVIEW);
+                    throw new IllegalArgumentException("You can correct a proposal only for " + DecisionRequestType.PROPOSAL_REVIEW);
                 }
-                requireText(input.text(), "Koreksi");
+                requireText(input.text(), "Correction");
                 yield null;
             }
             case TEXT -> {
-                requireText(input.text(), "Jawaban");
+                requireText(input.text(), "Answer");
                 yield null;
             }
             case REJECT -> {
-                requireText(input.text(), "Alasan penolakan");
+                requireText(input.text(), "Rejection reason");
                 yield null;
             }
         };
@@ -478,8 +478,8 @@ public class DecisionRequestService {
     private void applyContent(DecisionRequest request, String title, String context, List<LinkInput> links,
                               String recommendation, String recommendationNote, Boolean allowTypedValue,
                               List<OptionInput> options) {
-        requireText(title, "Judul");
-        requireText(context, "Konteks");
+        requireText(title, "Title");
+        requireText(context, "Context");
         if (title.trim().length() > 255) {
             throw new IllegalArgumentException("Judul maksimal 255 karakter");
         }
@@ -494,7 +494,7 @@ public class DecisionRequestService {
             String key = String.valueOf(OPTION_KEYS.charAt(i));
             DecisionOption option = buildOption(request.getRequestType(), optionInputs.get(i), key);
             if (option.value() != null && !values.add(option.value())) {
-                throw new IllegalArgumentException("Opsi " + key + ": nilai " + option.value() + " sudah ada di opsi lain");
+                throw new IllegalArgumentException("Option " + key + ": value " + option.value() + " is already in another option");
             }
             option.setOptionOrder(i + 1);
             option.setRequest(request);
@@ -502,7 +502,7 @@ public class DecisionRequestService {
         }
         String recommended = blankToNull(recommendation) == null ? null : recommendation.trim();
         if (recommended != null && request.option(recommended).isEmpty()) {
-            throw new IllegalArgumentException("Rekomendasi " + recommended + " bukan kunci opsi (A, B, ...)");
+            throw new IllegalArgumentException("Recommendation " + recommended + " is not an option key (A, B, ...)");
         }
         request.setRecommendation(recommended);
         request.setRecommendationNote(blankToNull(recommendationNote) == null ? null : recommendationNote.trim());
@@ -511,12 +511,12 @@ public class DecisionRequestService {
     private static boolean validateAllowTyped(DecisionRequestType type, Boolean allowTypedValue) {
         if (type == DecisionRequestType.VALUE_CHOICE) {
             if (allowTypedValue == null) {
-                throw new IllegalArgumentException("allowTypedValue wajib diisi untuk " + type);
+                throw new IllegalArgumentException("allowTypedValue is required for " + type);
             }
             return allowTypedValue;
         }
         if (Boolean.TRUE.equals(allowTypedValue)) {
-            throw new IllegalArgumentException("allowTypedValue hanya untuk " + DecisionRequestType.VALUE_CHOICE);
+            throw new IllegalArgumentException("allowTypedValue is only for " + DecisionRequestType.VALUE_CHOICE);
         }
         return false;
     }
@@ -528,23 +528,23 @@ public class DecisionRequestService {
         switch (type) {
             case JOURNAL_OPTIONS -> {
                 if (count < 2) {
-                    throw new IllegalArgumentException(type + " memerlukan minimal 2 opsi; satu usulan menggunakan "
+                    throw new IllegalArgumentException(type + " needs at least 2 options; for one proposal use "
                             + DecisionRequestType.PROPOSAL_REVIEW);
                 }
             }
             case PROPOSAL_REVIEW -> {
                 if (count != 1) {
-                    throw new IllegalArgumentException(type + " memerlukan tepat 1 usulan");
+                    throw new IllegalArgumentException(type + " needs exactly 1 proposal");
                 }
             }
             case VALUE_CHOICE -> {
                 if (count == 0 && !allowTypedValue) {
-                    throw new IllegalArgumentException(type + " tanpa opsi memerlukan allowTypedValue=true");
+                    throw new IllegalArgumentException(type + " without options needs allowTypedValue=true");
                 }
             }
             case FREE_TEXT -> {
                 if (count != 0) {
-                    throw new IllegalArgumentException(type + " tidak memiliki opsi");
+                    throw new IllegalArgumentException(type + " has no options");
                 }
             }
         }
@@ -552,9 +552,9 @@ public class DecisionRequestService {
 
     private DecisionOption buildOption(DecisionRequestType type, OptionInput input, String key) {
         if (input == null) {
-            throw new IllegalArgumentException("Opsi " + key + " kosong");
+            throw new IllegalArgumentException("Option " + key + " is empty");
         }
-        requireText(input.label(), "Opsi " + key + ": label");
+        requireText(input.label(), "Option " + key + ": label");
         boolean hasJournal = input.journal() != null;
         boolean hasValue = blankToNull(input.value()) != null;
         boolean hasData = input.data() != null && !input.data().isEmpty();
@@ -562,13 +562,13 @@ public class DecisionRequestService {
         switch (type) {
             case JOURNAL_OPTIONS -> {
                 if (!hasJournal || hasValue || hasData) {
-                    throw new IllegalArgumentException("Opsi " + key + ": " + type + " memerlukan journal saja");
+                    throw new IllegalArgumentException("Option " + key + ": " + type + " needs a journal only");
                 }
                 payload.put(DecisionOption.JOURNAL, journalPayload(input.journal(), key));
             }
             case PROPOSAL_REVIEW -> {
                 if (hasJournal == hasData || hasValue) {
-                    throw new IllegalArgumentException("Usulan memerlukan journal atau data, salah satu");
+                    throw new IllegalArgumentException("A proposal needs a journal or data, one of them");
                 }
                 if (hasJournal) {
                     payload.put(DecisionOption.JOURNAL, journalPayload(input.journal(), key));
@@ -578,7 +578,7 @@ public class DecisionRequestService {
             }
             case VALUE_CHOICE -> {
                 if (!hasValue || hasJournal || hasData) {
-                    throw new IllegalArgumentException("Opsi " + key + ": " + type + " memerlukan value saja");
+                    throw new IllegalArgumentException("Option " + key + ": " + type + " needs a value only");
                 }
                 payload.put(DecisionOption.VALUE, input.value().trim());
             }
@@ -610,19 +610,19 @@ public class DecisionRequestService {
     }
 
     private void validateJournal(JournalInput journal, String key) {
-        String prefix = "Opsi " + key + ": ";
+        String prefix = "Option " + key + ": ";
         if (journal.transactionDate() == null) {
-            throw new IllegalArgumentException(prefix + "tanggal jurnal wajib diisi");
+            throw new IllegalArgumentException(prefix + "enter the journal date");
         }
-        requireText(journal.description(), prefix + "keterangan jurnal");
+        requireText(journal.description(), prefix + "journal description");
         Optional<FiscalPeriod> period = fiscalPeriodService.findByDate(journal.transactionDate());
         if (period.isPresent() && !period.get().canPostJournalEntry()) {
-            throw new IllegalArgumentException(prefix + "tanggal jurnal " + journal.transactionDate() + " jatuh di periode "
-                    + period.get().getPeriodDisplayName() + " yang berstatus " + period.get().getStatus().getIndonesianName()
-                    + "; jurnal hanya untuk periode terbuka");
+            throw new IllegalArgumentException(prefix + "journal date " + journal.transactionDate() + " is in period "
+                    + period.get().getPeriodDisplayName() + " with status " + period.get().getStatus().name().toLowerCase()
+                    + "; journals are only for open periods");
         }
         if (journal.transactionDate().isAfter(LocalDate.now(ZoneId.systemDefault()))) {
-            throw new IllegalArgumentException(prefix + "tanggal jurnal " + journal.transactionDate() + " di masa depan");
+            throw new IllegalArgumentException(prefix + "journal date " + journal.transactionDate() + " is in the future");
         }
         try {
             transactionApiService.validateJournalLines(journal.lines());
@@ -653,7 +653,7 @@ public class DecisionRequestService {
             List<JournalLineView> lines = input.lines().stream().map(l -> {
                 ChartOfAccount a = accounts.get(l.accountId());
                 if (a == null) {
-                    throw new IllegalStateException("Akun opsi " + option.getOptionKey() + " tidak ditemukan: " + l.accountId());
+                    throw new IllegalStateException("Account of option " + option.getOptionKey() + " not found: " + l.accountId());
                 }
                 return new JournalLineView(a.getId(), a.getAccountCode(), a.getAccountName(),
                         a.getFiscalTreatment() == null ? null : a.getFiscalTreatment().getIndonesianName(),
@@ -686,11 +686,11 @@ public class DecisionRequestService {
         List<Map<String, String>> result = new ArrayList<>();
         for (LinkInput link : links) {
             if (link == null || blankToNull(link.label()) == null || blankToNull(link.url()) == null) {
-                throw new IllegalArgumentException("Tautan konteks memerlukan label dan url");
+                throw new IllegalArgumentException("A context link needs a label and a url");
             }
             String url = link.url().trim();
             if (!url.startsWith("/") || url.startsWith("//")) {
-                throw new IllegalArgumentException("Tautan konteks harus berupa path aplikasi yang diawali /: " + url);
+                throw new IllegalArgumentException("A context link must be an app path that starts with /: " + url);
             }
             Map<String, String> m = new LinkedHashMap<>();
             m.put("label", link.label().trim());
@@ -711,8 +711,8 @@ public class DecisionRequestService {
     private void refuseWithDraft(DecisionRequest request, String action) {
         Optional<Transaction> draft = pendingDraft(request.getId());
         if (draft.isPresent()) {
-            throw new IllegalStateException("Jawaban sudah membuat draft " + label(draft.get())
-                    + "; hapus draft itu dulu sebelum permintaan " + action);
+            throw new IllegalStateException("The answer already made draft " + label(draft.get())
+                    + "; delete that draft before you " + action + " the request");
         }
     }
 
@@ -724,10 +724,10 @@ public class DecisionRequestService {
     private DecisionRequest load(UUID id, Actor actor) {
         requireView(actor);
         DecisionRequest request = requestRepository.findWithOptions(id)
-                .orElseThrow(() -> new EntityNotFoundException("Permintaan keputusan tidak ditemukan: " + id));
+                .orElseThrow(() -> new EntityNotFoundException("Decision request not found: " + id));
         if (!visibleTo(actor).contains(request.getVisibility())) {
             // Internal requests do not exist for the consultant
-            throw new EntityNotFoundException("Permintaan keputusan tidak ditemukan: " + id);
+            throw new EntityNotFoundException("Decision request not found: " + id);
         }
         return request;
     }
@@ -742,13 +742,13 @@ public class DecisionRequestService {
 
     private static void requireView(Actor actor) {
         if (!actor.canView()) {
-            throw new org.springframework.security.access.AccessDeniedException("Tidak berhak melihat permintaan keputusan");
+            throw new org.springframework.security.access.AccessDeniedException("You cannot view decision requests");
         }
     }
 
     private static void requireManage(Actor actor) {
         if (!actor.canManage()) {
-            throw new org.springframework.security.access.AccessDeniedException("Tidak berhak mengelola permintaan keputusan");
+            throw new org.springframework.security.access.AccessDeniedException("You cannot manage decision requests");
         }
     }
 
@@ -766,7 +766,7 @@ public class DecisionRequestService {
 
     private static void requireText(String value, String field) {
         if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(field + " wajib diisi");
+            throw new IllegalArgumentException(field + " is required");
         }
     }
 

@@ -137,8 +137,8 @@ class ServiceAccountingTest extends PlaywrightTestBase {
         navigateTo("/transactions/new");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Transaksi Baru");
-        assertThat(page.getByText("Pilih Template Jurnal")).isVisible();
+        assertThat(page.locator("#page-title")).hasText("New entry");
+        assertThat(page.getByText("Choose a template")).isVisible();
         Locator option = page.locator("[data-testid='template-option'][href='/transactions/new?templateId="
                 + consulting.getId() + "']");
         assertThat(option).hasCount(1);
@@ -152,7 +152,7 @@ class ServiceAccountingTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/transactions/new?templateId=" + consulting.getId());
-        assertThat(page.getByText("Pilih Template Jurnal")).hasCount(0);
+        assertThat(page.getByText("Choose a template")).hasCount(0);
         assertThat(page.locator("[data-testid='template-option']")).hasCount(0);
         assertThat(page.locator("#amount")).isEditable();
         assertThat(page.locator("#btn-simpan-posting")).isVisible();

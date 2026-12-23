@@ -79,7 +79,7 @@ abstract class SellerTestBase extends PlaywrightTestBase {
         waitForPageLoad();
         fillMovement(product, date, quantity, reference, "Pembelian " + reference);
         page.locator("#unitCost").fill(String.valueOf(unitCost));
-        return submitMovement("Pembelian berhasil dicatat");
+        return submitMovement("Purchase saved");
     }
 
     /** Records a sale through /inventory/sale and returns the movement id. */
@@ -88,7 +88,7 @@ abstract class SellerTestBase extends PlaywrightTestBase {
         waitForPageLoad();
         fillMovement(product, date, quantity, reference, "Penjualan " + reference);
         page.locator("#unitPrice").fill(String.valueOf(unitPrice));
-        return submitMovement("Penjualan berhasil dicatat");
+        return submitMovement("Sale saved");
     }
 
     /** Records an outbound adjustment (write-off) through /inventory/adjustment and returns the movement id. */
@@ -97,7 +97,7 @@ abstract class SellerTestBase extends PlaywrightTestBase {
         waitForPageLoad();
         page.locator("input[name='inbound'][value='false']").check();
         fillMovement(product, date, quantity, reference, reason);
-        return submitMovement("Penyesuaian berhasil dicatat");
+        return submitMovement("Adjustment saved");
     }
 
     private void fillMovement(Product product, LocalDate date, int quantity, String reference, String notes) {
@@ -135,7 +135,7 @@ abstract class SellerTestBase extends PlaywrightTestBase {
         input.click();
         input.fill(accountCode);
         input.locator("xpath=..").locator("[data-testid='account-picker-result']")
-                .filter(new Locator.FilterOptions().setHasText(accountCode + " — ")).click();
+                .filter(new Locator.FilterOptions().setHas(page.locator("span:text-is('" + accountCode + "')"))).click();
         assertThat(page.locator("input[name='accountMapping[" + lineId + "]']")).hasValue(account(accountCode).getId().toString());
     }
 
@@ -158,7 +158,7 @@ abstract class SellerTestBase extends PlaywrightTestBase {
                         (String) tx.get("reference_number")));
         assertEquals(expectedJournal, journalLines(id), templateName + " journal");
 
-        assertThat(page.getByTestId("status-posted")).hasText("Transaksi Berhasil Diposting");
+        assertThat(page.getByTestId("status-posted")).hasText("Posted");
         assertThat(page.locator("#transaction-number")).hasText((String) tx.get("transaction_number"));
         assertThat(page.getByTestId("template-link")).hasText(templateName);
         List<String> expectedRows = expectedJournal.stream().map(line -> {
@@ -191,7 +191,7 @@ abstract class SellerTestBase extends PlaywrightTestBase {
         for (int i = 0; i < rows.count(); i++) {
             Locator cells = rows.nth(i).locator("> div");
             result.add(page.locator("#entry-account-code-" + i).textContent().trim() + "|"
-                    + cells.nth(1).textContent().trim() + "|" + cells.nth(2).textContent().trim());
+                    + cells.nth(1).innerText().trim().replace('\u00a0', ' ') + "|" + cells.nth(2).innerText().trim().replace('\u00a0', ' '));
         }
         return result.stream().sorted().toList();
     }
@@ -220,7 +220,7 @@ abstract class SellerTestBase extends PlaywrightTestBase {
             throw new IllegalStateException("Not an amount: '" + text + "'");
         }
         long value = Long.parseLong(digits);
-        return text.startsWith("(") || text.startsWith("-") ? -value : value;
+        return text.startsWith("(") || text.startsWith("-") || text.startsWith("\u2212") ? -value : value;
     }
 
     protected Locator reportRow(String rowClass, String accountName) {
@@ -229,6 +229,6 @@ abstract class SellerTestBase extends PlaywrightTestBase {
     }
 
     protected Locator cashFlowItem(String templateName) {
-        return page.locator("span.text-gray-700:text-is('" + templateName + "') + span");
+        return page.locator("dt:text-is('" + templateName + "') + dd");
     }
 }

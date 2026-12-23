@@ -209,7 +209,7 @@ public class InvoiceController {
         try {
             Invoice invoice = toEntity(form);
             Invoice saved = invoiceService.create(invoice, lines);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Invoice berhasil dibuat");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Invoice created");
             return REDIRECT_INVOICES_PREFIX + saved.getInvoiceNumber();
         } catch (IllegalArgumentException e) {
             bindingResult.rejectValue("invoiceNumber", "duplicate", e.getMessage());
@@ -274,7 +274,7 @@ public class InvoiceController {
             Invoice existing = invoiceService.findByInvoiceNumber(invoiceNumber);
             Invoice invoice = toEntity(form);
             invoiceService.update(existing.getId(), invoice, lines);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Invoice berhasil diperbarui");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Invoice saved");
             return REDIRECT_INVOICES_PREFIX + form.getInvoiceNumber();
         } catch (IllegalArgumentException | IllegalStateException e) {
             if (e.getMessage().contains("already exists")) {
@@ -295,7 +295,7 @@ public class InvoiceController {
         try {
             Invoice invoice = invoiceService.findByInvoiceNumber(invoiceNumber);
             invoiceService.send(invoice.getId());
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Invoice berhasil dikirim");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Invoice sent");
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, e.getMessage());
         }
@@ -309,7 +309,7 @@ public class InvoiceController {
 
         if (invoice.getStatus() != InvoiceStatus.SENT && invoice.getStatus() != InvoiceStatus.OVERDUE
                 && invoice.getStatus() != InvoiceStatus.PARTIAL) {
-            redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, "Hanya invoice terkirim, jatuh tempo, atau sebagian yang dapat dibayar");
+            redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, "Only a sent, overdue or partly paid invoice can be paid");
             return REDIRECT_INVOICES_PREFIX + invoiceNumber;
         }
 
@@ -324,7 +324,7 @@ public class InvoiceController {
         try {
             Invoice invoice = invoiceService.findByInvoiceNumber(invoiceNumber);
             invoiceService.markAsPaid(invoice.getId());
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Invoice ditandai sudah dibayar");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Invoice marked as paid");
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, e.getMessage());
         }
@@ -355,7 +355,7 @@ public class InvoiceController {
             payment.setNotes(paymentNotes);
 
             invoiceService.recordPayment(invoice.getId(), payment);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Pembayaran berhasil dicatat");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Payment saved");
         } catch (IllegalStateException | IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, e.getMessage());
         }
@@ -381,7 +381,7 @@ public class InvoiceController {
                     .dpp(dpp)
                     .ppn(ppn)
                     .build());
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Faktur tersimpan");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Faktur saved");
         } catch (IllegalStateException | IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, e.getMessage());
         }
@@ -413,7 +413,7 @@ public class InvoiceController {
                     .taxAmount(taxAmount)
                     .createdBy(CurrentUser.name())
                     .build());
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Bukti potong tersimpan sebagai draf transaksi. Posting transaksinya agar masuk jurnal.");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Bupot saved as a draft entry. Post the entry to put it in the journal.");
         } catch (IllegalStateException | IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, e.getMessage());
         }
@@ -426,7 +426,7 @@ public class InvoiceController {
         try {
             Invoice invoice = invoiceService.findByInvoiceNumber(invoiceNumber);
             invoiceService.cancel(invoice.getId());
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Invoice dibatalkan");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Invoice cancelled");
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, e.getMessage());
         }
@@ -439,7 +439,7 @@ public class InvoiceController {
         try {
             Invoice invoice = invoiceService.findByInvoiceNumber(invoiceNumber);
             invoiceService.delete(invoice.getId());
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Invoice berhasil dihapus");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Invoice deleted");
             return "redirect:/invoices";
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, e.getMessage());

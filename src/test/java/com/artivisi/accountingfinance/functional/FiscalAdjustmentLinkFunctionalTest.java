@@ -76,7 +76,7 @@ class FiscalAdjustmentLinkFunctionalTest extends PlaywrightTestBase {
 
         Map<String, Object> mismatched = adjustment("700000", List.of(link(b, "400000"), link(c, "331042")));
         assertThat(json(api.post("/api/fiscal-adjustments", withBody(token, mismatched)), 400).get("message").asText())
-                .isEqualTo("Jumlah koreksi 700000 tidak sama dengan jumlah transaksi yang ditautkan 731042");
+                .isEqualTo("Correction amount 700000 is not equal to the linked entries total 731042");
 
         JsonNode created = json(api.post("/api/fiscal-adjustments",
                 withBody(token, adjustment("731042", List.of(link(b, "400000"), link(c, "331042"))))), 201);
@@ -112,7 +112,7 @@ class FiscalAdjustmentLinkFunctionalTest extends PlaywrightTestBase {
         }
         assertThat(review).isNotNull();
         assertThat(review.get("reviewRequired").asBoolean()).isTrue();
-        assertThat(review.get("reviewReason").asText()).contains("dibatalkan");
+        assertThat(review.get("reviewReason").asText()).contains("was voided on");
         assertThat(new BigDecimal(review.get("amount").asText())).isEqualByComparingTo("731042");
 
         assertThat(api.delete("/api/fiscal-adjustments/transaction-flags/" + a + "?accountCode=" + DEDUCTIBLE, auth(token)).status())
@@ -184,7 +184,7 @@ class FiscalAdjustmentLinkFunctionalTest extends PlaywrightTestBase {
         navigateTo("/transactions/" + writeOff);
         waitForPageLoad();
         assertThat(page.locator("#fiscal-adjustment-links")).containsText("2206:");
-        assertThat(page.locator("#fiscal-adjustment-links")).containsText("CONFIRMED");
+        assertThat(page.locator("#fiscal-adjustment-links")).containsText("Confirmed");
 
         transactionService.voidTransaction(writeOff, VoidReason.INPUT_ERROR, "uji", "admin");
 

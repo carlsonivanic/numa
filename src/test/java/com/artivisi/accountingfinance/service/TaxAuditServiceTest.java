@@ -276,17 +276,17 @@ class TaxAuditServiceTest {
         assertThat(c.getTaxFiling().getId()).isEqualTo(ppn.getId());
         assertThatThrownBy(() -> inquiryService.create(new TaxInquiryService.NewCase(TaxInquiryType.SP2DK, YEAR, "S-" + token,
                 LocalDate.of(2026, 1, 5), LocalDate.of(2026, 1, 7), "KPP", "x", LocalDate.of(2026, 1, 19), null, null),
-                pdfFile("sp2dk.pdf"), "test")).hasMessage("Kasus SP2DK S-" + token + " sudah ada");
+                pdfFile("sp2dk.pdf"), "test")).hasMessage("Case SP2DK S-" + token + " already exists");
         assertThatThrownBy(() -> inquiryService.create(new TaxInquiryService.NewCase(TaxInquiryType.PEMERIKSAAN, YEAR, "P-" + token,
                 LocalDate.of(2026, 1, 5), LocalDate.of(2026, 1, 7), "KPP", "x", LocalDate.of(2026, 1, 19), null, null),
-                null, "test")).hasMessage("Surat wajib dilampirkan: unggah filenya atau pilih dari register pelaporan pajak");
+                null, "test")).hasMessage("Attach the letter: upload the file or choose it from the tax filing register");
 
         TaxInquiryItem rent = inquiryService.addItem(c.getId(), "Rincian beban sewa", SelfTestLine.RENT_VS_PPH42_DPP, 0, "test");
         TaxInquiryItem bank = inquiryService.addItem(c.getId(), "Rekening koran 2020", null, null, "test");
         assertThat(rent.getItemNo()).isEqualTo(1);
         assertThat(bank.getItemNo()).isEqualTo(2);
         assertThatThrownBy(() -> inquiryService.addItem(c.getId(), "x", SelfTestLine.RENT_VS_PPH42_DPP, 3, "test"))
-                .hasMessage("Bulan 3 tidak berlaku untuk " + SelfTestLine.RENT_VS_PPH42_DPP.getTitle());
+                .hasMessage("Month 3 does not apply to " + SelfTestLine.RENT_VS_PPH42_DPP.getTitle());
 
         TaxInquiryEntry reply = inquiryService.addEntry(c.getId(), TaxInquiryEntryType.REPLY, LocalDate.of(2026, 1, 15),
                 "Surat jawaban nomor 01/2026", rent.getId(), pdfFile("jawaban.pdf"), "test");
@@ -294,7 +294,7 @@ class TaxAuditServiceTest {
         inquiryService.changeDeadline(c.getId(), LocalDate.of(2026, 2, 2), "Perpanjangan disetujui", "test");
         inquiryService.changeStatus(c.getId(), TaxInquiryStatus.RESPONDED, "Jawaban dikirim", "test");
         assertThatThrownBy(() -> inquiryService.changeStatus(c.getId(), TaxInquiryStatus.CLOSED, "x", "test"))
-                .hasMessage("Kasus ditutup dengan mencatat keputusan");
+                .hasMessage("Record the ruling to close the case");
 
         List<TaxInquiryService.Candidate> candidates = inquiryService.candidates(List.of(number), "RK-" + token, null);
         assertThat(candidates).extracting(TaxInquiryService.Candidate::filename)
@@ -305,7 +305,7 @@ class TaxAuditServiceTest {
         selection.put(contract.getId(), rent.getId());
         selection.put(statement.getDocument().getId(), bank.getId());
         TaxInquiryEntry disclosure = inquiryService.disclose(c.getId(), selection, LocalDate.of(2026, 1, 16), null, "test");
-        assertThat(disclosure.getContent()).isEqualTo("2 dokumen diserahkan untuk permintaan 1, 2");
+        assertThat(disclosure.getContent()).isEqualTo("2 documents handed over for request 1, 2");
 
         assertCaseViewEntriesAndDisclosures(c, token, trx, statement);
 
@@ -319,9 +319,9 @@ class TaxAuditServiceTest {
         assertThat(closed.getDecision()).isEqualTo("LHP2DK: penjelasan diterima");
         assertThat(closed.getClosedOn()).isEqualTo(LocalDate.of(2026, 2, 10));
         assertThatThrownBy(() -> inquiryService.addItem(c.getId(), "lagi", null, null, "test"))
-                .hasMessage("Kasus SP2DK S-" + token + " sudah selesai");
+                .hasMessage("Case SP2DK S-" + token + " is closed");
         assertThatThrownBy(() -> inquiryService.disclose(c.getId(), Map.of(notGiven.getId(), rent.getId()), LocalDate.of(2026, 2, 11), null, "test"))
-                .hasMessage("Kasus SP2DK S-" + token + " sudah selesai");
+                .hasMessage("Case SP2DK S-" + token + " is closed");
     }
 
     @Test

@@ -42,7 +42,7 @@ public class DecisionSubjectResolver {
 
     public Subject resolve(DecisionSubjectType type, UUID id, String ref) {
         if (type == null) {
-            throw new IllegalArgumentException("subjectType wajib diisi");
+            throw new IllegalArgumentException("subjectType is required");
         }
         if (type == DecisionSubjectType.TAX_CHECK_LINE) {
             if (ref == null || ref.isBlank() || id != null) {
@@ -64,7 +64,7 @@ public class DecisionSubjectResolver {
 
     private Subject transaction(UUID id) {
         Transaction t = transactionRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Transaksi tidak ditemukan: " + id));
+                .orElseThrow(() -> new EntityNotFoundException("Entry not found: " + id));
         String number = t.getTransactionNumber() != null ? t.getTransactionNumber() : "Draft " + t.getTransactionDate();
         return new Subject(number + " - " + t.getDescription(), "/transactions/" + id,
                 "TRANSACTION|" + t.getStatus() + "|" + t.getRowVersion());
@@ -72,22 +72,22 @@ public class DecisionSubjectResolver {
 
     private Subject account(UUID id) {
         ChartOfAccount a = chartOfAccountRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Akun tidak ditemukan: " + id));
+                .orElseThrow(() -> new EntityNotFoundException("Account not found: " + id));
         return new Subject(a.getAccountCode() + " " + a.getAccountName(), "/accounts/" + id,
                 "ACCOUNT|" + a.getActive() + "|" + a.getRowVersion());
     }
 
     private Subject fiscalAdjustment(UUID id) {
         FiscalAdjustment f = fiscalAdjustmentRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Koreksi fiskal tidak ditemukan: " + id));
-        return new Subject("Koreksi fiskal " + f.getYear() + " - " + f.getDescription(),
+                .orElseThrow(() -> new EntityNotFoundException("Fiscal correction not found: " + id));
+        return new Subject("Fiscal correction " + f.getYear() + " - " + f.getDescription(),
                 "/reports/rekonsiliasi-fiskal?year=" + f.getYear(),
                 "FISCAL_ADJUSTMENT|" + f.getStatus() + "|" + plain(f.getAmount()) + "|" + f.getUpdatedAt());
     }
 
     private Subject taxFiling(UUID id) {
         TaxFiling f = taxFilingRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Pelaporan pajak tidak ditemukan: " + id));
+                .orElseThrow(() -> new EntityNotFoundException("Tax filing not found: " + id));
         String period = f.getPeriodMonth() == null ? String.valueOf(f.getPeriodYear())
                 : YearMonth.of(f.getPeriodYear(), f.getPeriodMonth()).toString();
         return new Subject("SPT " + f.getTaxType() + " " + period + " pembetulan " + f.getPembetulanNo(),
@@ -99,7 +99,7 @@ public class DecisionSubjectResolver {
     private Subject checkLine(String ref) {
         Matcher m = CHECK_LINE_REF.matcher(ref);
         if (!m.matches()) {
-            throw new IllegalArgumentException("subjectRef harus YYYY-MM/LINE_CODE: " + ref);
+            throw new IllegalArgumentException("subjectRef must be YYYY-MM/LINE_CODE: " + ref);
         }
         YearMonth period;
         LineCode code;
@@ -107,11 +107,11 @@ public class DecisionSubjectResolver {
             period = YearMonth.parse(m.group(1));
             code = LineCode.valueOf(m.group(2));
         } catch (DateTimeParseException | IllegalArgumentException e) {
-            throw new IllegalArgumentException("subjectRef tidak dikenal: " + ref, e);
+            throw new IllegalArgumentException("Unknown subjectRef: " + ref, e);
         }
         TaxFilingCheckService.Line line = taxFilingCheckService.check(period).lines().stream()
                 .filter(l -> l.code() == code).findFirst()
-                .orElseThrow(() -> new IllegalStateException("Baris " + code + " tidak ada pada pemeriksaan " + period));
+                .orElseThrow(() -> new IllegalStateException("Line " + code + " is not in the check of " + period));
         return new Subject("Pemeriksaan pajak " + period + " - " + line.label(),
                 "/reports/tax-check?period=" + period + "#line-" + code.name(),
                 "TAX_CHECK_LINE|" + line.status() + "|" + plain(line.bookAmount()) + "|" + plain(line.reportedAmount())

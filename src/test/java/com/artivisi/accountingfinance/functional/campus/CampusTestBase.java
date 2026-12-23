@@ -120,7 +120,7 @@ abstract class CampusTestBase extends PlaywrightTestBase {
         input.click();
         input.fill(bankAccountCode);
         input.locator("xpath=..").locator("[data-testid='account-picker-result']")
-                .filter(new Locator.FilterOptions().setHasText(bankAccountCode + " — ")).click();
+                .filter(new Locator.FilterOptions().setHas(page.locator("span:text-is('" + bankAccountCode + "')"))).click();
         assertThat(page.locator("input[name='accountMapping[" + lineId + "]']")).hasValue(jdbcTemplate.queryForObject(
                 "SELECT id::text FROM chart_of_accounts WHERE account_code = ?", String.class, bankAccountCode));
         return submitAndVerify(templateName, date, amount, description, reference, expectedJournal);
@@ -155,7 +155,7 @@ abstract class CampusTestBase extends PlaywrightTestBase {
                         (String) tx.get("description"), (String) tx.get("reference_number")));
         assertEquals(expectedJournal, journalLines(id), templateName + " journal");
 
-        assertThat(page.getByTestId("status-posted")).hasText("Transaksi Berhasil Diposting");
+        assertThat(page.getByTestId("status-posted")).hasText("Posted");
         assertThat(page.locator("#transaction-number")).hasText((String) tx.get("transaction_number"));
         assertThat(page.getByTestId("template-link")).hasText(templateName);
         List<String> expectedRows = expectedJournal.stream().map(line -> {
@@ -201,7 +201,7 @@ abstract class CampusTestBase extends PlaywrightTestBase {
         for (int i = 0; i < rows.count(); i++) {
             Locator cells = rows.nth(i).locator("> div");
             result.add(page.locator("#entry-account-code-" + i).textContent().trim() + "|"
-                    + cells.nth(1).textContent().trim() + "|" + cells.nth(2).textContent().trim());
+                    + cells.nth(1).innerText().trim().replace('\u00a0', ' ') + "|" + cells.nth(2).innerText().trim().replace('\u00a0', ' '));
         }
         return result.stream().sorted().toList();
     }

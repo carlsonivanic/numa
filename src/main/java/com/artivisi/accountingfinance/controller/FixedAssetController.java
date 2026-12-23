@@ -243,7 +243,7 @@ public class FixedAssetController {
         try {
             FixedAsset asset = toEntity(form);
             FixedAsset saved = fixedAssetService.create(asset);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Aset berhasil ditambahkan");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Equipment added");
             return REDIRECT_ASSETS + "/" + saved.getId();
         } catch (IllegalArgumentException | IllegalStateException e) {
             if (e.getMessage().contains("Kode aset")) {
@@ -302,7 +302,7 @@ public class FixedAssetController {
         try {
             FixedAsset asset = toEntity(form);
             fixedAssetService.update(id, asset);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Aset berhasil diperbarui");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Equipment saved");
             return REDIRECT_ASSETS + "/" + id;
         } catch (IllegalArgumentException | IllegalStateException e) {
             bindingResult.reject("error", e.getMessage());
@@ -321,7 +321,7 @@ public class FixedAssetController {
 
         try {
             fixedAssetService.delete(id);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Aset berhasil dihapus");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Equipment deleted");
             return REDIRECT_ASSETS;
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, e.getMessage());
@@ -428,7 +428,7 @@ public class FixedAssetController {
             RedirectAttributes redirectAttributes) throws IOException {
         try {
             fixedAssetService.attachPhoto(id, file, authentication.getName());
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Foto aset tersimpan");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Photo saved");
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, e.getMessage());
         }
@@ -440,7 +440,7 @@ public class FixedAssetController {
     public String deletePhoto(@PathVariable UUID id, RedirectAttributes redirectAttributes) throws IOException {
         try {
             fixedAssetService.removePhoto(id);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Foto aset dihapus");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Photo deleted");
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, e.getMessage());
         }

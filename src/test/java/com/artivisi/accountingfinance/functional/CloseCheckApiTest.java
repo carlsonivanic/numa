@@ -100,11 +100,11 @@ class CloseCheckApiTest extends PlaywrightTestBase {
             }
         }
         assertThat(finding).as("cut-off finding for %s", number).isNotNull();
-        assertThat(finding.get("description").asText()).isEqualTo("Faktur pajak 010.000-17.00000050 tanggal 2017-12-28");
+        assertThat(finding.get("description").asText()).isEqualTo("Faktur Pajak 010.000-17.00000050 dated 2017-12-28");
         assertThat(finding.get("transactionId").asText()).isEqualTo(trx.toString());
         JsonNode taxCredit = checklist.get("checks").get(0);
         assertThat(taxCredit.get("status").asText()).isEqualTo("NOT_APPLICABLE");
-        assertThat(taxCredit.get("message").asText()).isEqualTo("SPT Tahunan PPh Badan 2016 belum tercatat dilaporkan per 2017-12-31.");
+        assertThat(taxCredit.get("message").asText()).isEqualTo("Annual corporate income tax return 2016 is not recorded as filed as of 2017-12-31.");
 
         JsonNode typed = read(get(PATH + "/cut-off?from=2017-12-01&to=2017-12-31"), 200);
         List<String> rows = new ArrayList<>();
@@ -141,7 +141,7 @@ class CloseCheckApiTest extends PlaywrightTestBase {
 
         APIResponse refused = get(PATH + "/shareholder-statement?accountId=" + bank.getId() + "&from=2017-01-01&to=2017-12-31");
         assertThat(refused.status()).isEqualTo(400);
-        assertThat(refused.text()).contains("bukan rekening koran pemegang saham/direksi");
+        assertThat(refused.text()).contains("not a shareholder or director account");
     }
 
     @Test
@@ -153,7 +153,7 @@ class CloseCheckApiTest extends PlaywrightTestBase {
         JsonNode taxCredits = read(get(PATH + "/tax-credits?returnYear=2016&asOf=2017-12-31"), 200);
         assertThat(taxCredits.get("filedDate").isNull()).isTrue();
         assertThat(read(get(PATH + "/tax-credits?returnYear=2147483647&asOf=2017-12-31"), 400).get("message").asText())
-                .isEqualTo("Tahun SPT 2147483647 harus sebelum tahun asOf 2017");
+                .isEqualTo("Return year 2147483647 must be before the asOf year 2017");
         assertThat(read(get(PATH + "/clearing?from=2017-01-01&to=2017-12-31"), 200).isArray()).isTrue();
         assertThat(read(get(PATH + "/invoices-outside-receivables?from=2017-01-01&to=2017-12-31"), 200).isArray()).isTrue();
         assertThat(read(get(PATH + "/asset-proceeds?from=2017-01-01&to=2017-12-31"), 200).isArray()).isTrue();

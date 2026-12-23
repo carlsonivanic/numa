@@ -105,20 +105,20 @@ public class TaxInquiryService {
 
     private static void validateDates(NewCase form) {
         if (form.receivedDate().isBefore(form.letterDate())) {
-            throw new IllegalArgumentException("Tanggal terima tidak boleh sebelum tanggal surat");
+            throw new IllegalArgumentException("The received date cannot be before the letter date");
         }
         if (form.deadline().isBefore(form.letterDate())) {
-            throw new IllegalArgumentException("Tenggat tidak boleh sebelum tanggal surat");
+            throw new IllegalArgumentException("The due date cannot be before the letter date");
         }
     }
 
     /** A letter from the tax office in the filing register; it belongs to the chosen filing when one is chosen. */
     private TaxDocument registeredLetter(UUID taxDocumentId, TaxFiling filing) {
         TaxDocument taxDocument = taxDocumentRepository.findById(taxDocumentId)
-                .orElseThrow(() -> new EntityNotFoundException("Dokumen pajak tidak ditemukan: " + taxDocumentId));
+                .orElseThrow(() -> new EntityNotFoundException("Tax document not found: " + taxDocumentId));
         if (!LETTER_TYPES.contains(taxDocument.getDocType())) {
             throw new IllegalArgumentException("Dokumen pajak " + taxDocument.getDocType().getIndonesianName()
-                    + " bukan surat dari kantor pajak");
+                    + " is not a letter from the tax office");
         }
         if (filing != null && !filing.getId().equals(taxDocument.getTaxFiling().getId())) {
             throw new IllegalArgumentException("Dokumen pajak itu milik pelaporan lain");
@@ -131,23 +131,23 @@ public class TaxInquiryService {
         requireUser(username);
         if (form.inquiryType() == null || form.taxYear() == null || form.letterDate() == null
                 || form.receivedDate() == null || form.deadline() == null) {
-            throw new IllegalArgumentException("Jenis, tahun pajak, tanggal surat, tanggal terima dan tenggat wajib diisi");
+            throw new IllegalArgumentException("Enter the type, tax year, letter date, received date and due date");
         }
-        String letterNumber = required(form.letterNumber(), "Nomor surat");
+        String letterNumber = required(form.letterNumber(), "Letter number");
         String taxOffice = required(form.taxOffice(), "Kantor pajak");
         String subject = required(form.subject(), "Pokok permintaan");
         validateDates(form);
         if (caseRepository.existsByInquiryTypeAndLetterNumber(form.inquiryType(), letterNumber)) {
-            throw new IllegalArgumentException("Kasus " + form.inquiryType().getIndonesianName() + " " + letterNumber + " sudah ada");
+            throw new IllegalArgumentException("Case " + form.inquiryType().name() + " " + letterNumber + " already exists");
         }
         boolean hasFile = letterFile != null && !letterFile.isEmpty();
         TaxFiling filing = form.taxFilingId() != null ? taxFilingRepository.findById(form.taxFilingId())
-                .orElseThrow(() -> new EntityNotFoundException("Pelaporan pajak tidak ditemukan: " + form.taxFilingId())) : null;
+                .orElseThrow(() -> new EntityNotFoundException("Tax filing not found: " + form.taxFilingId())) : null;
         Document letter;
         TaxDocument taxDocument = null;
         if (form.taxDocumentId() != null) {
             if (hasFile) {
-                throw new IllegalArgumentException("Pilih salah satu: surat dari register pelaporan pajak atau unggah file surat");
+                throw new IllegalArgumentException("Choose one only: a letter from the tax filing register, or upload the letter file");
             }
             taxDocument = registeredLetter(form.taxDocumentId(), filing);
             filing = taxDocument.getTaxFiling();
@@ -155,7 +155,7 @@ public class TaxInquiryService {
         } else if (hasFile) {
             letter = documentService.upload(letterFile, username);
         } else {
-            throw new IllegalArgumentException("Surat wajib dilampirkan: unggah filenya atau pilih dari register pelaporan pajak");
+            throw new IllegalArgumentException("Attach the letter: upload the file or choose it from the tax filing register");
         }
 
         TaxInquiryCase c = new TaxInquiryCase();
@@ -176,7 +176,7 @@ public class TaxInquiryService {
     }
 
     public TaxInquiryCase find(UUID id) {
-        return caseRepository.findWithLinks(id).orElseThrow(() -> new EntityNotFoundException("Kasus tidak ditemukan: " + id));
+        return caseRepository.findWithLinks(id).orElseThrow(() -> new EntityNotFoundException("Case not found: " + id));
     }
 
     public List<TaxInquiryCase> findByYear(Integer year) {
@@ -222,15 +222,15 @@ public class TaxInquiryService {
         TaxInquiryCase c = requireNotClosed(caseId);
         if (line == null) {
             if (month != null) {
-                throw new IllegalArgumentException("Baris uji mandiri dan bulannya diisi bersama");
+                throw new IllegalArgumentException("Enter the self-test line and its month together");
             }
         } else {
             if (month == null) {
-                throw new IllegalArgumentException("Baris uji mandiri dan bulannya diisi bersama");
+                throw new IllegalArgumentException("Enter the self-test line and its month together");
             }
             int m = month;
             if (m < 0 || m > 12 || (!line.isPerMasa() && m != 0)) {
-                throw new IllegalArgumentException("Bulan " + m + " tidak berlaku untuk " + line.getTitle());
+                throw new IllegalArgumentException("Month " + m + " does not apply to " + line.getTitle());
             }
         }
         TaxInquiryItem item = new TaxInquiryItem();
@@ -249,7 +249,7 @@ public class TaxInquiryService {
                                     MultipartFile file, String username) throws IOException {
         requireUser(username);
         if (type == null || !FREE_ENTRY_TYPES.contains(type)) {
-            throw new IllegalArgumentException("Jenis entri harus Balasan, Catatan pertemuan atau Catatan");
+            throw new IllegalArgumentException("The entry type must be Reply, Meeting note or Note");
         }
         TaxInquiryCase c = find(caseId);
         TaxInquiryEntry entry = newEntry(c, type, date, content, username);
@@ -266,7 +266,7 @@ public class TaxInquiryService {
         TaxInquiryCase c = find(caseId);
         TaxInquiryEntry target = entryRepository.findById(entryId)
                 .filter(e -> e.getInquiryCase().getId().equals(caseId))
-                .orElseThrow(() -> new EntityNotFoundException("Entri tidak ditemukan di kasus ini: " + entryId));
+                .orElseThrow(() -> new EntityNotFoundException("Entry not found in this case: " + entryId));
         TaxInquiryEntry entry = newEntry(c, TaxInquiryEntryType.CORRECTION, LocalDate.now(ZoneId.systemDefault()), content, username);
         entry.setCorrects(target);
         entry.setItem(target.getItem());
@@ -278,10 +278,10 @@ public class TaxInquiryService {
         requireUser(username);
         TaxInquiryCase c = requireNotClosed(caseId);
         if (newDeadline == null) {
-            throw new IllegalArgumentException("Tenggat baru wajib diisi");
+            throw new IllegalArgumentException("Enter the new due date");
         }
         if (newDeadline.isBefore(c.getLetterDate())) {
-            throw new IllegalArgumentException("Tenggat tidak boleh sebelum tanggal surat");
+            throw new IllegalArgumentException("The due date cannot be before the letter date");
         }
         TaxInquiryEntry entry = newEntry(c, TaxInquiryEntryType.DEADLINE_CHANGE, LocalDate.now(ZoneId.systemDefault()),
                 "Tenggat " + c.getDeadline() + " -> " + newDeadline + ": " + required(reason, "Alasan"), username);
@@ -298,10 +298,10 @@ public class TaxInquiryService {
         requireUser(username);
         TaxInquiryCase c = requireNotClosed(caseId);
         if (status == null || status == TaxInquiryStatus.CLOSED) {
-            throw new IllegalArgumentException("Kasus ditutup dengan mencatat keputusan");
+            throw new IllegalArgumentException("Record the ruling to close the case");
         }
         if (status == c.getStatus()) {
-            throw new IllegalArgumentException("Status kasus sudah " + status.getIndonesianName());
+            throw new IllegalArgumentException("The case status is already " + status.getIndonesianName());
         }
         TaxInquiryEntry entry = newEntry(c, TaxInquiryEntryType.STATUS_CHANGE, LocalDate.now(ZoneId.systemDefault()),
                 c.getStatus().getIndonesianName() + " -> " + status.getIndonesianName() + ": " + required(reason, "Alasan"), username);
@@ -318,10 +318,10 @@ public class TaxInquiryService {
         requireUser(username);
         TaxInquiryCase c = requireNotClosed(caseId);
         if (decidedOn == null) {
-            throw new IllegalArgumentException("Tanggal keputusan wajib diisi");
+            throw new IllegalArgumentException("Enter the ruling date");
         }
         if (decidedOn.isBefore(c.getLetterDate()) || decidedOn.isAfter(LocalDate.now(ZoneId.systemDefault()))) {
-            throw new IllegalArgumentException("Tanggal keputusan harus antara tanggal surat dan hari ini");
+            throw new IllegalArgumentException("The ruling date must be between the letter date and today");
         }
         TaxInquiryEntry entry = newEntry(c, TaxInquiryEntryType.DECISION, decidedOn, decision, username);
         entry = entryRepository.save(entry);
@@ -355,12 +355,12 @@ public class TaxInquiryService {
     /** Files attached to the transaction, contract documents among its evidence, and archive documents linked to it. */
     private void addTransactionCandidates(String number, Map<UUID, Candidate> byDocument) {
         Transaction t = transactionRepository.findByTransactionNumber(number)
-                .orElseThrow(() -> new IllegalArgumentException("Transaksi " + number + " tidak ditemukan"));
+                .orElseThrow(() -> new IllegalArgumentException("Entry " + number + " not found"));
         TransactionEvidence evidence = evidenceQueryService.evidenceFor(t.getId());
         for (AttachedFile f : evidence.files()) {
             byDocument.putIfAbsent(f.documentId(), candidate(f.documentId(), f.filename(),
                     f.evidenceType() != null ? f.evidenceType().getIndonesianName() : "Belum diklasifikasikan",
-                    "Lampiran transaksi", t, null));
+                    "Entry attachment", t, null));
         }
         for (EvidenceItem item : evidence.evidence()) {
             if (item.documentId() != null && !byDocument.containsKey(item.documentId())) {
@@ -380,7 +380,7 @@ public class TaxInquiryService {
     }
 
     private Candidate archiveCandidate(ArchiveDocument a) {
-        String origin = "Arsip " + a.getDocYear() + ", " + a.getSource().getIndonesianName() + ", diunduh " + a.getDownloadedOn();
+        String origin = "Archive " + a.getDocYear() + ", " + a.getSource().getIndonesianName() + ", downloaded " + a.getDownloadedOn();
         return candidate(a.getDocument().getId(), a.getDocument().getOriginalFilename(), a.getDocType().getIndonesianName(),
                 origin, a.getTransaction(), a.getId());
     }
@@ -395,26 +395,26 @@ public class TaxInquiryService {
         requireUser(username);
         TaxInquiryCase c = requireNotClosed(caseId);
         if (itemByDocument == null || itemByDocument.isEmpty()) {
-            throw new IllegalArgumentException("Pilih minimal satu dokumen dan permintaan yang dijawabnya");
+            throw new IllegalArgumentException("Choose at least one document and the request that it answers");
         }
         if (disclosedOn == null) {
-            throw new IllegalArgumentException("Tanggal penyerahan wajib diisi");
+            throw new IllegalArgumentException("Enter the hand-over date");
         }
         if (disclosedOn.isBefore(c.getLetterDate()) || disclosedOn.isAfter(LocalDate.now(ZoneId.systemDefault()))) {
-            throw new IllegalArgumentException("Tanggal penyerahan harus antara tanggal surat dan hari ini");
+            throw new IllegalArgumentException("The hand-over date must be between the letter date and today");
         }
         Map<UUID, TaxInquiryItem> items = new LinkedHashMap<>();
         List<Document> documents = new ArrayList<>();
         for (Map.Entry<UUID, UUID> selection : itemByDocument.entrySet()) {
             if (selection.getValue() == null) {
-                throw new IllegalArgumentException("Setiap dokumen yang dipilih harus dikaitkan dengan satu permintaan");
+                throw new IllegalArgumentException("Link each chosen document to one request");
             }
             items.computeIfAbsent(selection.getValue(), id -> item(c, id));
             documents.add(documentRepository.findById(selection.getKey())
-                    .orElseThrow(() -> new EntityNotFoundException("Dokumen tidak ditemukan: " + selection.getKey())));
+                    .orElseThrow(() -> new EntityNotFoundException("Document not found: " + selection.getKey())));
         }
         String content = note != null && !note.isBlank() ? note.strip()
-                : documents.size() + " dokumen diserahkan untuk permintaan "
+                : documents.size() + " documents handed over for request "
                 + items.values().stream().map(i -> String.valueOf(i.getItemNo())).sorted().collect(Collectors.joining(", "));
         TaxInquiryEntry entry = entryRepository.save(newEntry(c, TaxInquiryEntryType.DISCLOSURE, disclosedOn, content, username));
         for (Document d : documents) {
@@ -456,7 +456,7 @@ public class TaxInquiryService {
                 || entryRepository.findByCase(caseId).stream().anyMatch(e -> e.getDocument() != null && e.getDocument().getId().equals(documentId))
                 || disclosureRepository.findByCase(caseId).stream().anyMatch(d -> d.getDocument().getId().equals(documentId));
         if (!member) {
-            throw new EntityNotFoundException("Dokumen " + documentId + " bukan bagian dari kasus ini");
+            throw new EntityNotFoundException("Document " + documentId + " is not part of this case");
         }
         return documentRepository.findById(documentId).orElseThrow();
     }
@@ -464,7 +464,7 @@ public class TaxInquiryService {
     public TaxInquiryEntry findDisclosureEntry(UUID caseId, UUID entryId) {
         return entryRepository.findById(entryId)
                 .filter(e -> e.getInquiryCase().getId().equals(caseId) && e.getEntryType() == TaxInquiryEntryType.DISCLOSURE)
-                .orElseThrow(() -> new EntityNotFoundException("Penyerahan tidak ditemukan di kasus ini: " + entryId));
+                .orElseThrow(() -> new EntityNotFoundException("Hand-over not found in this case: " + entryId));
     }
 
     /**
@@ -476,7 +476,7 @@ public class TaxInquiryService {
         TaxInquiryEntry entry = findDisclosureEntry(caseId, entryId);
         List<TaxInquiryDisclosure> rows = disclosureRepository.findByEntry(entryId);
         if (rows.isEmpty()) {
-            throw new IllegalStateException("Penyerahan " + entry.getId() + " tidak memiliki dokumen");
+            throw new IllegalStateException("Hand-over " + entry.getId() + " has no documents");
         }
         Csv index = new Csv("no_permintaan", "permintaan", "file_zip", "nama_asli", "sha256", "ukuran", "asal",
                 "nomor_transaksi", "tanggal_serah", "surat");
@@ -488,12 +488,13 @@ public class TaxInquiryService {
             }
             String checksum = storageService.calculateChecksumFromBytes(content);
             if (!checksum.equals(d.getChecksumSha256())) {
-                throw new IllegalStateException("Isi file " + d.getFilename() + " berbeda dengan yang tercatat saat diserahkan");
+                throw new IllegalStateException("File " + d.getFilename() + " differs from the content recorded at hand-over");
             }
             String path = String.join(ZIP_SEPARATOR, DOCUMENT_DIR, String.valueOf(d.getItem().getItemNo()),
                     d.getDocument().getId() + "-" + safe(d.getFilename()));
             files.put(path, content);
             ArchiveDocument a = d.getArchiveDocument();
+            // This file goes to the tax office, so it stays Indonesian.
             String origin = a != null ? "Arsip " + a.getDocType().getIndonesianName() + " " + a.getDocYear() + " ("
                     + a.getSource().getIndonesianName() + ", diunduh " + a.getDownloadedOn() + ")" : "Lampiran transaksi";
             index.row(d.getItem().getItemNo(), d.getItem().getDescription(), path, d.getFilename(), d.getChecksumSha256(),
@@ -522,42 +523,42 @@ public class TaxInquiryService {
 
     private TaxInquiryEntry newEntry(TaxInquiryCase c, TaxInquiryEntryType type, LocalDate date, String content, String username) {
         if (date == null) {
-            throw new IllegalArgumentException("Tanggal entri wajib diisi");
+            throw new IllegalArgumentException("Enter the entry date");
         }
         if (date.isAfter(LocalDate.now(ZoneId.systemDefault()))) {
-            throw new IllegalArgumentException("Tanggal entri tidak boleh setelah hari ini");
+            throw new IllegalArgumentException("The entry date cannot be after today");
         }
         TaxInquiryEntry e = new TaxInquiryEntry();
         e.setInquiryCase(c);
         e.setEntryType(type);
         e.setEntryDate(date);
-        e.setContent(required(content, "Isi entri"));
+        e.setContent(required(content, "Entry text"));
         e.setCreatedBy(username);
         return e;
     }
 
     private TaxInquiryItem item(TaxInquiryCase c, UUID itemId) {
         return itemRepository.findById(itemId).filter(i -> i.getInquiryCase().getId().equals(c.getId()))
-                .orElseThrow(() -> new IllegalArgumentException("Permintaan tidak ditemukan di kasus ini: " + itemId));
+                .orElseThrow(() -> new IllegalArgumentException("Request not found in this case: " + itemId));
     }
 
     private TaxInquiryCase requireNotClosed(UUID caseId) {
         TaxInquiryCase c = find(caseId);
         if (c.getStatus() == TaxInquiryStatus.CLOSED) {
-            throw new IllegalStateException("Kasus " + c.getTitle() + " sudah selesai");
+            throw new IllegalStateException("Case " + c.getTitle() + " is closed");
         }
         return c;
     }
 
     private static void requireUser(String username) {
         if (username == null || username.isBlank()) {
-            throw new IllegalArgumentException("Pengguna wajib diisi");
+            throw new IllegalArgumentException("A user is required");
         }
     }
 
     private static String required(String value, String label) {
         if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(label + " wajib diisi");
+            throw new IllegalArgumentException(label + " is required");
         }
         return value.strip();
     }

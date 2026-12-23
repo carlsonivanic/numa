@@ -126,7 +126,7 @@ public class EvidenceQueryService {
 
     public TransactionEvidence evidenceFor(UUID transactionId) {
         Transaction transaction = transactionRepository.findForEvidence(transactionId)
-                .orElseThrow(() -> new EntityNotFoundException("Transaksi tidak ditemukan: " + transactionId));
+                .orElseThrow(() -> new EntityNotFoundException("Entry not found: " + transactionId));
         return evaluate(List.of(transaction)).getFirst();
     }
 
@@ -244,7 +244,7 @@ public class EvidenceQueryService {
         evidence.forEach(e -> present.add(e.evidenceType()));
         List<EvidenceType> missing = required.keySet().stream().filter(type -> !present.contains(type)).toList();
         if (!missing.isEmpty() && files.stream().anyMatch(f -> f.evidenceType() == null)) {
-            notes.add("Ada dokumen yang belum diklasifikasikan; klasifikasikan agar terhitung sebagai bukti");
+            notes.add("Some files have no proof type; set the type so that they count as proof");
         }
         return new TransactionEvidence(t.getId(), t.getTransactionNumber(), t.getTransactionDate(),
                 t.getDescription(), t.getAmount(), t.getJournalTemplate().getTemplateName(),
@@ -278,7 +278,7 @@ public class EvidenceQueryService {
                         contract.getDocument().getId()));
             }
         } else {
-            String note = "Kontrak " + contract.getContractNumber() + " belum memiliki dokumen";
+            String note = "Contract " + contract.getContractNumber() + " has no file";
             if (!notes.contains(note)) {
                 notes.add(note);
             }
@@ -371,10 +371,10 @@ public class EvidenceQueryService {
 
     private static void requirePeriod(LocalDate from, LocalDate to) {
         if (from == null || to == null) {
-            throw new IllegalArgumentException("Periode awal dan akhir wajib diisi");
+            throw new IllegalArgumentException("Enter the start and end of the period");
         }
         if (to.isBefore(from)) {
-            throw new IllegalArgumentException("Tanggal akhir sebelum tanggal awal");
+            throw new IllegalArgumentException("The end date is before the start date");
         }
     }
 

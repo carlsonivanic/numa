@@ -190,6 +190,21 @@
                 form.requestSubmit(submitter)
             })
         }, true)
+        // Buttons with their own script. Capture phase: the script runs after the answer.
+        document.addEventListener('click', e => {
+            const button = e.target.closest('button[type=button][data-confirm]')
+            if (!button) return
+            if (button.dataset.confirmed) {
+                delete button.dataset.confirmed
+                return
+            }
+            e.preventDefault()
+            e.stopPropagation()
+            ask(button, () => {
+                button.dataset.confirmed = '1'
+                button.click()
+            })
+        }, true)
         document.addEventListener('click', e => {
             const link = e.target.closest('a[data-confirm]')
             if (!link) return

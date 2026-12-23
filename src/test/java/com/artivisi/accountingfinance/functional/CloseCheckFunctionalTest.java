@@ -84,7 +84,7 @@ class CloseCheckFunctionalTest extends PlaywrightTestBase {
         Locator taxCredit = page.getByTestId("close-check-TAX_CREDIT_UNCLEARED");
         assertThat(taxCredit.getByTestId("close-check-status")).hasText("Does not apply");
         assertThat(taxCredit.getByTestId("close-check-message"))
-                .hasText("The annual PPh Badan return of last year is not recorded as filed on 31 Mar 2016.");
+                .hasText("Annual corporate income tax return 2015 is not recorded as filed as of 31 Mar 2016.");
 
         FiscalPeriod april = fiscalPeriodService.create(2016, 4);
         navigateTo("/fiscal-periods/" + april.getId());
@@ -108,7 +108,7 @@ class CloseCheckFunctionalTest extends PlaywrightTestBase {
 
         Locator check = page.getByTestId("close-check-LIABILITY_UNMOVED");
         assertThat(check.getByTestId("close-check-status")).hasText("Needs action");
-        assertThat(check.getByTestId("close-check-message")).hasText("Limit: 6 months with no movement, on 31 Dec 2016.");
+        assertThat(check.getByTestId("close-check-message")).hasText("Limit 6 months without movement as of 31 Dec 2016.");
         Locator finding = check.getByTestId("close-check-finding")
                 .filter(new Locator.FilterOptions().setHasText(liability.getAccountCode() + " Hutang Lama Uji"));
         assertThat(finding.getByTestId("finding-description")).hasText("Last movement 10 Jan 2016");

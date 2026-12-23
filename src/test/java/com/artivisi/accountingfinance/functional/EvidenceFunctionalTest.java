@@ -188,7 +188,7 @@ class EvidenceFunctionalTest extends PlaywrightTestBase {
         assertThat(page.getByTestId("flash-success")).hasText("Entry linked");
         assertThat(page.locator("[data-testid='linked-transaction'][data-number='" + trxNumber + "']")).hasCount(1);
         assertThat(queryService.evidenceFor(trx).missing()).containsExactly(EvidenceType.CONTRACT);
-        assertThat(queryService.evidenceFor(trx).notes()).contains("Kontrak K-" + marker + " belum memiliki dokumen");
+        assertThat(queryService.evidenceFor(trx).notes()).contains("Contract K-" + marker + " has no file");
 
         page.locator("#contract-file").setInputFiles(new FilePayload("kontrak.pdf", "application/pdf",
                 "%PDF-1.4 kontrak".getBytes(StandardCharsets.UTF_8)));
@@ -244,7 +244,7 @@ class EvidenceFunctionalTest extends PlaywrightTestBase {
                 "%PDF-1.4 rk".getBytes(StandardCharsets.UTF_8)));
         page.locator("#btn-upload-statement").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-error")).containsText("bulan belum berakhir");
+        assertThat(page.getByTestId("flash-error")).containsText("the month has not ended");
 
         java.time.YearMonth recent = java.time.YearMonth.now().minusMonths(1);
         page.locator("#bankAccountId").selectOption(bank.getId().toString());
@@ -264,7 +264,7 @@ class EvidenceFunctionalTest extends PlaywrightTestBase {
                 RequestOptions.create().setForm(FormData.create().set("_csrf", csrf).set("year", String.valueOf(recent.getYear()))).setMaxRedirects(0));
         navigateTo("/evidence/bank-statements?year=" + recent.getYear());
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-error")).containsText("wajib disimpan sampai " + recent.atEndOfMonth().plusYears(10));
+        assertThat(page.getByTestId("flash-error")).containsText("must be kept until " + recent.atEndOfMonth().plusYears(10));
         assertThat(archiveRepository.findById(recentArchive.getId())).isPresent();
 
         navigateTo("/evidence/bank-statements?year=2015");

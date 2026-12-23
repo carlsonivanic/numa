@@ -293,7 +293,7 @@ class PayrollPaymentTest extends PlaywrightTestBase {
         page.locator("#payment-autopost").check();
         page.locator("#btn-add-payment").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("success-message")).containsText("diposting");
+        assertThat(page.getByTestId("success-message")).containsText("posted");
         assertThat(page.getByTestId("liability-NET_PAY").getByTestId("paid")).hasText(format(accrued));
         assertThat(page.getByTestId("liability-NET_PAY").getByTestId("outstanding")).hasText("0");
         assertThat(page.getByTestId("payment-row").getByTestId("payment-status")).hasText("POSTED");
@@ -318,6 +318,7 @@ class PayrollPaymentTest extends PlaywrightTestBase {
         assertThat(page.getByTestId("status-badge")).containsText("Posted");
 
         navigateTo("/payroll/reconciliation?year=2208");
+        page.getByTestId("period-2208-02").locator("summary").click();
         page.getByTestId("reclassify-" + sourceNumber).click();
         waitForPageLoad();
         assertThat(page.getByTestId("source-journal")).containsText(sourceNumber);

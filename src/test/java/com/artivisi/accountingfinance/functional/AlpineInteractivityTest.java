@@ -173,8 +173,8 @@ class AlpineInteractivityTest extends PlaywrightTestBase {
         navigateTo("/transactions/new?templateId=" + templateId);
         waitForPageLoad();
 
-        assertThat(page.locator("#btn-simpan-draft")).hasText("Simpan Draft");
-        assertThat(page.locator("#btn-simpan-posting")).hasText("Simpan & Posting");
+        assertThat(page.locator("#btn-simpan-draft")).hasText("Save draft");
+        assertThat(page.locator("#btn-simpan-posting")).hasText("Save and post");
 
         page.locator("#amount").pressSequentially("2500000");
         assertThat(page.locator("#amount")).hasValue("2.500.000");
@@ -182,11 +182,11 @@ class AlpineInteractivityTest extends PlaywrightTestBase {
         assertThat(page.locator("#total-debit")).hasText("Rp 2.500.000");
         assertThat(page.locator("#total-credit")).hasText("Rp 2.500.000");
 
-        Locator help = page.getByText("Status Transaksi");
+        Locator help = page.getByText("saved, but no balance changes.");
         assertThat(help).isHidden();
-        page.locator("button", new Page.LocatorOptions().setHasText("Bantuan Pengisian Transaksi")).click();
+        page.locator("button", new Page.LocatorOptions().setHasText("Help with this form")).click();
         assertThat(help).isVisible();
-        page.locator("button", new Page.LocatorOptions().setHasText("Bantuan Pengisian Transaksi")).click();
+        page.locator("button", new Page.LocatorOptions().setHasText("Help with this form")).click();
         assertThat(help).isHidden();
     }
 

@@ -174,7 +174,7 @@ class DocumentControllerFunctionalTest extends PlaywrightTestBase {
         var response = page.navigate(baseUrl() + "/documents/" + MISSING_ID + "/view");
 
         assertEquals(404, response.status());
-        assertThat(page.locator("body")).containsText("Halaman Tidak Ditemukan");
+        assertThat(page.locator("body")).containsText("Page not found");
     }
 
     @Test

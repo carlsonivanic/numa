@@ -1,407 +1,216 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{layouts/main :: layout('Detail Invoice', ~{::#page-title}, ~{::section}, ~{::script})}"
-      lang="id">
+      th:replace="~{layouts/main :: layout('Invoice', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
 <head>
-    <title>Detail Invoice</title>
+    <title>Invoice</title>
 </head>
 <body>
-    <h1 id="page-title">Detail Invoice</h1>
-
-    <section class="space-y-6" data-testid="invoice-detail">
-        <div th:if="${successMessage}" data-testid="flash-success"
-             class="p-4 rounded-lg bg-green-50 border border-green-200 text-sm font-medium text-green-800"
-             th:text="${successMessage}">Success</div>
-        <div th:if="${errorMessage}" data-testid="flash-error"
-             class="p-4 rounded-lg bg-red-50 border border-red-200 text-sm font-medium text-red-800"
-             th:text="${errorMessage}">Error</div>
-
-        <!-- Header -->
-        <div class="flex items-start justify-between">
-            <div>
-                <h2 class="text-xl font-semibold text-gray-900 font-mono" th:text="${invoice.invoiceNumber}">INV-001</h2>
-                <p class="text-sm text-gray-500 mt-1">
-                    <a th:href="@{/clients/{code}(code=${invoice.client.code})}" class="text-primary-600 hover:underline" th:text="${invoice.client.name}">Client Name</a>
-                </p>
-                <p class="text-sm text-gray-500" th:if="${sourceQuotation != null}" data-testid="source-quotation">
-                    Dari penawaran <a th:href="@{/quotations/{n}(n=${sourceQuotation.quotationNumber})}" class="text-primary-600 hover:underline font-mono" th:text="${sourceQuotation.quotationNumber}">QUO-001</a>
-                </p>
-                <p class="text-sm text-gray-500" th:if="${invoice.project}">
-                    Proyek: <a th:href="@{/projects/{code}(code=${invoice.project.code})}" class="text-primary-600 hover:underline" th:text="${invoice.project.name}">Project Name</a>
-                </p>
-            </div>
-            <div class="flex items-center gap-2">
-                <span th:if="${invoice.status.name() == 'DRAFT'}" data-testid="invoice-status" class="px-3 py-1 text-sm font-medium rounded-full bg-gray-100 text-gray-600">Draf</span>
-                <span th:if="${invoice.status.name() == 'SENT'}" data-testid="invoice-status" class="px-3 py-1 text-sm font-medium rounded-full bg-blue-100 text-blue-800">Terkirim</span>
-                <span th:if="${invoice.status.name() == 'PARTIAL'}" data-testid="invoice-status" class="px-3 py-1 text-sm font-medium rounded-full bg-yellow-100 text-yellow-800">Sebagian</span>
-                <span th:if="${invoice.status.name() == 'PAID'}" data-testid="invoice-status" class="px-3 py-1 text-sm font-medium rounded-full bg-green-100 text-green-800">Lunas</span>
-                <span th:if="${invoice.status.name() == 'OVERDUE'}" data-testid="invoice-status" class="px-3 py-1 text-sm font-medium rounded-full bg-red-100 text-red-800">Jatuh Tempo</span>
-                <span th:if="${invoice.status.name() == 'CANCELLED'}" data-testid="invoice-status" class="px-3 py-1 text-sm font-medium rounded-full bg-gray-100 text-gray-500">Dibatalkan</span>
-            </div>
-        </div>
-
-        <!-- Info Card -->
-        <div class="bg-white rounded-lg shadow p-6">
-            <h3 class="text-lg font-medium text-gray-900 mb-4">Informasi Invoice</h3>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-                <div>
-                    <p class="text-gray-500">Tanggal Invoice</p>
-                    <p class="font-medium" th:text="${#temporals.format(invoice.invoiceDate, 'dd MMMM yyyy')}">01 January 2025</p>
-                </div>
-                <div>
-                    <p class="text-gray-500">Jatuh Tempo</p>
-                    <p class="font-medium" th:classappend="${invoice.overdue} ? 'text-red-600' : ''" th:text="${#temporals.format(invoice.dueDate, 'dd MMMM yyyy')}">15 January 2025</p>
-                </div>
-                <div>
-                    <p class="text-gray-500">Total</p>
-                    <p class="font-medium text-lg" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.totalAmount, 1, 'COMMA', 0, 'POINT')}">Rp 0</p>
-                </div>
-                <div th:if="${invoice.paidAmount.compareTo(T(java.math.BigDecimal).ZERO) > 0}">
-                    <p class="text-gray-500">Sudah Dibayar</p>
-                    <p class="font-medium text-green-600" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.paidAmount, 1, 'COMMA', 0, 'POINT')}">Rp 0</p>
-                </div>
-                <div th:if="${invoice.status.name() != 'DRAFT' and invoice.status.name() != 'CANCELLED' and invoice.status.name() != 'PAID'}">
-                    <p class="text-gray-500">Sisa Tagihan</p>
-                    <p class="font-medium text-lg text-red-600" data-testid="balance-due" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.balanceDue, 1, 'COMMA', 0, 'POINT')}">Rp 0</p>
-                </div>
-                <div th:if="${invoice.taxAmount != null && invoice.taxAmount > 0}">
-                    <p class="text-gray-500">PPN</p>
-                    <p class="font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.taxAmount, 1, 'COMMA', 0, 'POINT')}">Rp 0</p>
-                </div>
-                <div th:if="${invoice.sentAt}">
-                    <p class="text-gray-500">Dikirim</p>
-                    <p class="font-medium" th:text="${#temporals.format(invoice.sentAt, 'dd MMM yyyy HH:mm')}">01 Jan 2025 10:00</p>
-                </div>
-                <div th:if="${invoice.paidAt}">
-                    <p class="text-gray-500">Dibayar</p>
-                    <p class="font-medium text-green-600" th:text="${#temporals.format(invoice.paidAt, 'dd MMM yyyy HH:mm')}">15 Jan 2025 14:00</p>
-                </div>
-                <div th:if="${invoice.transaction}">
-                    <p class="text-gray-500">Transaksi Pembayaran</p>
-                    <p class="font-medium">
-                        <a th:href="@{/transactions/{id}(id=${invoice.transaction.id})}" class="text-primary-600 hover:underline" th:text="${invoice.transaction.transactionNumber}">TRX-001</a>
-                    </p>
-                </div>
-                <div>
-                    <p class="text-gray-500">Dibuat</p>
-                    <p class="font-medium" th:text="${#temporals.format(invoice.createdAt, 'dd MMM yyyy HH:mm')}">01 Jan 2025 10:00</p>
-                </div>
-                <div class="md:col-span-3" th:if="${invoice.notes}">
-                    <p class="text-gray-500">Catatan</p>
-                    <p class="font-medium" th:text="${invoice.notes}">Notes</p>
-                </div>
-                <div th:if="${invoice.paymentTerm}">
-                    <p class="text-gray-500">Termin Pembayaran</p>
-                    <p class="font-medium" th:text="${invoice.paymentTerm.name}">DP 30%</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Line Items -->
-        <div class="bg-white rounded-lg shadow p-6" th:if="${!invoice.lines.isEmpty()}">
-            <h3 class="text-lg font-medium text-gray-900 mb-4">Item Invoice</h3>
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">No</th>
-                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Deskripsi</th>
-                        <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Qty</th>
-                        <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Harga Satuan</th>
-                        <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">PPN</th>
-                        <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Jumlah</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-200">
-                    <tr th:each="line, iter : ${invoice.lines}">
-                        <td class="px-4 py-2 text-sm" th:text="${iter.count}">1</td>
-                        <td class="px-4 py-2 text-sm" th:text="${line.description}">Description</td>
-                        <td class="px-4 py-2 text-sm text-right" th:text="${#numbers.formatDecimal(line.quantity, 1, 'COMMA', 2, 'POINT')}">1</td>
-                        <td class="px-4 py-2 text-sm text-right" th:text="'Rp ' + ${#numbers.formatDecimal(line.unitPrice, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
-                        <td class="px-4 py-2 text-sm text-right" th:text="${line.taxRate != null ? #numbers.formatDecimal(line.taxRate, 1, 'COMMA', 2, 'POINT') + '%' : '-'}">0%</td>
-                        <td class="px-4 py-2 text-sm text-right font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(line.amount, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
-                    </tr>
-                </tbody>
-                <tfoot class="bg-gray-50">
-                    <tr>
-                        <td colspan="5" class="px-4 py-2 text-sm text-right font-medium">Subtotal</td>
-                        <td class="px-4 py-2 text-sm text-right font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.amount, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
-                    </tr>
-                    <tr th:if="${invoice.taxAmount != null && invoice.taxAmount > 0}">
-                        <td colspan="5" class="px-4 py-2 text-sm text-right font-medium">PPN</td>
-                        <td class="px-4 py-2 text-sm text-right font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.taxAmount, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
-                    </tr>
-                    <tr>
-                        <td colspan="5" class="px-4 py-2 text-right font-bold">Total</td>
-                        <td class="px-4 py-2 text-right font-bold text-lg" th:text="'Rp ' + ${#numbers.formatDecimal(invoice.totalAmount, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
-                    </tr>
-                </tfoot>
-            </table>
-        </div>
-
-        <!-- Payment History -->
-        <div class="bg-white rounded-lg shadow p-6" th:if="${!payments.isEmpty()}" data-testid="payment-history">
-            <h3 class="text-lg font-medium text-gray-900 mb-4">Riwayat Pembayaran</h3>
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Tanggal</th>
-                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Metode</th>
-                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Referensi</th>
-                        <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Jumlah</th>
-                        <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">PPh 23 Dipotong</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-200">
-                    <tr th:each="pmt : ${payments}">
-                        <td class="px-4 py-2 text-sm" th:text="${#temporals.format(pmt.paymentDate, 'dd MMM yyyy')}">01 Jan 2025</td>
-                        <td class="px-4 py-2 text-sm" th:text="${pmt.paymentMethod.indonesianName}">Transfer</td>
-                        <td class="px-4 py-2 text-sm" th:text="${pmt.referenceNumber ?: '-'}">-</td>
-                        <td class="px-4 py-2 text-sm text-right font-medium" th:text="'Rp ' + ${#numbers.formatDecimal(pmt.amount, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
-                        <td class="px-4 py-2 text-sm text-right" th:text="'Rp ' + ${#numbers.formatDecimal(pmt.pph23Withheld, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Record Payment Form (Alpine.js toggle) -->
-        <div sec:authorize="hasAuthority('INVOICE_MARK_PAID')" th:if="${invoice.status.name() == 'SENT' || invoice.status.name() == 'OVERDUE' || invoice.status.name() == 'PARTIAL'}"
-             class="bg-white rounded-lg shadow p-6" x-data="{ showForm: false }" data-testid="payment-form-section">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-medium text-gray-900">Catat Pembayaran</h3>
-                <button type="button" @click="showForm = !showForm"
-                        class="px-3 py-1 text-sm bg-green-100 text-green-700 rounded hover:bg-green-200"
-                        x-text="showForm ? 'Tutup' : 'Catat Pembayaran'" data-testid="toggle-payment-form">Catat Pembayaran</button>
-            </div>
-            <form x-show="showForm" x-cloak
-                  th:action="@{/invoices/{num}/payments(num=${invoice.invoiceNumber})}"
-                  method="post" class="space-y-4">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label for="paymentDate" class="block text-sm font-medium text-gray-700 mb-1">Tanggal Pembayaran *</label>
-                        <input type="date" id="paymentDate" name="paymentDate" required
-                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500 text-sm">
-                    </div>
-                    <div>
-                        <label for="amount" class="block text-sm font-medium text-gray-700 mb-1">Jumlah (Rp) *</label>
-                        <input type="number" id="amount" name="amount" required min="1" step="1"
-                               th:attr="max=${invoice.balanceDue}"
-                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500 text-sm">
-                    </div>
-                    <div>
-                        <label for="pph23Withheld" class="block text-sm font-medium text-gray-700 mb-1">PPh 23 Dipotong Pelanggan (Rp)</label>
-                        <input type="number" id="pph23Withheld" name="pph23Withheld" min="0" step="1"
-                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500 text-sm">
-                        <p class="mt-1 text-xs text-gray-500">Termasuk dalam Jumlah. Contoh: tagihan 11.100.000, uang masuk 10.900.000, PPh 23 200.000: isi Jumlah 11.100.000.</p>
-                    </div>
-                    <div>
-                        <label for="paymentMethod" class="block text-sm font-medium text-gray-700 mb-1">Metode *</label>
-                        <select id="paymentMethod" name="paymentMethod" required
-                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500 text-sm">
-                            <option th:each="pm : ${paymentMethods}" th:value="${pm.name()}" th:text="${pm.indonesianName}">Transfer</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="referenceNumber" class="block text-sm font-medium text-gray-700 mb-1">No. Referensi</label>
-                        <input type="text" id="referenceNumber" name="referenceNumber"
-                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500 text-sm">
-                    </div>
-                    <div class="md:col-span-2">
-                        <label for="paymentNotes" class="block text-sm font-medium text-gray-700 mb-1">Catatan</label>
-                        <input type="text" id="paymentNotes" name="paymentNotes"
-                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500 text-sm">
-                    </div>
-                </div>
-                <div class="flex justify-end">
-                    <button type="submit" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm" data-testid="submit-payment">
-                        Simpan Pembayaran
-                    </button>
-                </div>
-            </form>
-        </div>
-
-        <!-- Sales tax chain -->
-        <div class="bg-white rounded-lg shadow p-6 space-y-4" data-testid="tax-chain" th:if="${invoice.status.name() != 'DRAFT'}">
-            <h3 class="text-lg font-medium text-gray-900">Faktur dan Bukti Potong</h3>
-
-            <ul th:unless="${#lists.isEmpty(chain.exceptions())}" class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-sm text-amber-800 space-y-1" data-testid="chain-exceptions">
-                <li th:each="e : ${chain.exceptions()}" th:attr="data-type=${e.type().name()}"
-                    th:text="|${e.type().indonesianName}: Rp ${#numbers.formatDecimal(e.amount(), 1, 'POINT', 0, 'COMMA')}|">Pengecualian</li>
-            </ul>
-
-            <p class="text-sm" data-testid="chain-booked-revenue"
-               th:text="|Pendapatan terposting: Rp ${#numbers.formatDecimal(chain.bookedRevenue(), 1, 'POINT', 0, 'COMMA')}|">Pendapatan</p>
-
-            <div class="overflow-x-auto">
-                <h4 class="text-sm font-semibold text-gray-900 mb-2">Faktur Pajak</h4>
-                <p th:if="${#lists.isEmpty(chain.fakturs())}" class="text-sm text-gray-500" data-testid="chain-no-faktur">Belum ada faktur.</p>
-                <table th:unless="${#lists.isEmpty(chain.fakturs())}" class="min-w-full text-sm" data-testid="chain-fakturs">
-                    <thead><tr class="text-left text-gray-500">
-                        <th class="py-1 pr-4">Nomor</th><th class="py-1 pr-4">Tanggal</th><th class="py-1 pr-4">Transaksi</th>
-                        <th class="py-1 pr-4">Status</th><th class="py-1 pr-4 text-right">DPP</th><th class="py-1 text-right">PPN</th>
-                    </tr></thead>
-                    <tbody>
-                    <tr th:each="f : ${chain.fakturs()}" class="border-t">
-                        <td class="py-1 pr-4" th:text="${f.fakturNumber()}">-</td>
-                        <td class="py-1 pr-4" th:text="${f.fakturDate() != null ? #temporals.format(f.fakturDate(), 'dd/MM/yyyy') : '-'}">-</td>
-                        <td class="py-1 pr-4"><a class="text-primary-600 hover:underline" th:href="@{/transactions/{id}(id=${f.transactionId()})}" th:text="${f.transactionNumber()}">TRX</a></td>
-                        <td class="py-1 pr-4" th:text="${f.transactionStatus().name()}">-</td>
-                        <td class="py-1 pr-4 text-right" th:text="${#numbers.formatDecimal(f.dpp(), 1, 'POINT', 0, 'COMMA')}">0</td>
-                        <td class="py-1 text-right" th:text="${#numbers.formatDecimal(f.ppn(), 1, 'POINT', 0, 'COMMA')}">0</td>
-                    </tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="overflow-x-auto">
-                <h4 class="text-sm font-semibold text-gray-900 mb-2">Bukti Potong PPh 23</h4>
-                <p th:if="${#lists.isEmpty(chain.bupots())}" class="text-sm text-gray-500" data-testid="chain-no-bupot">Belum ada bukti potong.</p>
-                <table th:unless="${#lists.isEmpty(chain.bupots())}" class="min-w-full text-sm" data-testid="chain-bupots">
-                    <thead><tr class="text-left text-gray-500">
-                        <th class="py-1 pr-4">Nomor</th><th class="py-1 pr-4">Kode Objek</th><th class="py-1 pr-4">Transaksi</th>
-                        <th class="py-1 pr-4">Status</th><th class="py-1 pr-4 text-right">Bruto</th><th class="py-1 text-right">PPh</th>
-                    </tr></thead>
-                    <tbody>
-                    <tr th:each="b : ${chain.bupots()}" class="border-t">
-                        <td class="py-1 pr-4" th:text="${b.bupotNumber()}">-</td>
-                        <td class="py-1 pr-4" th:text="${b.taxObjectCode()}">-</td>
-                        <td class="py-1 pr-4"><a class="text-primary-600 hover:underline" th:href="@{/transactions/{id}(id=${b.transactionId()})}" th:text="${b.transactionNumber()}">TRX</a></td>
-                        <td class="py-1 pr-4" th:text="${b.transactionStatus().name()}">-</td>
-                        <td class="py-1 pr-4 text-right" th:text="${#numbers.formatDecimal(b.grossAmount(), 1, 'POINT', 0, 'COMMA')}">0</td>
-                        <td class="py-1 text-right" th:text="${#numbers.formatDecimal(b.taxAmount(), 1, 'POINT', 0, 'COMMA')}">0</td>
-                    </tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <th:block th:if="${invoice.status.name() != 'CANCELLED'}">
-                <details sec:authorize="hasAuthority('INVOICE_EDIT') and hasAuthority('TAX_EXPORT')" data-testid="faktur-form-section">
-                    <summary class="cursor-pointer text-sm font-medium text-primary-600" id="toggle-faktur-form">Catat Faktur</summary>
-                    <form th:action="@{/invoices/{num}/faktur(num=${invoice.invoiceNumber})}" method="post" class="mt-3 grid grid-cols-1 md:grid-cols-3 gap-3">
-                        <div><label for="fakturNumber" class="block text-xs font-medium text-gray-700 mb-1">Nomor Faktur *</label>
-                            <input type="text" id="fakturNumber" name="fakturNumber" required maxlength="20" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"></div>
-                        <div><label for="fakturDate" class="block text-xs font-medium text-gray-700 mb-1">Tanggal Faktur *</label>
-                            <input type="date" id="fakturDate" name="fakturDate" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"></div>
-                        <div><label for="transactionCode" class="block text-xs font-medium text-gray-700 mb-1">Kode Transaksi *</label>
-                            <select id="transactionCode" name="transactionCode" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
-                                <option value="">-- Pilih --</option>
-                                <option value="01">01 - Kepada Pihak Bukan Pemungut PPN</option>
-                                <option value="02">02 - Kepada Pemungut Bendaharawan</option>
-                                <option value="03">03 - Kepada Pemungut BUMN/Tertentu</option>
-                                <option value="04">04 - DPP Nilai Lain</option>
-                                <option value="07">07 - Penyerahan Tidak Dipungut PPN</option>
-                                <option value="08">08 - Dibebaskan dari PPN</option>
-                            </select></div>
-                        <div><label for="dpp" class="block text-xs font-medium text-gray-700 mb-1">DPP *</label>
-                            <input type="number" id="dpp" name="dpp" required min="0" step="1" th:value="${invoice.amount}" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"></div>
-                        <div><label for="ppn" class="block text-xs font-medium text-gray-700 mb-1">PPN *</label>
-                            <input type="number" id="ppn" name="ppn" required min="0" step="1" th:value="${invoice.taxAmount}" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"></div>
-                        <div class="flex items-end"><button type="submit" id="btn-save-faktur" class="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm hover:bg-primary-700">Simpan Faktur</button></div>
-                    </form>
-                </details>
-
-                <details sec:authorize="hasAuthority('INVOICE_EDIT') and hasAuthority('TAX_EXPORT') and hasAuthority('TRANSACTION_CREATE')" data-testid="bupot-form-section">
-                    <summary class="cursor-pointer text-sm font-medium text-primary-600" id="toggle-bupot-form">Catat Bukti Potong</summary>
-                    <form th:action="@{/invoices/{num}/bupot(num=${invoice.invoiceNumber})}" method="post" class="mt-3 grid grid-cols-1 md:grid-cols-3 gap-3">
-                        <div><label for="paymentId" class="block text-xs font-medium text-gray-700 mb-1">Penerimaan</label>
-                            <select id="paymentId" name="paymentId" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
-                                <option value="">-- Tanpa penerimaan --</option>
-                                <option th:each="r : ${chain.receipts()}" th:value="${r.paymentId()}"
-                                        th:text="|${#temporals.format(r.paymentDate(), 'dd/MM/yyyy')} - PPh 23 belum berbukti ${#numbers.formatDecimal(r.bupotOutstanding(), 1, 'POINT', 0, 'COMMA')}|">Penerimaan</option>
-                            </select></div>
-                        <div><label for="bupotNumber" class="block text-xs font-medium text-gray-700 mb-1">Nomor Bukti Potong *</label>
-                            <input type="text" id="bupotNumber" name="bupotNumber" required maxlength="30" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"></div>
-                        <div><label for="bupotDate" class="block text-xs font-medium text-gray-700 mb-1">Tanggal Bukti Potong *</label>
-                            <input type="date" id="bupotDate" name="bupotDate" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"></div>
-                        <div><label for="taxObjectCode" class="block text-xs font-medium text-gray-700 mb-1">Kode Objek Pajak *</label>
-                            <select id="taxObjectCode" name="taxObjectCode" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
-                                <option value="">-- Pilih --</option>
-                                <option th:each="c : ${pph23ObjectCodes}" th:value="${c.code}" th:text="${c.displayName}">Kode</option>
-                            </select></div>
-                        <div><label for="grossAmount" class="block text-xs font-medium text-gray-700 mb-1">Bruto *</label>
-                            <input type="number" id="grossAmount" name="grossAmount" required min="1" step="1" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"></div>
-                        <div><label for="taxRate" class="block text-xs font-medium text-gray-700 mb-1">Tarif (%) *</label>
-                            <input type="number" id="taxRate" name="taxRate" required min="0" step="0.01" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"></div>
-                        <div><label for="taxAmount" class="block text-xs font-medium text-gray-700 mb-1">PPh *</label>
-                            <input type="number" id="taxAmount" name="taxAmount" required min="1" step="1" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"></div>
-                        <div class="flex items-end"><button type="submit" id="btn-save-bupot" class="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm hover:bg-primary-700">Simpan sebagai Draf</button></div>
-                    </form>
-                </details>
+    <div id="page-head" class="n-head" th:with="status=${invoice.status.name()}">
+        <a data-back class="n-back" th:href="@{/invoices}"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg>Invoices</a>
+        <h1 id="page-title">Invoice</h1>
+        <div class="n-actions">
+            <th:block sec:authorize="hasAuthority('INVOICE_EDIT')">
+                <form th:if="${status == 'DRAFT' || status == 'CANCELLED'}" id="form-delete" th:action="@{/invoices/{invoiceNumber}/delete(invoiceNumber=${invoice.invoiceNumber})}" method="post">
+                    <button type="submit" class="n-btn n-bad-text" data-confirm="Delete this invoice?" data-confirm-label="Delete">Delete</button>
+                </form>
+                <form th:if="${status != 'PAID' && status != 'CANCELLED'}" id="form-cancel" th:action="@{/invoices/{invoiceNumber}/cancel(invoiceNumber=${invoice.invoiceNumber})}" method="post">
+                    <button type="submit" class="n-btn n-bad-text" data-confirm="Cancel this invoice?" data-confirm-label="Cancel invoice">Cancel invoice</button>
+                </form>
+            </th:block>
+            <a th:href="@{/invoices/{invoiceNumber}/print(invoiceNumber=${invoice.invoiceNumber})}" target="_blank" class="n-btn"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#printer"/></svg>Print</a>
+            <th:block sec:authorize="hasAuthority('INVOICE_EDIT')">
+                <a th:if="${status == 'DRAFT'}" th:href="@{/invoices/{invoiceNumber}/edit(invoiceNumber=${invoice.invoiceNumber})}" class="n-btn">Edit</a>
+            </th:block>
+            <th:block sec:authorize="hasAuthority('INVOICE_SEND')">
+                <form th:if="${status == 'DRAFT'}" id="form-send" th:action="@{/invoices/{invoiceNumber}/send(invoiceNumber=${invoice.invoiceNumber})}" method="post">
+                    <button type="submit" class="n-btn n-btn-primary" data-confirm="Send this invoice to the customer?" data-confirm-label="Send" data-confirm-tone="primary">Send</button>
+                </form>
+            </th:block>
+            <th:block sec:authorize="hasAuthority('INVOICE_MARK_PAID')">
+                <a th:if="${status == 'SENT' || status == 'OVERDUE' || status == 'PARTIAL'}" th:href="@{/invoices/{invoiceNumber}/pay(invoiceNumber=${invoice.invoiceNumber})}" class="n-btn n-btn-primary">Mark as paid</a>
             </th:block>
         </div>
+    </div>
 
-        <!-- Actions -->
-        <div class="flex items-center justify-between">
-            <a th:href="@{/invoices}" class="px-4 py-2 text-gray-600 hover:text-gray-900">
-                &larr; Kembali ke Daftar
-            </a>
-            <div class="flex items-center gap-2">
-                <!-- Print -->
-                <a th:href="@{/invoices/{invoiceNumber}/print(invoiceNumber=${invoice.invoiceNumber})}"
-                   target="_blank"
-                   class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
-                    Cetak
-                </a>
+    <section class="n-stack" data-testid="invoice-detail" th:with="status=${invoice.status.name()}">
+        <th:block th:replace="~{fragments/kit :: flash}"></th:block>
 
-                <!-- Edit (only draft) -->
-                <a sec:authorize="hasAuthority('INVOICE_EDIT')" th:if="${invoice.status.name() == 'DRAFT'}"
-                   th:href="@{/invoices/{invoiceNumber}/edit(invoiceNumber=${invoice.invoiceNumber})}"
-                   class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
-                    Edit
-                </a>
+        <div class="n-group">
+            <div class="n-pad border-b border-line">
+                <span data-testid="invoice-status" class="n-status" th:classappend="${status == 'PAID'} ? 'n-good' : (${status == 'OVERDUE'} ? 'n-bad' : (${status == 'PARTIAL' or status == 'SENT'} ? 'n-warn' : ''))"
+                      th:text="${@ui.label(invoice.status)}">Draft</span>
+                <h2 class="num text-section" th:text="${invoice.invoiceNumber}">INV-001</h2>
+                <p><a th:href="@{/clients/{code}(code=${invoice.client.code})}" class="text-primary" th:text="${invoice.client.name}">Customer</a></p>
+                <p class="text-caption text-muted" th:if="${sourceQuotation != null}" data-testid="source-quotation">
+                    From quotation <a th:href="@{/quotations/{n}(n=${sourceQuotation.quotationNumber})}" class="text-primary" th:text="${sourceQuotation.quotationNumber}">QUO-001</a></p>
+                <p class="text-caption text-muted" th:if="${invoice.project}">
+                    Project <a th:href="@{/projects/{code}(code=${invoice.project.code})}" class="text-primary" th:text="${invoice.project.name}">Project</a></p>
+            </div>
+            <dl class="n-kv">
+                <div><dt>Invoice date</dt><dd th:text="${@ui.date(invoice.invoiceDate)}">1 Jan 2025</dd></div>
+                <div><dt>Due date</dt><dd th:classappend="${invoice.overdue} ? 'text-bad'" th:text="${@ui.date(invoice.dueDate)}">15 Jan 2025</dd></div>
+                <div th:if="${invoice.taxAmount != null && invoice.taxAmount > 0}"><dt>PPN</dt><dd th:text="${@ui.money(invoice.taxAmount)}">Rp 0</dd></div>
+                <div class="n-total"><dt>Total</dt><dd th:text="${@ui.money(invoice.totalAmount)}">Rp 0</dd></div>
+                <div th:if="${invoice.paidAmount.signum() > 0}"><dt>Paid</dt><dd class="text-good" th:text="${@ui.money(invoice.paidAmount)}">Rp 0</dd></div>
+                <div th:if="${status != 'DRAFT' and status != 'CANCELLED' and status != 'PAID'}"><dt>Balance due</dt><dd data-testid="balance-due" class="text-bad" th:text="${@ui.money(invoice.balanceDue)}">Rp 0</dd></div>
+                <div th:if="${invoice.paymentTerm}"><dt>Payment term</dt><dd th:text="${invoice.paymentTerm.name}">DP 30%</dd></div>
+                <div th:if="${invoice.transaction}"><dt>Payment entry</dt><dd><a th:href="@{/transactions/{id}(id=${invoice.transaction.id})}" class="text-primary" th:text="${invoice.transaction.transactionNumber}">TRX-001</a></dd></div>
+                <div th:if="${invoice.sentAt}"><dt>Sent</dt><dd th:text="${@ui.date(invoice.sentAt)}">1 Jan 2025 10:00</dd></div>
+                <div th:if="${invoice.paidAt}"><dt>Paid on</dt><dd th:text="${@ui.date(invoice.paidAt)}">15 Jan 2025</dd></div>
+                <div><dt>Created</dt><dd th:text="${@ui.date(invoice.createdAt)}">1 Jan 2025</dd></div>
+                <div th:if="${invoice.notes}"><dt>Notes</dt><dd th:text="${invoice.notes}">Notes</dd></div>
+            </dl>
+        </div>
 
-                <!-- Send (only draft) -->
-                <form sec:authorize="hasAuthority('INVOICE_SEND')" th:if="${invoice.status.name() == 'DRAFT'}" id="form-send"
-                      th:action="@{/invoices/{invoiceNumber}/send(invoiceNumber=${invoice.invoiceNumber})}"
-                      method="post" class="inline">
-                    <button type="submit" class="px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors">
-                        Kirim
-                    </button>
+        <div class="n-section" th:if="${!invoice.lines.isEmpty()}">
+            <h2>Items</h2>
+            <div class="n-group">
+                <table class="n-table" aria-label="Invoice items">
+                    <thead><tr><th scope="col">No</th><th scope="col">Description</th><th scope="col" class="n-num">Qty</th><th scope="col" class="n-num">Unit price</th><th scope="col" class="n-num">PPN</th><th scope="col" class="n-num">Amount</th></tr></thead>
+                    <tbody>
+                        <tr th:each="line, iter : ${invoice.lines}">
+                            <td th:text="${iter.count}">1</td>
+                            <td data-slot="title" class="max-md:!whitespace-normal" th:text="${line.description}">Description</td>
+                            <td data-slot="sub" class="n-num"><span th:text="${#numbers.formatDecimal(line.quantity, 1, 'POINT', 2, 'COMMA')}">1</span><span class="n-phone-only" th:text="| x ${@ui.money(line.unitPrice)}|"></span></td>
+                            <td class="n-num" th:text="${@ui.money(line.unitPrice)}">Rp 0</td>
+                            <td class="n-num" data-label="PPN" th:attr="data-slot=${line.taxRate != null} ? 'meta'" th:text="${line.taxRate != null ? #numbers.formatDecimal(line.taxRate, 1, 'POINT', 2, 'COMMA') + '%' : '-'}">0%</td>
+                            <td data-slot="value" class="n-num" th:text="${@ui.money(line.amount)}">Rp 0</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <dl class="n-kv border-t border-line">
+                    <div><dt>Subtotal</dt><dd th:text="${@ui.money(invoice.amount)}">Rp 0</dd></div>
+                    <div th:if="${invoice.taxAmount != null && invoice.taxAmount > 0}"><dt>PPN</dt><dd th:text="${@ui.money(invoice.taxAmount)}">Rp 0</dd></div>
+                    <div class="n-total"><dt>Total</dt><dd th:text="${@ui.money(invoice.totalAmount)}">Rp 0</dd></div>
+                </dl>
+            </div>
+        </div>
+
+        <div class="n-section" th:if="${!payments.isEmpty()}" data-testid="payment-history">
+            <h2>Payments</h2>
+            <div class="n-group">
+                <table class="n-table" aria-label="Payments">
+                    <thead><tr><th scope="col">Date</th><th scope="col">Method</th><th scope="col">Reference</th><th scope="col" class="n-num">Amount</th><th scope="col" class="n-num">PPh 23 withheld</th></tr></thead>
+                    <tbody>
+                        <tr th:each="pmt : ${payments}">
+                            <td data-slot="title" th:text="${@ui.date(pmt.paymentDate)}">1 Jan 2025</td>
+                            <td data-slot="sub"><span th:text="${@ui.label(pmt.paymentMethod)}">Transfer</span><span class="n-phone-only" th:if="${pmt.referenceNumber}" th:text="|, ${pmt.referenceNumber}|"></span></td>
+                            <td th:text="${pmt.referenceNumber ?: '-'}">-</td>
+                            <td data-slot="value" class="n-num" th:text="${@ui.money(pmt.amount)}">Rp 0</td>
+                            <td data-slot="meta" data-label="PPh 23" class="n-num" th:text="${@ui.money(pmt.pph23Withheld)}">Rp 0</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div sec:authorize="hasAuthority('INVOICE_MARK_PAID')" th:if="${status == 'SENT' || status == 'OVERDUE' || status == 'PARTIAL'}" class="n-group" data-testid="payment-form-section">
+            <details>
+                <summary class="n-pad font-medium" data-testid="toggle-payment-form">Record payment</summary>
+                <form th:action="@{/invoices/{num}/payments(num=${invoice.invoiceNumber})}" method="post" class="n-form border-t border-line">
+                    <div class="n-form-grid">
+                        <label class="n-field"><span class="n-label">Payment date</span><input type="date" id="paymentDate" name="paymentDate" required class="n-input"></label>
+                        <div class="n-field"><label class="n-label" for="amount">Amount</label><span class="n-money"><span>Rp</span><input type="number" id="amount" name="amount" required min="1" step="1" th:attr="max=${invoice.balanceDue}" class="n-input" data-money></span></div>
+                        <div class="n-field"><label class="n-label" for="pph23Withheld">PPh 23 that the customer withheld</label><span class="n-money"><span>Rp</span><input type="number" id="pph23Withheld" name="pph23Withheld" min="0" step="1" class="n-input" data-money></span>
+                            <span class="n-hint">Part of Amount. Example: bill 11.100.000, received 10.900.000, PPh 23 200.000: enter Amount 11.100.000.</span></div>
+                        <label class="n-field"><span class="n-label">Method</span><select id="paymentMethod" name="paymentMethod" required class="n-select">
+                            <option th:each="pm : ${paymentMethods}" th:value="${pm.name()}" th:text="${@ui.label(pm)}">Transfer</option></select></label>
+                        <label class="n-field"><span class="n-label">Reference number (optional)</span><input type="text" id="referenceNumber" name="referenceNumber" class="n-input"></label>
+                        <label class="n-field"><span class="n-label">Notes (optional)</span><input type="text" id="paymentNotes" name="paymentNotes" class="n-input"></label>
+                    </div>
+                    <div class="n-form-foot"><button type="submit" class="n-btn" data-testid="submit-payment">Save payment</button></div>
                 </form>
+            </details>
+        </div>
 
-                <!-- Mark as Paid (sent, overdue, or partial) - redirects to transaction form -->
-                <a sec:authorize="hasAuthority('INVOICE_MARK_PAID')" th:if="${invoice.status.name() == 'SENT' || invoice.status.name() == 'OVERDUE' || invoice.status.name() == 'PARTIAL'}"
-                   th:href="@{/invoices/{invoiceNumber}/pay(invoiceNumber=${invoice.invoiceNumber})}"
-                   class="px-4 py-2 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition-colors">
-                    Tandai Lunas
-                </a>
+        <div class="n-section" data-testid="tax-chain" th:if="${status != 'DRAFT'}">
+            <h2>Faktur and Bupot</h2>
+            <div class="n-group n-pad space-y-4">
+                <ul th:unless="${#lists.isEmpty(chain.exceptions())}" class="n-notice n-warn !block" data-testid="chain-exceptions">
+                    <li th:each="e : ${chain.exceptions()}" th:attr="data-type=${e.type().name()}" th:text="|${@ui.label(e.type())}: ${@ui.money(e.amount())}|">Exception</li>
+                </ul>
+                <p data-testid="chain-booked-revenue" th:text="|Posted income: ${@ui.money(chain.bookedRevenue())}|">Income</p>
 
-                <!-- Cancel (not paid) -->
-                <form sec:authorize="hasAuthority('INVOICE_EDIT')" th:if="${invoice.status.name() != 'PAID' && invoice.status.name() != 'CANCELLED'}" id="form-cancel"
-                      th:action="@{/invoices/{invoiceNumber}/cancel(invoiceNumber=${invoice.invoiceNumber})}"
-                      method="post" class="inline">
-                    <button type="submit" class="px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors">
-                        Batalkan
-                    </button>
-                </form>
+                <div>
+                    <p class="font-semibold">Faktur Pajak</p>
+                    <p th:if="${#lists.isEmpty(chain.fakturs())}" class="text-muted" data-testid="chain-no-faktur">No faktur yet.</p>
+                    <div th:unless="${#lists.isEmpty(chain.fakturs())}" class="n-scroll">
+                        <table class="n-table" data-testid="chain-fakturs">
+                            <thead><tr><th scope="col">Number</th><th scope="col">Date</th><th scope="col">Entry</th><th scope="col">Status</th><th scope="col" class="n-num">DPP</th><th scope="col" class="n-num">PPN</th></tr></thead>
+                            <tbody><tr th:each="f : ${chain.fakturs()}">
+                                <td th:text="${f.fakturNumber()}">-</td>
+                                <td th:text="${f.fakturDate() != null ? @ui.date(f.fakturDate()) : '-'}">-</td>
+                                <td><a class="text-primary" th:href="@{/transactions/{id}(id=${f.transactionId()})}" th:text="${f.transactionNumber()}">TRX</a></td>
+                                <td th:text="${@ui.label(f.transactionStatus())}">-</td>
+                                <td class="n-num" th:text="${@ui.number(f.dpp())}">0</td>
+                                <td class="n-num" th:text="${@ui.number(f.ppn())}">0</td>
+                            </tr></tbody>
+                        </table>
+                    </div>
+                </div>
 
-                <!-- Delete (draft or cancelled) -->
-                <form sec:authorize="hasAuthority('INVOICE_EDIT')" th:if="${invoice.status.name() == 'DRAFT' || invoice.status.name() == 'CANCELLED'}" id="form-delete"
-                      th:action="@{/invoices/{invoiceNumber}/delete(invoiceNumber=${invoice.invoiceNumber})}"
-                      method="post" class="inline">
-                    <button type="submit" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
-                        Hapus
-                    </button>
-                </form>
+                <div>
+                    <p class="font-semibold">Bupot PPh 23</p>
+                    <p th:if="${#lists.isEmpty(chain.bupots())}" class="text-muted" data-testid="chain-no-bupot">No bupot yet.</p>
+                    <div th:unless="${#lists.isEmpty(chain.bupots())}" class="n-scroll">
+                        <table class="n-table" data-testid="chain-bupots">
+                            <thead><tr><th scope="col">Number</th><th scope="col">Tax object code</th><th scope="col">Entry</th><th scope="col">Status</th><th scope="col" class="n-num">Gross</th><th scope="col" class="n-num">PPh</th></tr></thead>
+                            <tbody><tr th:each="b : ${chain.bupots()}">
+                                <td th:text="${b.bupotNumber()}">-</td>
+                                <td th:text="${b.taxObjectCode()}">-</td>
+                                <td><a class="text-primary" th:href="@{/transactions/{id}(id=${b.transactionId()})}" th:text="${b.transactionNumber()}">TRX</a></td>
+                                <td th:text="${@ui.label(b.transactionStatus())}">-</td>
+                                <td class="n-num" th:text="${@ui.number(b.grossAmount())}">0</td>
+                                <td class="n-num" th:text="${@ui.number(b.taxAmount())}">0</td>
+                            </tr></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <th:block th:if="${status != 'CANCELLED'}">
+                    <details sec:authorize="hasAuthority('INVOICE_EDIT') and hasAuthority('TAX_EXPORT')" data-testid="faktur-form-section">
+                        <summary class="font-medium text-primary" id="toggle-faktur-form">Record faktur</summary>
+                        <form th:action="@{/invoices/{num}/faktur(num=${invoice.invoiceNumber})}" method="post" class="n-form-grid mt-3">
+                            <label class="n-field"><span class="n-label">Faktur number</span><input type="text" id="fakturNumber" name="fakturNumber" required maxlength="20" class="n-input"></label>
+                            <label class="n-field"><span class="n-label">Faktur date</span><input type="date" id="fakturDate" name="fakturDate" required class="n-input"></label>
+                            <label class="n-field"><span class="n-label">Transaction code</span>
+                                <select id="transactionCode" name="transactionCode" required class="n-select">
+                                    <option value="">Choose</option>
+                                    <option value="01">01 - Buyer is not a PPN collector</option>
+                                    <option value="02">02 - Government treasurer collects</option>
+                                    <option value="03">03 - State company or listed collector</option>
+                                    <option value="04">04 - DPP Nilai Lain</option>
+                                    <option value="07">07 - PPN not collected</option>
+                                    <option value="08">08 - PPN exempt</option>
+                                </select></label>
+                            <div class="n-field"><label class="n-label" for="dpp">DPP</label><span class="n-money"><span>Rp</span><input type="number" id="dpp" name="dpp" required min="0" step="1" th:value="${invoice.amount}" class="n-input" data-money></span></div>
+                            <div class="n-field"><label class="n-label" for="ppn">PPN</label><span class="n-money"><span>Rp</span><input type="number" id="ppn" name="ppn" required min="0" step="1" th:value="${invoice.taxAmount}" class="n-input" data-money></span></div>
+                            <div class="flex items-end justify-end"><button type="submit" id="btn-save-faktur" class="n-btn">Save faktur</button></div>
+                        </form>
+                    </details>
+
+                    <details sec:authorize="hasAuthority('INVOICE_EDIT') and hasAuthority('TAX_EXPORT') and hasAuthority('TRANSACTION_CREATE')" data-testid="bupot-form-section">
+                        <summary class="font-medium text-primary" id="toggle-bupot-form">Record bupot</summary>
+                        <form th:action="@{/invoices/{num}/bupot(num=${invoice.invoiceNumber})}" method="post" class="n-form-grid mt-3">
+                            <label class="n-field"><span class="n-label">Receipt</span><select id="paymentId" name="paymentId" class="n-select">
+                                <option value="">No receipt</option>
+                                <option th:each="r : ${chain.receipts()}" th:value="${r.paymentId()}" th:text="|${@ui.date(r.paymentDate())} - PPh 23 without bupot ${@ui.number(r.bupotOutstanding())}|">Receipt</option></select></label>
+                            <label class="n-field"><span class="n-label">Bupot number</span><input type="text" id="bupotNumber" name="bupotNumber" required maxlength="30" class="n-input"></label>
+                            <label class="n-field"><span class="n-label">Bupot date</span><input type="date" id="bupotDate" name="bupotDate" required class="n-input"></label>
+                            <label class="n-field"><span class="n-label">Tax object code</span><select id="taxObjectCode" name="taxObjectCode" required class="n-select">
+                                <option value="">Choose</option>
+                                <option th:each="c : ${pph23ObjectCodes}" th:value="${c.code}" th:text="${c.displayName}">Code</option></select></label>
+                            <div class="n-field"><label class="n-label" for="grossAmount">Gross</label><span class="n-money"><span>Rp</span><input type="number" id="grossAmount" name="grossAmount" required min="1" step="1" class="n-input" data-money></span></div>
+                            <label class="n-field"><span class="n-label">Rate (%)</span><input type="number" id="taxRate" name="taxRate" required min="0" step="0.01" class="n-input"></label>
+                            <div class="n-field"><label class="n-label" for="taxAmount">PPh</label><span class="n-money"><span>Rp</span><input type="number" id="taxAmount" name="taxAmount" required min="1" step="1" class="n-input" data-money></span></div>
+                            <div class="flex items-end justify-end"><button type="submit" id="btn-save-bupot" class="n-btn">Save as draft</button></div>
+                        </form>
+                    </details>
+                </th:block>
             </div>
         </div>
     </section>
-        <script th:inline="javascript" th:attr="nonce=${cspNonce}">
-            document.getElementById('form-send')?.addEventListener('submit', function(e) {
-                if (!confirm('Kirim invoice ini ke klien?')) {
-                    e.preventDefault();
-                }
-            });
-            document.getElementById('form-cancel')?.addEventListener('submit', function(e) {
-                if (!confirm('Batalkan invoice ini?')) {
-                    e.preventDefault();
-                }
-            });
-            document.getElementById('form-delete')?.addEventListener('submit', function(e) {
-                if (!confirm('Hapus invoice ini?')) {
-                    e.preventDefault();
-                }
-            });
-        </script>
 </body>
 </html>

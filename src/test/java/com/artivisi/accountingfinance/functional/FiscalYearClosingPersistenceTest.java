@@ -99,8 +99,8 @@ class FiscalYearClosingPersistenceTest extends PlaywrightTestBase {
         assertThat(again.status()).isEqualTo(200);
         assertThat(again.url()).isEqualTo(baseUrl() + "/reports/fiscal-closing?year=" + CLOSED_YEAR);
         assertThat(closingTransactions(CLOSED_YEAR)).hasSize(3);
-        assertThat(again.text()).contains("Jurnal penutup untuk tahun " + CLOSED_YEAR + " sudah ada. "
-                + "Hapus jurnal penutup yang ada terlebih dahulu jika ingin membuat ulang.");
+        assertThat(again.text()).contains("The closing journal for " + CLOSED_YEAR + " exists. "
+                + "Delete it first if you want to make it again.");
     }
 
     @Test
@@ -172,7 +172,7 @@ class FiscalYearClosingPersistenceTest extends PlaywrightTestBase {
                         .setForm(FormData.create().set("reason", "tidak ada")));
 
         assertThat(response.url()).isEqualTo(baseUrl() + "/reports/fiscal-closing?year=" + EMPTY_YEAR);
-        assertThat(response.text()).contains("Tidak ada jurnal penutup untuk tahun " + EMPTY_YEAR);
+        assertThat(response.text()).contains("No closing journal for " + EMPTY_YEAR);
         assertThat(fiscalYearClosingService.hasClosingEntries(EMPTY_YEAR)).isFalse();
     }
 

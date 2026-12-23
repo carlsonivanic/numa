@@ -509,7 +509,7 @@ class SecurityRegressionTest extends PlaywrightTestBase {
             navigateTo("/users");
             waitForPageLoad();
 
-            assertThat(page.locator("#page-title")).hasText("Kelola Pengguna");
+            assertThat(page.locator("#page-title")).hasText("Users");
             assertThat(page.locator("#user-" + admin.getId())).containsText("Administrator");
 
             takeManualScreenshot("users-list");
@@ -704,8 +704,8 @@ class SecurityRegressionTest extends PlaywrightTestBase {
                 navigateTo("/users?search=" + java.net.URLEncoder.encode(payload, StandardCharsets.UTF_8));
                 waitForPageLoad();
 
-                assertThat(page.locator("#page-title")).hasText("Kelola Pengguna");
-                assertThat(page.locator("tbody")).containsText("Tidak ada pengguna ditemukan");
+                assertThat(page.locator("#page-title")).hasText("Users");
+                assertThat(page.locator(".n-empty")).containsText("No users found");
                 String content = page.content().toLowerCase();
                 assertFalse(content.contains("sqlexception") || content.contains("psqlexception")
                         || content.contains("syntax error"), "SQL error exposed for: " + payload);
@@ -1229,7 +1229,7 @@ class SecurityRegressionTest extends PlaywrightTestBase {
             navigateTo("/users/new");
             waitForPageLoad();
 
-            assertThat(page.locator("#page-title")).hasText("Pengguna Baru");
+            assertThat(page.locator("#page-title")).hasText("New user");
             takeManualScreenshot("users-form");
         }
 
@@ -1240,7 +1240,7 @@ class SecurityRegressionTest extends PlaywrightTestBase {
             navigateTo("/settings/audit-logs");
             waitForPageLoad();
 
-            assertThat(page.locator("#page-title")).hasText("Security Audit Log");
+            assertThat(page.locator("#page-title")).hasText("Audit log");
             takeManualScreenshot("settings-audit-logs");
         }
 
@@ -1251,7 +1251,7 @@ class SecurityRegressionTest extends PlaywrightTestBase {
             navigateTo("/settings/data-subjects");
             waitForPageLoad();
 
-            assertThat(page.locator("#page-title")).hasText("Hak Subjek Data (GDPR/UU PDP)");
+            assertThat(page.locator("#page-title")).hasText("Data subjects");
             takeManualScreenshot("settings-data-subjects");
         }
 

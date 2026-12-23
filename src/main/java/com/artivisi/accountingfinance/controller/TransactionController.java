@@ -213,7 +213,7 @@ public class TransactionController {
 
         // Show success message if redirected from template execution
         if (Boolean.TRUE.equals(created)) {
-            model.addAttribute(ATTR_SUCCESS_MESSAGE, "Transaksi berhasil dibuat dari template");
+            model.addAttribute(ATTR_SUCCESS_MESSAGE, "Entry made from the template");
         }
 
         // Calculate totals from journal entries
@@ -703,7 +703,7 @@ public class TransactionController {
 
         Transaction saved = transactionService.create(transaction, accountMappings, null);
 
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Transaksi berhasil dibuat");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Entry created");
         return REDIRECT_TRANSACTIONS + saved.getId();
     }
 

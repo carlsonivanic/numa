@@ -74,7 +74,7 @@ public class PayrollPaymentController {
     public String delete(@PathVariable UUID id, @PathVariable UUID paymentId, RedirectAttributes redirectAttributes) {
         try {
             payrollPaymentService.deletePending(id, paymentId);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Pembayaran yang belum diposting dihapus");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Unposted payment deleted");
         } catch (IllegalArgumentException | IllegalStateException | EntityNotFoundException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR, e.getMessage());
         }
@@ -166,12 +166,17 @@ public class PayrollPaymentController {
     private static String message(PaymentResult result) {
         var payment = result.payment();
         String state = switch (payment.getTransaction().getStatus()) {
-            case POSTED -> "diposting";
-            case DRAFT -> "dibuat sebagai draft; posting transaksinya agar terhitung dibayar";
-            case VOID -> "dibatalkan";
+            case POSTED -> "posted";
+            case DRAFT -> "saved as a draft; post the entry to count it as paid";
+            case VOID -> "void";
         };
-        return (result.created() ? "Pembayaran " : "Mutasi ini sudah tercatat sebagai pembayaran ")
-                + payment.getLiability().getLabel() + " payroll " + payment.getPayrollRun().getPayrollPeriod()
+        String liability = switch (payment.getLiability()) {
+            case NET_PAY -> "net salary";
+            case BPJS -> "BPJS";
+            case PPH21 -> "PPh 21";
+        };
+        return (result.created() ? "Payment of " : "This bank line is already recorded as payment of ")
+                + liability + " for payroll " + payment.getPayrollRun().getPayrollPeriod()
                 + " " + state;
     }
 

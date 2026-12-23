@@ -140,7 +140,7 @@ class TransactionTagAssignmentTest extends PlaywrightTestBase {
         input.click();
         input.fill("1.1.02");
         input.locator("xpath=..").locator("[data-testid='account-picker-result']")
-                .filter(new Locator.FilterOptions().setHasText("1.1.02 — ")).click();
+                .filter(new Locator.FilterOptions().setHas(page.locator("span:text-is('1.1.02')"))).click();
         assertThat(page.locator("input[name='accountMapping[" + bankLine + "]']")).hasValue(bank.getId().toString());
     }
 

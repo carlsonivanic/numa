@@ -81,16 +81,16 @@ class FixedAssetRegisterFunctionalTest extends PlaywrightTestBase {
         page.locator("button[type='submit']").last().click();
         waitForPageLoad();
 
-        assertThat(page.getByTestId("flash-success")).hasText("Aset berhasil diperbarui");
+        assertThat(page.getByTestId("flash-success")).hasText("Equipment saved");
         assertThat(page.locator("#asset-brand")).hasText("Lenovo");
         assertThat(page.locator("#asset-model")).hasText("ThinkPad T14");
         assertThat(page.locator("#asset-serial")).hasText("SN-" + asset.getAssetCode());
         assertThat(page.locator("#asset-custodian")).hasText("Budi Santoso");
-        assertThat(page.locator("#asset-condition")).hasText("Rusak Ringan");
+        assertThat(page.locator("#asset-condition")).hasText("Minor damage");
         assertThat(page.getByTestId("movement-row")).hasCount(1);
-        assertThat(page.getByTestId("movement-row")).containsText("Pemegang - ke Budi Santoso");
-        assertThat(page.getByTestId("movement-row")).containsText("Lokasi - ke Lantai 2");
-        assertThat(page.getByTestId("movement-row")).containsText("Kondisi - ke Rusak Ringan");
+        assertThat(page.getByTestId("movement-row")).containsText("Holder - to Budi Santoso");
+        assertThat(page.getByTestId("movement-row")).containsText("Location - to Lantai 2");
+        assertThat(page.getByTestId("movement-row")).containsText("Condition - to Minor damage");
         assertThat(page.getByTestId("movement-row")).containsText("(admin)");
 
         FixedAsset stored = assetRepository.findById(asset.getId()).orElseThrow();
@@ -116,7 +116,7 @@ class FixedAssetRegisterFunctionalTest extends PlaywrightTestBase {
         page.locator("#photo-file").setInputFiles(new FilePayload("aset.png", "image/png", PNG));
         page.locator("#btn-photo-upload").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).hasText("Foto aset tersimpan");
+        assertThat(page.getByTestId("flash-success")).hasText("Photo saved");
         assertThat(page.locator("#asset-photo")).isVisible();
         assertThat(page.locator("#asset-photo").evaluate("img => img.naturalWidth")).isEqualTo(1);
         APIResponse served = page.request().get(baseUrl() + "/assets/" + asset.getId() + "/photo");
@@ -125,8 +125,9 @@ class FixedAssetRegisterFunctionalTest extends PlaywrightTestBase {
         assertThat(served.body()).isEqualTo(PNG);
 
         page.locator("#btn-photo-delete").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).hasText("Foto aset dihapus");
+        assertThat(page.getByTestId("flash-success")).hasText("Photo deleted");
         assertThat(page.locator("#asset-photo-empty")).isVisible();
     }
 
@@ -134,14 +135,14 @@ class FixedAssetRegisterFunctionalTest extends PlaywrightTestBase {
     @DisplayName("Checklist lists the asset with its exceptions; saving a result updates the register and removes those exceptions")
     void verificationChecklist() {
         FixedAsset asset = asset("VRF-", "1000000", YearMonth.of(YEAR, 2));
-        assertThat(page.locator("#nav-asset-verification")).hasAttribute("href", "/assets/verification");
         navigateTo("/assets/verification?year=" + YEAR);
         waitForPageLoad();
+        assertThat(page.locator("a[href='/assets/disposals']").first()).isAttached();
 
-        Locator exception = page.locator("[data-testid='exception-row'][data-code='" + asset.getAssetCode() + "'] td").nth(1);
-        assertThat(exception).hasText("Belum diverifikasi tahun ini, Merek/model kosong, Nomor seri kosong, Pemegang kosong, Lokasi kosong, Kondisi kosong, Foto kosong");
         Locator card = page.locator("[data-testid='checklist-card'][data-code='" + asset.getAssetCode() + "']");
-        assertThat(card.getByTestId("checklist-result")).hasText("Belum diperiksa");
+        assertThat(card.getByTestId("exceptions")).hasText("Not checked this year, No brand or model, No serial number, No holder, No location, No condition, No photo");
+        assertThat(card.getByTestId("checklist-result")).hasText("Not checked");
+        card.locator("summary").click();
         String id = asset.getId().toString();
 
         card.locator("#date-" + id).fill(YEAR + "-12-15");
@@ -153,6 +154,9 @@ class FixedAssetRegisterFunctionalTest extends PlaywrightTestBase {
         assertThat(assetRepository.findById(asset.getId()).orElseThrow().getLastVerifiedDate()).isNull();
 
         card = page.locator("[data-testid='checklist-card'][data-code='" + asset.getAssetCode() + "']");
+        if (card.getAttribute("open") == null) {
+            card.locator("summary").click();
+        }
         card.locator("#date-" + id).fill(YEAR + "-12-15");
         card.locator("#condition-" + id).selectOption("GOOD");
         card.locator("#location-" + id).fill("Gudang");
@@ -160,19 +164,19 @@ class FixedAssetRegisterFunctionalTest extends PlaywrightTestBase {
         card.getByTestId("btn-verify").click();
         waitForPageLoad();
 
-        assertThat(page.getByTestId("flash-success")).hasText("Hasil verifikasi tersimpan");
+        assertThat(page.getByTestId("flash-success")).hasText("Check result saved");
         assertThat(page.locator("[data-testid='checklist-card'][data-code='" + asset.getAssetCode() + "']").getByTestId("checklist-result"))
-                .hasText("Ditemukan");
-        assertThat(page.locator("[data-testid='exception-row'][data-code='" + asset.getAssetCode() + "'] td").nth(1))
-                .hasText("Merek/model kosong, Nomor seri kosong, Foto kosong");
+                .hasText("Found");
+        assertThat(page.locator("[data-testid='checklist-card'][data-code='" + asset.getAssetCode() + "']").getByTestId("exceptions"))
+                .hasText("No brand or model, No serial number, No photo");
         takeManualScreenshot("assets-verification");
 
         navigateTo("/assets/" + asset.getId());
         waitForPageLoad();
         assertThat(page.locator("#asset-custodian")).hasText("Siti");
-        assertThat(page.locator("#asset-condition")).hasText("Baik");
-        assertThat(page.locator("#asset-last-verified")).hasText("15 Des " + YEAR);
-        assertThat(page.getByTestId("verification-row")).containsText("ditemukan (admin)");
+        assertThat(page.locator("#asset-condition")).hasText("Good");
+        assertThat(page.locator("#asset-last-verified")).hasText("15 Dec " + YEAR);
+        assertThat(page.getByTestId("verification-row")).containsText("found (admin)");
     }
 
     @Test
@@ -200,7 +204,7 @@ class FixedAssetRegisterFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/assets/" + asset.getId());
         waitForPageLoad();
-        assertThat(page.locator("#asset-status")).hasText("Aktif");
+        assertThat(page.locator("#asset-status")).hasText("Active");
         assertThat(page.locator("#disposal-draft-banner")).isVisible();
         assertThat(page.locator("#btn-edit, #btn-dispose, #btn-delete")).hasCount(0);
         navigateTo("/assets/" + asset.getId() + "/dispose");
@@ -209,20 +213,22 @@ class FixedAssetRegisterFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/assets/disposals/" + disposal.getId());
         waitForPageLoad();
-        String transactionPath = page.locator("#record-transaction").getAttribute("href");
-        page.locator("#record-transaction").click();
+        UUID journalId = disposal.getTransaction().getId();
+        assertThat(page.locator("#record-transaction")).hasAttribute("href", "/money?tx=" + journalId);
+        String transactionPath = "/transactions/" + journalId;
+        navigateTo(transactionPath);
         waitForPageLoad();
-        page.onDialog(dialog -> dialog.accept());
+        page.locator("#btn-post").click();
         page.waitForResponse(r -> r.url().endsWith(transactionPath) && "GET".equals(r.request().method()),
-                () -> page.locator("#btn-post").click());
+                () -> page.locator("#n-confirm [data-confirm-ok]").click());
         waitForPageLoad();
         assertThat(page.locator("#btn-post")).hasCount(0);
 
         navigateTo("/assets/" + asset.getId());
         waitForPageLoad();
-        assertThat(page.locator("#asset-status")).hasText("Dilepas");
+        assertThat(page.locator("#asset-status")).hasText("Disposed");
         assertThat(page.locator("#disposal-draft-banner")).hasCount(0);
-        assertThat(page.locator("section")).containsText("Rp 13,000,000");
+        assertThat(page.locator("section")).containsText("Rp 13.000.000");
         assertThat(page.locator("#btn-edit, #btn-dispose, #btn-delete")).hasCount(0);
 
         FixedAsset stored = assetRepository.findById(asset.getId()).orElseThrow();
@@ -241,32 +247,32 @@ class FixedAssetRegisterFunctionalTest extends PlaywrightTestBase {
         navigateTo("/assets/disposals?year=" + YEAR);
         waitForPageLoad();
         Locator row = page.locator("[data-testid='disposal-row'][data-number='" + disposal.getRecordNumber() + "'] td");
-        assertThat(row.nth(3)).hasText("Dijual");
-        assertThat(row.nth(4)).hasText("13,000,000");
-        assertThat(row.nth(6)).hasText("1,000,000");
-        assertThat(row.nth(7)).hasText("Diposting");
+        assertThat(row.nth(3)).hasText("Sold");
+        assertThat(row.nth(4)).hasText("13.000.000");
+        assertThat(row.nth(6)).hasText("1.000.000");
+        assertThat(row.nth(7)).hasText("Posted");
     }
 
     private void assertSaleEffectPreview() {
-        assertThat(page.locator("#effect-gain-loss")).hasText("Rp 1,000,000");
-        assertThat(page.locator("#effect-book-value")).hasText("Rp 12,000,000");
-        assertThat(page.locator("#effect-taxable")).hasText("Rp 1,000,000");
+        assertThat(page.locator("#effect-gain-loss")).hasText("Rp 1.000.000");
+        assertThat(page.locator("#effect-book-value")).hasText("Rp 12.000.000");
+        assertThat(page.locator("#effect-taxable")).hasText("Rp 1.000.000");
         assertThat(page.locator("#effect-correction")).hasText("Rp 0");
-        assertThat(page.locator("#effect-ppn")).hasText("Rp 1,430,000");
-        assertThat(page.locator("#effect-note")).containsText("belum diverifikasi");
+        assertThat(page.locator("#effect-ppn")).hasText("Rp 1.430.000");
+        assertThat(page.locator("#effect-note")).containsText("not yet verified");
     }
 
     private void assertDraftSaleRecord(AssetDisposal disposal) {
         assertThat(page).hasURL(baseUrl() + "/assets/disposals/" + disposal.getId());
         assertThat(page.getByTestId("flash-success")).containsText(disposal.getRecordNumber());
-        assertThat(page.getByTestId("flash-success")).containsText("setelah draf jurnalnya diposting");
-        assertThat(page.locator("#disposal-status")).hasText("Draf");
-        assertThat(page.locator("#record-type")).hasText("Dijual");
+        assertThat(page.getByTestId("flash-success")).containsText("after its draft entry is posted");
+        assertThat(page.locator("#disposal-status")).hasText("Draft");
+        assertThat(page.locator("#record-type")).hasText("Sold");
         assertThat(page.locator("#record-counterparty")).hasText("PT Pembeli Aset");
         assertThat(page.locator("#record-reason")).hasText("Diganti unit baru");
-        assertThat(page.locator("#record-cost")).hasText("Rp 12,000,000");
+        assertThat(page.locator("#record-cost")).hasText("Rp 12.000.000");
         assertThat(page.locator("#record-proceeds-account")).hasText("1.1.02 - Bank BCA");
-        assertThat(page.locator("#effect-gain-loss")).hasText("Rp 1,000,000");
+        assertThat(page.locator("#effect-gain-loss")).hasText("Rp 1.000.000");
     }
 
     @Test
@@ -277,10 +283,10 @@ class FixedAssetRegisterFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
         page.locator("#disposalType").selectOption("GIFTED");
         assertThat(page.locator("#effect-proceeds")).hasText("Rp 0");
-        assertThat(page.locator("#effect-gain-loss")).hasText("Rp -6,000,000");
+        assertThat(page.locator("#effect-gain-loss")).hasText("−Rp 6.000.000");
         assertThat(page.locator("#effect-taxable")).hasText("Rp 0");
-        assertThat(page.locator("#effect-correction")).hasText("Rp 6,000,000");
-        assertThat(page.locator("#effect-ppn")).hasText("Tidak dihitung");
+        assertThat(page.locator("#effect-correction")).hasText("Rp 6.000.000");
+        assertThat(page.locator("#effect-ppn")).hasText("Not calculated");
         page.locator("#disposalDate").fill(YEAR + "-04-30");
         page.locator("#reason").fill("Hibah ke yayasan");
         page.locator("#btn-dispose").click();
@@ -296,14 +302,15 @@ class FixedAssetRegisterFunctionalTest extends PlaywrightTestBase {
         page.locator("#btn-dispose").click();
         waitForPageLoad();
 
-        assertThat(page.locator("#record-type")).hasText("Dihibahkan");
+        assertThat(page.locator("#record-type")).hasText("Given away");
         var disposal = disposalRepository.findByAssetId(asset.getId()).getFirst();
         UUID draftId = disposal.getTransaction().getId();
 
         page.locator("#btn-cancel-disposal").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).hasText("Pelepasan dibatalkan dan draf jurnalnya dihapus.");
-        assertThat(page.locator("#disposal-status")).hasText("Dibatalkan");
+        assertThat(page.getByTestId("flash-success")).hasText("Disposal cancelled and its draft entry deleted.");
+        assertThat(page.locator("#disposal-status")).hasText("Cancelled");
         assertThat(page.locator("#btn-cancel-disposal")).hasCount(0);
         assertThat(transactionRepository.findById(draftId)).isEmpty();
 
@@ -335,10 +342,10 @@ class FixedAssetRegisterFunctionalTest extends PlaywrightTestBase {
         UUID draftId = acquisitionId(mistake);
         navigateTo("/assets/" + mistake.getId());
         waitForPageLoad();
-        page.onDialog(dialog -> dialog.accept());
         page.locator("#btn-delete").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).hasText("Aset berhasil dihapus");
+        assertThat(page.getByTestId("flash-success")).hasText("Equipment deleted");
         assertThat(assetRepository.findById(mistake.getId())).isEmpty();
         assertThat(transactionRepository.findById(draftId)).isEmpty();
     }
@@ -369,7 +376,7 @@ class FixedAssetRegisterFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/assets/disposals/" + disposal.getId());
         waitForPageLoad();
-        assertThat(page.locator("#record-type")).hasText("Dihapuskan");
+        assertThat(page.locator("#record-type")).hasText("Written off");
         assertThat(page.locator("#btn-cancel-disposal")).hasCount(0);
 
         navigateTo("/assets/" + asset.getId());

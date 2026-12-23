@@ -60,32 +60,32 @@ class StatementTest extends PlaywrightTestBase {
         navigateTo("/statements/client/" + h.client.getCode() + "?dateFrom=" + YEAR + "-02-01&dateTo=" + YEAR + "-02-28");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Laporan Klien");
-        assertThat(page.locator("[data-testid='client-statement'] h2")).hasText(h.client.getName());
-        assertThat(page.locator("[data-testid='client-statement']")).containsText("Periode: 01 Feb " + YEAR + " - 28 Feb " + YEAR);
+        assertThat(page.locator("#page-title")).hasText("Customer statement");
+        assertThat(page.locator("[data-testid='client-statement'] h2")).containsText(h.client.getName());
+        assertThat(page.locator("[data-testid='client-statement']")).containsText("1 Feb " + YEAR + " to 28 Feb " + YEAR);
         assertThat(page.locator("#dateFrom")).hasValue(YEAR + "-02-01");
         assertThat(page.locator("#dateTo")).hasValue(YEAR + "-02-28");
         assertThat(page.locator("[data-testid='opening-balance'] td")).hasText(new String[] {
-                "01 Feb " + YEAR, "Saldo Awal", "-", "-", "Rp 3,000,000"});
+                "1 Feb " + YEAR, "", "", "Opening balance", "-", "-", "Rp 3.000.000"});
         assertThat(entryRows()).hasCount(4);
         assertThat(entryRows().nth(0).locator("td")).hasText(new String[] {
-                "05 Feb " + YEAR, "Invoice", h.february.getInvoiceNumber(), "Invoice " + h.february.getInvoiceNumber(),
-                "Rp 8,880,000", "-", "Rp 11,880,000"});
+                "5 Feb " + YEAR, "Invoice", "5 Feb " + YEAR + ", " + h.february.getInvoiceNumber(), "Invoice " + h.february.getInvoiceNumber(),
+                "Rp 8.880.000", "-", "Rp 11.880.000"});
         assertThat(entryRows().nth(1).locator("td")).hasText(new String[] {
-                "10 Feb " + YEAR, "Invoice", h.sameDay.getInvoiceNumber(), "Invoice " + h.sameDay.getInvoiceNumber(),
-                "Rp 2,000,000", "-", "Rp 13,880,000"});
+                "10 Feb " + YEAR, "Invoice", "10 Feb " + YEAR + ", " + h.sameDay.getInvoiceNumber(), "Invoice " + h.sameDay.getInvoiceNumber(),
+                "Rp 2.000.000", "-", "Rp 13.880.000"});
         assertThat(entryRows().nth(2).locator("td")).hasText(new String[] {
-                "10 Feb " + YEAR, "Pembayaran", "TRF-FEB-1", "Pembayaran " + h.february.getInvoiceNumber(),
-                "-", "Rp 3,000,000", "Rp 10,880,000"});
+                "10 Feb " + YEAR, "Payment", "10 Feb " + YEAR + ", " + "TRF-FEB-1", "Pembayaran " + h.february.getInvoiceNumber(),
+                "-", "Rp 3.000.000", "Rp 10.880.000"});
         assertThat(entryRows().nth(3).locator("td")).hasText(new String[] {
-                "20 Feb " + YEAR, "Pembayaran", "TRF-FEB-2", "Pembayaran " + h.january.getInvoiceNumber(),
-                "-", "Rp 1,000,000", "Rp 9,880,000"});
+                "20 Feb " + YEAR, "Payment", "20 Feb " + YEAR + ", " + "TRF-FEB-2", "Pembayaran " + h.january.getInvoiceNumber(),
+                "-", "Rp 1.000.000", "Rp 9.880.000"});
         assertThat(page.locator("[data-testid='closing-balance'] td")).hasText(new String[] {
-                "28 Feb " + YEAR, "Saldo Akhir", "-", "-", "Rp 9,880,000"});
+                "28 Feb " + YEAR, "", "", "Closing balance", "-", "-", "Rp 9.880.000"});
         assertThat(page.locator("[data-testid='no-data']")).hasCount(0);
-        assertThat(page.locator("a:text-is('Cetak')")).hasAttribute("href",
+        assertThat(page.locator("a:text-is('Print')")).hasAttribute("href",
                 "/statements/client/" + h.client.getCode() + "/print?dateFrom=" + YEAR + "-02-01&dateTo=" + YEAR + "-02-28");
-        assertThat(page.locator("[data-testid='client-statement'] nav a")).hasAttribute("href", "/clients/" + h.client.getCode());
+        assertThat(page.locator("#page-head a.n-back")).hasAttribute("href", "/clients/" + h.client.getCode());
     }
 
     @Test
@@ -97,7 +97,7 @@ class StatementTest extends PlaywrightTestBase {
         waitForPageLoad();
         page.locator("#dateFrom").fill(YEAR + "-01-01");
         page.locator("#dateTo").fill(YEAR + "-01-31");
-        page.locator("button:text-is('Tampilkan')").click();
+        page.locator("button:text-is('Show')").click();
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/statements/client/" + h.client.getCode()
@@ -105,19 +105,19 @@ class StatementTest extends PlaywrightTestBase {
         assertThat(page.locator("[data-testid='opening-balance'] td").last()).hasText("Rp 0");
         assertThat(entryRows()).hasCount(2);
         assertThat(entryRows().nth(0).locator("td")).hasText(new String[] {
-                "10 Jan " + YEAR, "Invoice", h.january.getInvoiceNumber(), "Invoice " + h.january.getInvoiceNumber(),
-                "Rp 5,000,000", "-", "Rp 5,000,000"});
+                "10 Jan " + YEAR, "Invoice", "10 Jan " + YEAR + ", " + h.january.getInvoiceNumber(), "Invoice " + h.january.getInvoiceNumber(),
+                "Rp 5.000.000", "-", "Rp 5.000.000"});
         assertThat(entryRows().nth(1).locator("td")).hasText(new String[] {
-                "20 Jan " + YEAR, "Pembayaran", "TRF-JAN", "Pembayaran " + h.january.getInvoiceNumber(),
-                "-", "Rp 2,000,000", "Rp 3,000,000"});
-        assertThat(page.locator("[data-testid='closing-balance'] td").last()).hasText("Rp 3,000,000");
+                "20 Jan " + YEAR, "Payment", "20 Jan " + YEAR + ", " + "TRF-JAN", "Pembayaran " + h.january.getInvoiceNumber(),
+                "-", "Rp 2.000.000", "Rp 3.000.000"});
+        assertThat(page.locator("[data-testid='closing-balance'] td").last()).hasText("Rp 3.000.000");
 
         navigateTo("/statements/client/" + h.client.getCode() + "?dateFrom=" + YEAR + "-03-01&dateTo=" + YEAR + "-03-31");
         waitForPageLoad();
-        assertThat(page.locator("[data-testid='opening-balance'] td").last()).hasText("Rp 9,880,000");
+        assertThat(page.locator("[data-testid='opening-balance'] td").last()).hasText("Rp 9.880.000");
         assertThat(entryRows()).hasCount(1);
-        assertThat(entryRows().first().locator("td").nth(2)).hasText(h.march.getInvoiceNumber());
-        assertThat(page.locator("[data-testid='closing-balance'] td").last()).hasText("Rp 10,380,000");
+        assertThat(entryRows().first().locator("td").nth(2)).containsText(h.march.getInvoiceNumber());
+        assertThat(page.locator("[data-testid='closing-balance'] td").last()).hasText("Rp 10.380.000");
     }
 
     @Test
@@ -129,9 +129,9 @@ class StatementTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(entryRows()).hasCount(0);
-        assertThat(page.locator("[data-testid='no-data']")).hasText("Tidak ada transaksi pada periode ini");
-        assertThat(page.locator("[data-testid='opening-balance'] td").last()).hasText("Rp 10,380,000");
-        assertThat(page.locator("[data-testid='closing-balance'] td").last()).hasText("Rp 10,380,000");
+        assertThat(page.locator("[data-testid='no-data']")).hasText("No entries in this period");
+        assertThat(page.locator("[data-testid='opening-balance'] td").last()).hasText("Rp 10.380.000");
+        assertThat(page.locator("[data-testid='closing-balance'] td").last()).hasText("Rp 10.380.000");
     }
 
     @Test
@@ -186,18 +186,18 @@ class StatementTest extends PlaywrightTestBase {
         navigateTo("/statements/vendor/" + vendor.getCode() + "?dateFrom=" + YEAR + "-02-01&dateTo=" + YEAR + "-02-28");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Laporan Vendor");
-        assertThat(page.locator("[data-testid='vendor-statement'] h2")).hasText(vendor.getName());
-        assertThat(page.locator("thead th").nth(4)).hasText("Tagihan");
-        assertThat(page.locator("[data-testid='opening-balance'] td").last()).hasText("Rp 2,500,000");
+        assertThat(page.locator("#page-title")).hasText("Vendor statement");
+        assertThat(page.locator("[data-testid='vendor-statement'] h2")).containsText(vendor.getName());
+        assertThat(page.locator("thead th").nth(4)).hasText("Bill");
+        assertThat(page.locator("[data-testid='opening-balance'] td").last()).hasText("Rp 2.500.000");
         assertThat(entryRows()).hasCount(2);
         assertThat(entryRows().nth(0).locator("td")).hasText(new String[] {
-                "12 Feb " + YEAR, "Tagihan", february.getBillNumber(), "Tagihan " + february.getBillNumber(),
-                "Rp 2,220,000", "-", "Rp 4,720,000"});
+                "12 Feb " + YEAR, "Bill", "12 Feb " + YEAR + ", " + february.getBillNumber(), "Tagihan " + february.getBillNumber(),
+                "Rp 2.220.000", "-", "Rp 4.720.000"});
         assertThat(entryRows().nth(1).locator("td")).hasText(new String[] {
-                "20 Feb " + YEAR, "Pembayaran", "TRF-V-FEB", "Pembayaran " + february.getBillNumber(),
-                "-", "Rp 2,220,000", "Rp 2,500,000"});
-        assertThat(page.locator("[data-testid='closing-balance'] td").last()).hasText("Rp 2,500,000");
+                "20 Feb " + YEAR, "Payment", "20 Feb " + YEAR + ", " + "TRF-V-FEB", "Pembayaran " + february.getBillNumber(),
+                "-", "Rp 2.220.000", "Rp 2.500.000"});
+        assertThat(page.locator("[data-testid='closing-balance'] td").last()).hasText("Rp 2.500.000");
 
         navigateTo("/statements/vendor/" + vendor.getCode() + "/print?dateFrom=" + YEAR + "-02-01&dateTo=" + YEAR + "-02-28");
         waitForPageLoad();

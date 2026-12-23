@@ -42,7 +42,7 @@ public class TransactionFiscalFlagController {
         try {
             fiscalAdjustmentLinkService.setFlag(transactionId, new FiscalAdjustmentLinkService.FlagInput(
                     accountCode, adjustmentCategory, adjustmentDirection, pasal, notes));
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Transaksi ditandai koreksi fiskal pada akun " + accountCode);
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Fiscal correction marked on account " + accountCode);
         } catch (IllegalArgumentException | IllegalStateException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR, e.getMessage());
         }
@@ -55,7 +55,7 @@ public class TransactionFiscalFlagController {
                          RedirectAttributes redirectAttributes) {
         try {
             fiscalAdjustmentLinkService.deleteFlag(transactionId, accountCode);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Tanda koreksi fiskal pada akun " + accountCode + " dihapus");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Fiscal correction mark removed from account " + accountCode);
         } catch (IllegalArgumentException | EntityNotFoundException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR, e.getMessage());
         }

@@ -69,15 +69,15 @@ class InvoiceLifecycleTest extends PlaywrightTestBase {
 
         navigateTo(detail);
         waitForPageLoad();
-        assertThat(page.getByTestId("invoice-status")).hasText("Draf");
+        assertThat(page.getByTestId("invoice-status")).hasText("Draft");
         assertThat(page.getByTestId("payment-form-section")).hasCount(0);
         takeManualScreenshot("10-invoice-created");
 
-        page.onceDialog(dialog -> dialog.accept());
         page.locator("#form-send button[type='submit']").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("invoice-status")).hasText("Terkirim");
-        assertThat(page.getByTestId("balance-due")).hasText("Rp 15,000,000");
+        assertThat(page.getByTestId("invoice-status")).hasText("Sent");
+        assertThat(page.getByTestId("balance-due")).hasText("Rp 15.000.000");
         assertThat(invoiceService.findById(invoice.getId()).getStatus()).isEqualTo(InvoiceStatus.SENT);
         assertThat(jdbcTemplate.queryForList("""
                 SELECT status || '|' || transaction_date || '|' || amount FROM transactions
@@ -91,9 +91,9 @@ class InvoiceLifecycleTest extends PlaywrightTestBase {
 
         navigateTo(detail);
         waitForPageLoad();
-        pay(YEAR + "-02-15", "5000000", "TRF-PARTIAL-001");
-        assertThat(page.getByTestId("invoice-status")).hasText("Sebagian");
-        assertThat(page.getByTestId("balance-due")).hasText("Rp 10,000,000");
+        pay(YEAR + "-02-15", "5000000", "TRF-PARTIAL-001", "Payment saved");
+        assertThat(page.getByTestId("invoice-status")).hasText("Partly paid");
+        assertThat(page.getByTestId("balance-due")).hasText("Rp 10.000.000");
         takeManualScreenshot("10-invoice-partial-payment");
 
         openAging("receivables");
@@ -102,8 +102,8 @@ class InvoiceLifecycleTest extends PlaywrightTestBase {
 
         navigateTo(detail);
         waitForPageLoad();
-        pay(YEAR + "-02-20", "10000000", "TRF-FINAL-001");
-        assertThat(page.getByTestId("invoice-status")).hasText("Lunas");
+        pay(YEAR + "-02-20", "10000000", "TRF-FINAL-001", "Payment saved");
+        assertThat(page.getByTestId("invoice-status")).hasText("Paid");
         assertThat(page.getByTestId("payment-history").locator("tbody tr")).hasCount(2);
         assertThat(invoiceService.findById(invoice.getId()).getStatus()).isEqualTo(InvoiceStatus.PAID);
         takeManualScreenshot("10-invoice-paid");
@@ -115,7 +115,7 @@ class InvoiceLifecycleTest extends PlaywrightTestBase {
         navigateTo("/statements/client/" + client.getCode() + "?dateFrom=" + YEAR + "-02-01&dateTo=" + YEAR + "-02-28");
         waitForPageLoad();
         assertThat(page.locator("[data-testid='opening-balance'] td").last()).hasText("Rp 0");
-        assertThat(statementBalances()).hasText(new String[] {"Rp 15,000,000", "Rp 10,000,000", "Rp 0"});
+        assertThat(statementBalances()).hasText(new String[] {"Rp 15.000.000", "Rp 10.000.000", "Rp 0"});
         assertThat(page.locator("[data-testid='closing-balance'] td").last()).hasText("Rp 0");
         takeManualScreenshot("10-client-statement");
     }
@@ -142,7 +142,7 @@ class InvoiceLifecycleTest extends PlaywrightTestBase {
 
         navigateTo(detail);
         waitForPageLoad();
-        pay(YEAR + "-02-25", "6000000", "TRF-BILL-LC-001");
+        pay(YEAR + "-02-25", "6000000", "TRF-BILL-LC-001", "Pembayaran berhasil dicatat");
         assertThat(page.getByTestId("bill-status")).hasText("Lunas");
         assertThat(billService.findById(bill.getId()).getStatus()).isEqualTo(BillStatus.PAID);
         takeManualScreenshot("10-bill-payment");
@@ -152,7 +152,7 @@ class InvoiceLifecycleTest extends PlaywrightTestBase {
 
         navigateTo("/statements/vendor/" + vendor.getCode() + "?dateFrom=" + YEAR + "-02-01&dateTo=" + YEAR + "-02-28");
         waitForPageLoad();
-        assertThat(statementBalances()).hasText(new String[] {"Rp 6,000,000", "Rp 0"});
+        assertThat(statementBalances()).hasText(new String[] {"Rp 6.000.000", "Rp 0"});
         assertThat(page.locator("[data-testid='closing-balance'] td").last()).hasText("Rp 0");
         takeManualScreenshot("10-vendor-statement");
     }
@@ -167,7 +167,7 @@ class InvoiceLifecycleTest extends PlaywrightTestBase {
         assertThat(cells).hasText(new String[] {"Rp 0", oneToThirtyDays, "Rp 0", "Rp 0", "Rp 0", oneToThirtyDays});
     }
 
-    private void pay(String date, String amount, String reference) {
+    private void pay(String date, String amount, String reference, String saved) {
         page.getByTestId("toggle-payment-form").click();
         page.locator("#paymentDate").fill(date);
         page.locator("#amount").fill(amount);
@@ -175,7 +175,7 @@ class InvoiceLifecycleTest extends PlaywrightTestBase {
         page.locator("#referenceNumber").fill(reference);
         page.getByTestId("submit-payment").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).hasText("Pembayaran berhasil dicatat");
+        assertThat(page.getByTestId("flash-success")).hasText(saved);
     }
 
     private Locator statementBalances() {

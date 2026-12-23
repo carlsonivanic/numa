@@ -37,7 +37,7 @@ public class BenefitInKindController {
                       RedirectAttributes redirectAttributes) {
         try {
             benefitInKindService.add(transactionId, employeeId, amount, description);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Penerima natura dicatat");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Benefit receiver added");
         } catch (IllegalArgumentException | IllegalStateException | jakarta.validation.ConstraintViolationException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR, e.getMessage());
         }
@@ -50,7 +50,7 @@ public class BenefitInKindController {
                          RedirectAttributes redirectAttributes) {
         try {
             benefitInKindService.delete(id);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Penerima natura dihapus");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Benefit receiver removed");
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR, e.getMessage());
         }

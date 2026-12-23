@@ -59,9 +59,9 @@ class FiscalTreatmentFunctionalTest extends PlaywrightTestBase {
     void accountFormSetsTreatment() {
         navigateTo("/accounts");
         waitForPageLoad();
-        assertThat(page.locator("#fiscal-treatment-5-8-04")).hasText("Tidak dapat dikurangkan");
-        assertThat(page.locator("#fiscal-treatment-5-8-03")).hasText("Bersyarat");
-        assertThat(page.locator("#fiscal-treatment-5-8-01")).hasText("Dapat dikurangkan");
+        assertThat(page.locator("#fiscal-treatment-5-8-04")).hasText("Not deductible");
+        assertThat(page.locator("#fiscal-treatment-5-8-03")).hasText("Conditional");
+        assertThat(page.locator("#fiscal-treatment-5-8-01")).hasText("Deductible");
 
         ChartOfAccount account = expenseAccount();
         navigateTo("/accounts/" + account.getId() + "/edit");
@@ -117,27 +117,28 @@ class FiscalTreatmentFunctionalTest extends PlaywrightTestBase {
         assertThat(nonDeductible.locator("input[name='amount']")).hasValue("1000000.00");
         assertThat(conditional.locator("input[name='amount']")).hasValue("700000.00");
         assertThat(page.locator("[data-testid='draft-5.8.01']")).hasCount(0);
-        assertThat(page.locator("#net-adjustment")).hasText("0");
+        assertThat(page.locator("#net-adjustment")).hasText("Rp 0");
         assertThat(page.locator("#adjustment-items")).not().containsText("5.8.04");
 
         navigateTo("/reports/spt-checklist?year=" + YEAR);
         waitForPageLoad();
         assertThat(page.locator("[data-testid='draft-adjustment-warning']"))
-                .hasText("2 draf koreksi belum ditinjau dan belum masuk perhitungan");
+                .hasText("2 draft corrections are not reviewed and not counted");
 
         navigateTo(reconciliation);
         waitForPageLoad();
         nonDeductible.locator("input[name='amount']").fill("900000");
         nonDeductible.locator(".btn-confirm-draft").click();
         waitForPageLoad();
-        assertThat(page.locator("#net-adjustment")).hasText("900.000");
+        assertThat(page.locator("#net-adjustment")).hasText("Rp 900.000");
         assertThat(page.locator("#adjustment-items")).containsText("5.8.04");
         assertThat(nonDeductible).hasCount(0);
 
         conditional.locator(".btn-reject-draft").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
         assertThat(conditional).hasCount(0);
-        assertThat(page.locator("#net-adjustment")).hasText("900.000");
+        assertThat(page.locator("#net-adjustment")).hasText("Rp 900.000");
 
         var stored = adjustmentRepository.findByYearOrderByAdjustmentCategoryAscDescriptionAsc(YEAR);
         assertThat(stored).hasSize(1);
@@ -171,8 +172,8 @@ class FiscalTreatmentFunctionalTest extends PlaywrightTestBase {
         var row = page.locator("[data-testid='benefit-row-EMP-002']");
         assertThat(row).containsText("Dewi Lestari");
         assertThat(row).containsText("2.000.000");
-        assertThat(row).containsText("Menunggu payroll");
-        assertThat(page.getByText("Natura/Kenikmatan", new com.microsoft.playwright.Page.GetByTextOptions().setExact(true))).isVisible();
+        assertThat(row).containsText("Waiting for payroll");
+        assertThat(page.locator("dd", new com.microsoft.playwright.Page.LocatorOptions().setHasText(": Natura/Kenikmatan"))).isVisible();
 
         PayrollRun run = payrollService.createPayrollRun(YearMonth.of(YEAR, 6));
         payrollService.calculatePayroll(run.getId(), new BigDecimal("10000000"), 1);

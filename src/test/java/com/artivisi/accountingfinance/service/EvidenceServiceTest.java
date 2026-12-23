@@ -141,7 +141,7 @@ class EvidenceServiceTest {
         assertThat(gaps.get(0).required()).singleElement()
                 .satisfies(r -> assertThat(r.rules()).containsExactly("Akun 5.1 Beban Operasional"));
         assertThat(gaps.get(1).unclassifiedCount()).isEqualTo(1);
-        assertThat(gaps.get(1).notes()).anyMatch(n -> n.contains("belum diklasifikasikan"));
+        assertThat(gaps.get(1).notes()).anyMatch(n -> n.contains("have no proof type"));
         assertThat(gaps.get(2).missing()).containsExactly(EvidenceType.INVOICE);
         assertThat(gaps.get(2).required()).singleElement()
                 .satisfies(r -> assertThat(r.rules()).containsExactly("Template " + CONSULTING));
@@ -171,19 +171,19 @@ class EvidenceServiceTest {
         UUID accountId = account("5.1").getId();
         assertThatThrownBy(() -> requirementService.create(new EvidenceRequirementService.NewRequirement(
                 accountId, template(CONSULTING), EvidenceType.CONTRACT, null, null, "test")))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("tepat satu");
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Choose one only");
         assertThatThrownBy(() -> requirementService.create(new EvidenceRequirementService.NewRequirement(
                 null, null, EvidenceType.CONTRACT, null, null, "test")))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> requirementService.create(new EvidenceRequirementService.NewRequirement(
                 accountId, null, EvidenceType.OTHER, null, null, "test")))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("tidak dapat diwajibkan");
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("cannot be required");
         assertThatThrownBy(() -> requirementService.create(new EvidenceRequirementService.NewRequirement(
                 accountId, null, EvidenceType.CONTRACT, BigDecimal.ZERO, null, "test")))
                 .isInstanceOf(IllegalArgumentException.class);
         rule(account("5.1"), null, EvidenceType.CONTRACT, null);
         assertThatThrownBy(() -> rule(account("5.1"), null, EvidenceType.CONTRACT, "5"))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("sudah ada");
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("already exists");
     }
 
     // ==================== evidence sources ====================
@@ -236,7 +236,7 @@ class EvidenceServiceTest {
 
         TransactionEvidence bareEvidence = queryService.evidenceFor(bare);
         assertThat(bareEvidence.missing()).containsExactly(EvidenceType.CONTRACT, EvidenceType.INVOICE, EvidenceType.BUPOT);
-        assertThat(bareEvidence.notes()).contains("Kontrak K-2188-02 belum memiliki dokumen");
+        assertThat(bareEvidence.notes()).contains("Contract K-2188-02 has no file");
 
         assertThat(queryService.evidenceFor(matched).missing()).isEmpty();
         assertThat(queryService.evidenceFor(matched).evidence()).singleElement()
@@ -290,7 +290,7 @@ class EvidenceServiceTest {
                 .findFirst().orElseThrow().months()).allMatch(c -> c.status() == BankStatementArchiveService.MonthStatus.NOT_EXPECTED);
 
         assertThatThrownBy(() -> archiveService.archive(bank.getId(), YearMonth.of(2189, 5), pdf("mei.pdf"), "test", asOf))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("belum berakhir");
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("has not ended");
 
         assertThatThrownBy(() -> archiveService.delete(febFixed.getId(), LocalDate.of(2199, 2, 28)))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("2199-02-28");
@@ -336,7 +336,7 @@ class EvidenceServiceTest {
         AlertEvent event = alertEventRepository.findOpen().stream()
                 .filter(e -> e.getAlertRule().getId().equals(ruleId)).findFirst().orElseThrow();
         assertThat(event.getMessage()).contains("Bank Alert 2010 Rekening Bank Alert 2010: " + expected
-                + " bulan, paling awal 2010-03, paling akhir " + lastDue);
+                + " months, from 2010-03 to " + lastDue);
     }
 
     // ==================== audit pack ====================

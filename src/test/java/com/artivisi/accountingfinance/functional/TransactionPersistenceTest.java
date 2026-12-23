@@ -108,8 +108,8 @@ class TransactionPersistenceTest extends PlaywrightTestBase {
 
         assertTemplateFormulaPreview();
 
-        page.onceDialog(dialog -> dialog.accept());
         page.locator("#btn-post").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         assertThat(page.getByTestId("status-posted")).isVisible();
 
         Transaction posted = transactionRepository.findById(id).orElseThrow();
@@ -197,10 +197,9 @@ class TransactionPersistenceTest extends PlaywrightTestBase {
         page.locator("input[name='voidReason'][value='INPUT_ERROR']").check();
         page.locator("#voidNotes").fill("Salah input nominal");
         page.locator("input[name='confirmVoid']").check();
-        page.onceDialog(dialog -> dialog.accept());
         page.locator("#btn-void").click();
         assertThat(page.getByTestId("status-void")).isVisible();
-        assertThat(page.locator("#transaction-detail-content")).containsText("Alasan: Kesalahan Input");
+        assertThat(page.locator("#transaction-detail-content")).containsText("Reason: Input error");
 
         Transaction voided = transactionRepository.findById(id).orElseThrow();
         assertThat(voided.getStatus()).isEqualTo(TransactionStatus.VOID);
@@ -278,8 +277,8 @@ class TransactionPersistenceTest extends PlaywrightTestBase {
 
         navigateTo("/transactions/" + id);
         waitForPageLoad();
-        page.onceDialog(dialog -> dialog.accept());
         page.locator("#btn-delete").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         page.waitForURL(baseUrl() + "/transactions");
 
         assertThat(transactionRepository.findById(id)).isEmpty();
@@ -326,7 +325,7 @@ class TransactionPersistenceTest extends PlaywrightTestBase {
         assertThat(fiscalPeriodRepository.findById(period.getId()).orElseThrow().getStatus()).isEqualTo(FiscalPeriodStatus.MONTH_CLOSED);
 
         UUID id = createDraft(TPL_TELEKOM, "2058-06-15", 210000, "Periode tutup " + uid(), Map.of("BANK", "1.1.02"));
-        String closedMessage = "Cannot post journal entry. Fiscal period Juni 2058 is Tutup Bulan";
+        String closedMessage = "Cannot post journal entry. Fiscal period Juni 2058 is closed (MONTH_CLOSED).";
         APIResponse rejected = post(id);
         assertThat(rejected.status()).isEqualTo(409);
         assertThat(objectMapper.readTree(rejected.text()).get("message").asText()).isEqualTo(closedMessage);
@@ -339,9 +338,10 @@ class TransactionPersistenceTest extends PlaywrightTestBase {
         navigateTo("/transactions/" + id);
         waitForPageLoad();
         page.locator("#btn-post").click();
-        page.waitForCondition(() -> dialogs.size() == 2);
-        assertThat(dialogs).containsExactly(
-                "Posting transaksi ini? Setelah diposting tidak dapat diedit.", "Gagal posting: " + closedMessage);
+        assertThat(page.locator("#n-confirm")).containsText("You cannot edit a posted entry.");
+        page.locator("#n-confirm [data-confirm-ok]").click();
+        page.waitForCondition(() -> dialogs.size() == 1);
+        assertThat(dialogs).containsExactly("Could not post: " + closedMessage);
         Transaction blocked = transactionRepository.findById(id).orElseThrow();
         assertThat(blocked.getStatus()).isEqualTo(TransactionStatus.DRAFT);
         assertThat(blocked.getTransactionNumber()).isNull();
@@ -547,7 +547,7 @@ class TransactionPersistenceTest extends PlaywrightTestBase {
         input.click();
         input.fill(code);
         input.locator("xpath=..").locator("[data-testid='account-picker-result']")
-                .filter(new Locator.FilterOptions().setHasText(code + " — ")).click();
+                .filter(new Locator.FilterOptions().setHas(page.locator("span:text-is('" + code + "')"))).click();
         assertThat(page.locator("input[name='accountMapping[" + lineId + "]']")).hasValue(account(code).toString());
     }
 

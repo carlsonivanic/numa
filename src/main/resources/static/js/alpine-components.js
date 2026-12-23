@@ -369,16 +369,16 @@ function registerFormComponents() {
 
         getSubmitButtonText() {
             if (this.submitting) {
-                return 'Menyimpan...'
+                return 'Saving...'
             }
-            return 'Simpan Draft'
+            return 'Save draft'
         },
 
         getSubmitPostButtonText() {
             if (this.submitting) {
-                return 'Memproses...'
+                return 'Posting...'
             }
-            return 'Simpan & Posting'
+            return 'Save and post'
         },
 
         // Getter - accessed as property in :value="formattedAmount"
@@ -569,7 +569,7 @@ function registerFormComponents() {
             return this.hasAmounts && !this.isBalanced
         },
         get balanceClass() {
-            return this.isBalanced ? 'text-gray-900' : 'text-red-600'
+            return this.hasAmounts && !this.isBalanced ? 'text-bad' : 'text-ink'
         },
         get formattedTotalDebit() {
             return new Intl.NumberFormat('id-ID').format(this.totalDebit)
@@ -581,10 +581,10 @@ function registerFormComponents() {
             return new Intl.NumberFormat('id-ID').format(Math.abs(this.totalDebit - this.totalCredit))
         },
         get saveButtonText() {
-            return this.submitting ? 'Menyimpan...' : 'Simpan Draft'
+            return this.submitting ? 'Saving...' : 'Save draft'
         },
         get postButtonText() {
-            return this.submitting ? 'Menyimpan...' : 'Simpan & Posting'
+            return this.submitting ? 'Saving...' : 'Save and post'
         },
 
         // Combobox callbacks (per-line picker state)
@@ -671,26 +671,26 @@ function registerFormComponents() {
         validate() {
             this.errorMessage = ''
             if (!this.transactionDate) {
-                this.errorMessage = 'Tanggal transaksi wajib diisi'
+                this.errorMessage = 'Enter the date'
                 return false
             }
             if (!this.description.trim()) {
-                this.errorMessage = 'Deskripsi wajib diisi'
+                this.errorMessage = 'Enter a description'
                 return false
             }
             const lines = this.collectLines()
             for (let i = 0; i < lines.length; i++) {
                 if (!lines[i].accountId) {
-                    this.errorMessage = 'Baris ' + (i + 1) + ': pilih akun'
+                    this.errorMessage = 'Line ' + (i + 1) + ': choose an account'
                     return false
                 }
                 if (lines[i].debit === 0 && lines[i].credit === 0) {
-                    this.errorMessage = 'Baris ' + (i + 1) + ': isi debit atau kredit'
+                    this.errorMessage = 'Line ' + (i + 1) + ': enter a debit or a credit'
                     return false
                 }
             }
             if (!this.isBalanced) {
-                this.errorMessage = 'Jurnal tidak seimbang. Total debit harus sama dengan total kredit.'
+                this.errorMessage = 'The journal is not balanced. Total debit must equal total credit.'
                 return false
             }
             return true
@@ -726,7 +726,7 @@ function registerFormComponents() {
                 })
                 if (!response.ok) {
                     const err = await response.json()
-                    throw new Error(err.message || err.error || 'Gagal menyimpan jurnal')
+                    throw new Error(err.message || err.error || 'Could not save the journal')
                 }
                 const result = await response.json()
                 globalThis.location.href = '/transactions/' + result.transactionId
@@ -748,7 +748,7 @@ function registerFormComponents() {
                 })
                 if (!createResponse.ok) {
                     const err = await createResponse.json()
-                    throw new Error(err.message || err.error || 'Gagal menyimpan jurnal')
+                    throw new Error(err.message || err.error || 'Could not save the journal')
                 }
                 const draft = await createResponse.json()
 
@@ -760,7 +760,7 @@ function registerFormComponents() {
                 })
                 if (!postResponse.ok) {
                     const err = await postResponse.json()
-                    throw new Error(err.message || err.error || 'Gagal posting jurnal')
+                    throw new Error(err.message || err.error || 'Could not post the journal')
                 }
                 globalThis.location.href = '/transactions/' + draft.transactionId
             } catch (e) {

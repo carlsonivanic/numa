@@ -26,7 +26,7 @@
                     <tr th:each="e : ${exceptions}" th:attr="data-type=${e.type().name()}">
                         <td th:text="${@ui.date(e.date())}">1 Dec 2026</td>
                         <td data-slot="title" th:text="${@ui.label(e.type())}">-</td>
-                        <td data-slot="sub"><span class="n-phone-only" th:text="|${@ui.date(e.date())} |"></span><a th:if="${e.invoiceNumber() != null}" class="text-primary" th:href="@{/invoices/{n}(n=${e.invoiceNumber()})}" th:text="${e.invoiceNumber()}">INV</a></td>
+                        <td data-slot="sub"><span class="n-phone-only" th:text="|${@ui.date(e.date())} |"></span><a th:if="${e.invoiceNumber() != null}" class="text-primary" th:href="@{/sales/invoice/{n}(n=${e.invoiceId()})}" th:text="${e.invoiceNumber()}">INV</a></td>
                         <td data-slot="meta"><a th:if="${e.transactionId() != null}" class="text-primary" th:href="@{/money(tx=${e.transactionId()})}" th:text="${e.transactionNumber()}">TRX</a></td>
                         <td th:text="${e.reference()}">-</td>
                         <td data-slot="value" class="n-num" data-col="amount" th:text="${@ui.money(e.amount())}">Rp 0</td>
@@ -51,7 +51,7 @@
                         <ul class="divide-y divide-line text-caption">
                             <li th:each="item : ${line.items()}" class="flex justify-between gap-3 py-2" th:attr="data-line=${line.type().name()}">
                                 <span class="min-w-0">
-                                    <a th:if="${item.invoiceNumber() != null}" class="text-primary" th:href="@{/invoices/{n}(n=${item.invoiceNumber()})}" th:text="${item.invoiceNumber()}">INV</a>
+                                    <a th:if="${item.invoiceNumber() != null}" class="text-primary" th:href="@{/sales/invoice/{n}(n=${item.invoiceId()})}" th:text="${item.invoiceNumber()}">INV</a>
                                     <a th:if="${item.invoiceNumber() == null}" class="text-primary" th:href="@{/money(tx=${item.transactionId()})}" th:text="${item.transactionNumber()}">TRX</a>
                                     <span class="block text-muted" th:if="${item.fakturNumbers() != null}" th:text="|Faktur ${item.fakturNumbers()}|">Faktur</span>
                                     <span class="block text-muted" th:text="|Revenue ${@ui.money(item.revenue())}, DPP ${@ui.money(item.dpp())}|">Values</span>

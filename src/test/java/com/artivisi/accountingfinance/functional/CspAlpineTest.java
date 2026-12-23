@@ -441,10 +441,21 @@ class CspAlpineTest extends PlaywrightTestBase {
         violations.clear();
 
         Locator deleteButton = page.locator("form[action$='/parser-configs/" + id + "/delete'] button");
-        assertThat(clickAndAnswer(deleteButton, false)).isEqualTo("Yakin hapus konfigurasi ini?");
+        Locator rowMenu = page.locator("tr:has(form[action$='/parser-configs/" + id + "/delete']) details.n-menu > summary");
+        rowMenu.click();
+        deleteButton.click();
+        assertThat(page.locator("#n-confirm")).containsText("Delete this format?");
+        page.locator("#n-confirm button:not([data-confirm-ok])").click();
+        assertThat(page.locator("#n-confirm")).isHidden();
         assertThat(parserConfigRepository.findById(id)).isPresent();
 
-        assertThat(clickAndAnswer(deleteButton, true)).isEqualTo("Yakin hapus konfigurasi ini?");
+        if (!deleteButton.isVisible()) {
+            rowMenu.click();
+        }
+        deleteButton.click();
+        assertThat(page.locator("#n-confirm")).containsText("Delete this format?");
+        page.locator("#n-confirm [data-confirm-ok]").click();
+        waitForPageLoad();
         assertThat(deleteButton).hasCount(0);
         assertThat(parserConfigRepository.findById(id)).isEmpty();
         assertThat(violations).isEmpty();

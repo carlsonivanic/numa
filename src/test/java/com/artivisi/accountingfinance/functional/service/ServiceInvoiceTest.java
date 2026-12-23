@@ -125,7 +125,7 @@ class ServiceInvoiceTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/invoices/" + invoiceNumber);
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Invoice berhasil dibuat");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Invoice created");
         assertThat(detail().locator("h2")).hasText(invoiceNumber);
         assertThat(detail()).containsText(client.getName());
         assertThat(detail()).containsText("Catatan invoice manual");
@@ -156,7 +156,7 @@ class ServiceInvoiceTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(Pattern.compile(".*/invoices/" + expectedPrefix + "\\d{4}$"));
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Invoice berhasil dibuat");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Invoice created");
 
         List<Invoice> invoices = invoiceRepository.findByClientId(client.getId());
         assertEquals(1, invoices.size());
@@ -190,17 +190,17 @@ class ServiceInvoiceTest extends PlaywrightTestBase {
         assertThat(page).hasURL(baseUrl() + "/invoices/" + invoiceNumber);
         Locator lineRow = detail().locator("tbody tr", new Locator.LocatorOptions().setHasText("Konsultasi arsitektur"));
         assertThat(lineRow).hasCount(1);
-        assertThat(lineRow).containsText("3.00");
-        assertThat(lineRow).containsText("Rp 2,000,000");
-        assertThat(lineRow).containsText("11.00%");
-        assertThat(lineRow).containsText("Rp 6,000,000");
+        assertThat(lineRow).containsText("3,00");
+        assertThat(lineRow).containsText("Rp 2.000.000");
+        assertThat(lineRow).containsText("11,00%");
+        assertThat(lineRow).containsText("Rp 6.000.000");
 
         Invoice saved = invoiceRepository.findByInvoiceNumber(invoiceNumber)
                 .orElseThrow(() -> new AssertionError("Invoice not persisted: " + invoiceNumber));
         assertEquals(0, new BigDecimal("6000000").compareTo(saved.getAmount()));
         assertEquals(0, new BigDecimal("660000").compareTo(saved.getTaxAmount()));
         assertEquals(0, new BigDecimal("6660000").compareTo(saved.getTotalAmount()));
-        assertThat(detail()).containsText("Rp 6,660,000");
+        assertThat(detail()).containsText("Rp 6.660.000");
     }
 
     @Test
@@ -311,9 +311,9 @@ class ServiceInvoiceTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/invoices/" + invoice.getInvoiceNumber());
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Invoice berhasil diperbarui");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Invoice saved");
         assertThat(detail()).containsText("Catatan diperbarui");
-        assertThat(detail()).containsText("Rp 3,250,000");
+        assertThat(detail()).containsText("Rp 3.250.000");
 
         Invoice updated = invoiceRepository.findByInvoiceNumber(invoice.getInvoiceNumber()).orElseThrow();
         assertEquals(0, new BigDecimal("3250000").compareTo(updated.getAmount()));
@@ -335,15 +335,15 @@ class ServiceInvoiceTest extends PlaywrightTestBase {
         navigateTo("/invoices/" + number);
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Detail Invoice");
+        assertThat(page.locator("#page-title")).hasText("Invoice");
         assertThat(detail().locator("h2")).hasText(number);
         assertThat(detail().locator("a[href='/clients/" + client.getCode() + "']")).hasText(client.getName());
         assertThat(detail().locator("a[href='/projects/" + PROJECT_CODE + "']")).hasText(project.getName());
-        assertThat(statusBadge()).hasText("Draf");
-        assertThat(detail()).containsText("Rp 2,500,000");
+        assertThat(statusBadge()).hasText("Draft");
+        assertThat(detail()).containsText("Rp 2.500.000");
         assertThat(detail()).containsText(invoice.getNotes());
-        assertThat(detail().locator("a[href='/invoices/" + number + "/print']")).hasText("Cetak");
-        assertThat(detail().locator("a[href='/invoices/" + number + "/edit']")).hasText("Edit");
+        assertThat(page.locator("a[href='/invoices/" + number + "/print']")).hasText("Print");
+        assertThat(page.locator("a[href='/invoices/" + number + "/edit']")).hasText("Edit");
         assertThat(page.locator("#form-send")).hasAttribute("action", "/invoices/" + number + "/send");
         assertThat(page.locator("#form-cancel")).hasAttribute("action", "/invoices/" + number + "/cancel");
         assertThat(page.locator("#form-delete")).hasAttribute("action", "/invoices/" + number + "/delete");
@@ -360,13 +360,13 @@ class ServiceInvoiceTest extends PlaywrightTestBase {
 
         navigateTo("/invoices/" + invoice.getInvoiceNumber());
         waitForPageLoad();
-        page.onDialog(dialog -> dialog.accept());
         page.locator("#form-send button[type='submit']").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/invoices/" + invoice.getInvoiceNumber());
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Invoice berhasil dikirim");
-        assertThat(statusBadge()).hasText("Terkirim");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Invoice sent");
+        assertThat(statusBadge()).hasText("Sent");
         assertThat(page.locator("#form-send")).hasCount(0);
         assertThat(page.locator("[data-testid='payment-form-section']")).isVisible();
 
@@ -390,13 +390,13 @@ class ServiceInvoiceTest extends PlaywrightTestBase {
 
         navigateTo("/invoices/" + invoice.getInvoiceNumber());
         waitForPageLoad();
-        page.onDialog(dialog -> dialog.accept());
         page.locator("#form-cancel button[type='submit']").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/invoices/" + invoice.getInvoiceNumber());
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Invoice dibatalkan");
-        assertThat(statusBadge()).hasText("Dibatalkan");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Invoice cancelled");
+        assertThat(statusBadge()).hasText("Cancelled");
         assertThat(page.locator("#form-cancel")).hasCount(0);
         assertThat(page.locator("#form-send")).hasCount(0);
         assertThat(page.locator("#form-delete")).isVisible();
@@ -411,12 +411,12 @@ class ServiceInvoiceTest extends PlaywrightTestBase {
 
         navigateTo("/invoices/" + invoice.getInvoiceNumber());
         waitForPageLoad();
-        page.onDialog(dialog -> dialog.accept());
         page.locator("#form-delete button[type='submit']").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/invoices");
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Invoice berhasil dihapus");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Invoice deleted");
         assertTrue(invoiceRepository.findByInvoiceNumber(invoice.getInvoiceNumber()).isEmpty(),
                 "Invoice still exists after delete: " + invoice.getInvoiceNumber());
     }

@@ -131,7 +131,7 @@ class CloseCheckServiceTest {
 
         CheckResult result = check(closeCheckService.checklistForYear(2019), CheckCode.TAX_CREDIT_UNCLEARED);
         assertThat(result.status()).isEqualTo(CheckStatus.WARNING);
-        assertThat(result.message()).isEqualTo("SPT Tahunan PPh Badan 2018 dilaporkan 2019-04-20.");
+        assertThat(result.message()).isEqualTo("Annual corporate income tax return 2018 filed 2019-04-20.");
         assertThat(result.findings()).filteredOn(f -> f.reference().startsWith(notCleared.getAccountCode() + " "))
                 .singleElement().satisfies(f -> assertThat(f.amount()).isEqualByComparingTo("1000000"));
     }
@@ -147,7 +147,7 @@ class CloseCheckServiceTest {
         assertThat(closeCheckService.taxCredits(2018, LocalDate.of(2019, 12, 31)).filedDate()).isNull();
         CheckResult result = check(closeCheckService.checklistForYear(2019), CheckCode.TAX_CREDIT_UNCLEARED);
         assertThat(result.status()).isEqualTo(CheckStatus.NOT_APPLICABLE);
-        assertThat(result.message()).isEqualTo("SPT Tahunan PPh Badan 2018 belum tercatat dilaporkan per 2019-12-31.");
+        assertThat(result.message()).isEqualTo("Annual corporate income tax return 2018 is not recorded as filed as of 2019-12-31.");
     }
 
     @Test
@@ -155,7 +155,7 @@ class CloseCheckServiceTest {
     void taxCreditsRejectReturnYearNotBeforeAsOf() {
         assertThatThrownBy(() -> closeCheckService.taxCredits(2019, LocalDate.of(2019, 12, 31)))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Tahun SPT 2019 harus sebelum tahun asOf 2019");
+                .hasMessage("Return year 2019 must be before the asOf year 2019");
         assertThatThrownBy(() -> closeCheckService.taxCredits(Integer.MAX_VALUE, LocalDate.of(2019, 12, 31)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
@@ -225,7 +225,7 @@ class CloseCheckServiceTest {
 
         CheckResult result = check(closeCheckService.checklistForYear(2195), CheckCode.LIABILITY_UNMOVED);
         assertThat(result.status()).isEqualTo(CheckStatus.WARNING);
-        assertThat(result.message()).isEqualTo("Batas 6 bulan tanpa mutasi per 2195-12-31.");
+        assertThat(result.message()).isEqualTo("Limit 6 months without movement as of 2195-12-31.");
         assertThat(result.findings()).extracting(CloseCheckService.Finding::reference)
                 .contains(unmoved.getAccountCode() + " " + unmoved.getAccountName())
                 .doesNotContain(moved.getAccountCode() + " " + moved.getAccountName());
@@ -239,14 +239,14 @@ class CloseCheckServiceTest {
         alertRuleRepository.save(rule);
         flush();
         assertThatThrownBy(() -> closeCheckService.configuredUnmovedMonths())
-                .hasMessage("Ambang LIABILITY_UNMOVED harus bilangan bulat bulan minimal 1, tercatat 2.50");
+                .hasMessage("The LIABILITY_UNMOVED threshold must be a whole number of months, at least 1; it is 2.50");
         CheckResult result = check(closeCheckService.checklistForYear(2195), CheckCode.LIABILITY_UNMOVED);
         assertThat(result.status()).isEqualTo(CheckStatus.ERROR);
 
         alertRuleRepository.delete(alertRuleRepository.findByAlertType(AlertType.LIABILITY_UNMOVED).orElseThrow());
         flush();
         assertThatThrownBy(() -> closeCheckService.configuredUnmovedMonths())
-                .hasMessageContaining("LIABILITY_UNMOVED tidak ditemukan");
+                .hasMessageContaining("LIABILITY_UNMOVED not found");
     }
 
     @Test
@@ -271,8 +271,8 @@ class CloseCheckServiceTest {
         AlertEvent event = alertEventRepository.findOpen().stream()
                 .filter(e -> e.getAlertRule().getAlertType() == AlertType.LIABILITY_UNMOVED).findFirst()
                 .orElseThrow(() -> new AssertionError("LIABILITY_UNMOVED did not fire"));
-        assertThat(event.getMessage()).startsWith("Liabilitas tidak bergerak 6 bulan. ")
-                .contains(unmoved.getAccountCode() + " " + unmoved.getAccountName() + " saldo 450000.00, mutasi terakhir 2012-03-15");
+        assertThat(event.getMessage()).startsWith("No entries on these debts for 6 months. ")
+                .contains(unmoved.getAccountCode() + " " + unmoved.getAccountName() + " balance Rp 450.000, last entry 2012-03-15");
     }
 
     // ==================== invoices outside receivables ====================
@@ -341,7 +341,7 @@ class CloseCheckServiceTest {
         CheckResult result = check(closeCheckService.checklistForMonth(java.time.YearMonth.of(2197, 1)), CheckCode.CUT_OFF);
         assertThat(result.status()).isEqualTo(CheckStatus.WARNING);
         assertThat(result.findings()).extracting(CloseCheckService.Finding::description)
-                .contains("Invoice " + late.getInvoiceNumber() + " tanggal 2197-01-20", "Faktur pajak 010.000-97.00000001 tanggal 2197-01-28");
+                .contains("Invoice " + late.getInvoiceNumber() + " dated 2197-01-20", "Faktur Pajak 010.000-97.00000001 dated 2197-01-28");
     }
 
     // ==================== asset proceeds ====================
@@ -367,7 +367,7 @@ class CloseCheckServiceTest {
                         toCash.getRecordNumber() + " 1.1.01 " + ProceedsIssue.NOT_COMPANY_BANK_ACCOUNT + " 3000000.00");
         assertThat(closeCheckService.proceedsWarning(disposalService.findById(toBank.getId()))).isEmpty();
         assertThat(closeCheckService.proceedsWarning(disposalService.findById(toShareholder.getId())))
-                .get().extracting(ProceedsWarning::issueText).isEqualTo("rekening koran pemegang saham/direksi");
+                .get().extracting(ProceedsWarning::issueText).isEqualTo("shareholder or director account");
     }
 
     // ==================== shareholder statement ====================
@@ -395,7 +395,7 @@ class CloseCheckServiceTest {
 
         ChartOfAccount other = account(AccountType.LIABILITY, null);
         assertThatThrownBy(() -> statementService.generateShareholderStatement(other.getId(), LocalDate.of(2198, 1, 1),
-                LocalDate.of(2198, 12, 31))).hasMessageContaining("bukan rekening koran pemegang saham/direksi");
+                LocalDate.of(2198, 12, 31))).hasMessageContaining("not a shareholder or director account");
     }
 
     @Test

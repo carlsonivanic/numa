@@ -1,172 +1,56 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/main :: layout('Void Transaksi', ~{::#page-title}, ~{::section}, ~{::script})}"
-      lang="id">
+      th:replace="~{layouts/main :: layout('Void entry', ~{::#page-head}, ~{::section}, ~{::script})}"
+      lang="en">
 <head>
-    <title>Void Transaksi</title>
+    <title>Void entry</title>
 </head>
 <body>
-    <h1 id="page-title">Void Transaksi</h1>
+    <div id="page-head" class="n-head">
+        <a data-back class="n-back" th:href="@{/transactions/{id}(id=${transaction.id})}"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg><span th:text="${transaction.transactionNumber}">Entry</span></a>
+        <h1 id="page-title">Void entry</h1>
+    </div>
 
-    <section id="void-form-content" class="h-full flex flex-col overflow-y-auto">
-        <div class="max-w-2xl">
-            <!-- Breadcrumb -->
-            <nav class="flex items-center space-x-2 text-sm text-gray-500 mb-6">
-                <a th:href="@{/transactions}" class="hover:text-primary-600 transition-colors">Transaksi</a>
-                <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-                <a th:href="@{/transactions/{id}(id=${transaction.id})}" class="hover:text-primary-600 transition-colors"
-                   th:text="${transaction.transactionNumber}">TRX-2025-0001</a>
-                <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-                <span class="text-gray-900">Void</span>
-            </nav>
+    <section id="void-form-content" class="n-stack n-narrow">
+        <p class="n-notice n-warn">
+            <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#warning-circle"/></svg>
+            <span>Void cancels all journal lines of this entry. The account balances go back. You cannot undo this.</span></p>
 
-            <!-- Warning Banner -->
-            <div class="mb-6 p-4 bg-red-50 rounded-lg border border-red-200">
-                <div class="flex">
-                    <div class="flex-shrink-0">
-                        <svg aria-hidden="true" class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                        </svg>
-                    </div>
-                    <div class="ml-3">
-                        <h3 class="text-sm font-semibold text-red-800">Perhatian! Aksi ini tidak dapat dibatalkan</h3>
-                        <p class="text-xs text-red-600 mt-1">Void transaksi akan membatalkan semua jurnal entry terkait. Saldo akun akan dikembalikan ke kondisi sebelum transaksi ini diposting.</p>
-                    </div>
-                </div>
+        <div class="n-group">
+            <div class="n-pad border-b border-line">
+                <p class="text-section" th:text="${transaction.description}">Description</p>
+                <p class="text-caption text-muted" th:text="|${transaction.transactionNumber}, ${@ui.date(transaction.transactionDate)}, Posted|">TRX</p>
+                <p class="num text-2xl font-semibold" th:text="${@ui.money(transaction.amount)}">Rp 0</p>
             </div>
-
-            <!-- Transaction Summary -->
-            <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
-                <div class="p-6 border-b border-gray-200">
-                    <h2 class="text-lg font-semibold text-gray-900">Transaksi yang akan di-void</h2>
+            <div class="n-pad">
+                <p class="n-label">Lines that are cancelled</p>
+                <div th:each="entry : ${transaction.journalEntries}" class="flex flex-wrap justify-between gap-x-4 py-1">
+                    <span th:text="${entry.account?.accountCode + ' - ' + entry.account?.accountName}">1.1.01 - Account</span>
+                    <span class="num ml-auto">
+                        <span th:if="${entry.debitAmount != null and entry.debitAmount > 0}" th:text="|Debit ${@ui.money(entry.debitAmount)}|">Debit Rp 0</span>
+                        <span th:if="${entry.creditAmount != null and entry.creditAmount > 0}" th:text="|Credit ${@ui.money(entry.creditAmount)}|">Credit Rp 0</span>
+                    </span>
                 </div>
-
-                <div class="p-6">
-                    <div class="flex items-start justify-between">
-                        <div>
-                            <h3 class="text-lg font-bold text-gray-900" th:text="${transaction.transactionNumber}">TRX-2025-0001</h3>
-                            <p class="text-sm text-gray-600 mt-1" th:text="${transaction.description}">Description</p>
-                            <p class="text-xs text-gray-500 mt-2" th:text="${#temporals.format(transaction.transactionDate, 'd MMMM yyyy')}">22 November 2025</p>
-                        </div>
-                        <div class="text-right">
-                            <p th:classappend="${transaction.journalTemplate?.category?.name() == 'INCOME' or transaction.journalTemplate?.category?.name() == 'RECEIPT'} ? 'text-green-600' : (${transaction.journalTemplate?.category?.name() == 'EXPENSE' or transaction.journalTemplate?.category?.name() == 'PAYMENT'} ? 'text-red-600' : 'text-gray-900')"
-                               class="text-xl font-bold">
-                                <span th:if="${transaction.journalTemplate?.category?.name() == 'INCOME' or transaction.journalTemplate?.category?.name() == 'RECEIPT'}">+ </span>
-                                <span th:if="${transaction.journalTemplate?.category?.name() == 'EXPENSE' or transaction.journalTemplate?.category?.name() == 'PAYMENT'}">- </span>
-                                <span th:text="'Rp ' + ${#numbers.formatDecimal(transaction.amount, 1, 'POINT', 0, 'COMMA')}">Rp 0</span>
-                            </p>
-                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-accent-100 text-accent-800 mt-2">
-                                Posted
-                            </span>
-                        </div>
-                    </div>
-
-                    <!-- Affected Journal Entries -->
-                    <div class="mt-6 pt-6 border-t border-gray-200">
-                        <p class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-3">Jurnal yang akan dibatalkan</p>
-                        <div class="bg-gray-50 rounded-lg p-4">
-                            <div class="space-y-2 text-sm">
-                                <div th:each="entry : ${transaction.journalEntries}" class="flex justify-between">
-                                    <span class="text-gray-600" th:text="${entry.account?.accountCode + ' - ' + entry.account?.accountName}">1.1.01 - Account</span>
-                                    <span class="font-mono text-red-600">
-                                        <span th:if="${entry.debitAmount != null and entry.debitAmount > 0}" th:text="'Debit: Rp ' + ${#numbers.formatDecimal(entry.debitAmount, 1, 'POINT', 0, 'COMMA')} + ' (dibatalkan)'">Debit: Rp 0 (dibatalkan)</span>
-                                        <span th:if="${entry.creditAmount != null and entry.creditAmount > 0}" th:text="'Kredit: Rp ' + ${#numbers.formatDecimal(entry.creditAmount, 1, 'POINT', 0, 'COMMA')} + ' (dibatalkan)'">Kredit: Rp 0 (dibatalkan)</span>
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Void Form -->
-            <div class="bg-white rounded-lg shadow-sm border border-gray-200">
-                <div class="p-6 border-b border-gray-200">
-                    <h2 class="text-lg font-semibold text-gray-900">Alasan Void</h2>
-                </div>
-
-                <form id="void-form" class="p-6"
-                      x-data="voidForm">
-                    <div class="space-y-6">
-                        <!-- Void Reason Selection -->
-                        <fieldset>
-                            <legend class="block text-sm font-medium text-gray-700 mb-3">
-                                Pilih alasan <span class="text-red-500">*</span>
-                            </legend>
-                            <div class="space-y-2">
-                                <label class="flex items-center p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
-                                    <input type="radio" name="voidReason" value="INPUT_ERROR" x-model="voidReason"
-                                           class="w-4 h-4 text-primary-600 border-gray-300 focus:ring-primary-500">
-                                    <span class="ml-3 text-sm text-gray-700">Kesalahan Input</span>
-                                </label>
-                                <label class="flex items-center p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
-                                    <input type="radio" name="voidReason" value="DUPLICATE" x-model="voidReason"
-                                           class="w-4 h-4 text-primary-600 border-gray-300 focus:ring-primary-500">
-                                    <span class="ml-3 text-sm text-gray-700">Transaksi Duplikat</span>
-                                </label>
-                                <label class="flex items-center p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
-                                    <input type="radio" name="voidReason" value="CANCELLED" x-model="voidReason"
-                                           class="w-4 h-4 text-primary-600 border-gray-300 focus:ring-primary-500">
-                                    <span class="ml-3 text-sm text-gray-700">Transaksi Dibatalkan</span>
-                                </label>
-                                <label class="flex items-center p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
-                                    <input type="radio" name="voidReason" value="OTHER" x-model="voidReason"
-                                           class="w-4 h-4 text-primary-600 border-gray-300 focus:ring-primary-500">
-                                    <span class="ml-3 text-sm text-gray-700">Alasan Lainnya</span>
-                                </label>
-                            </div>
-                        </fieldset>
-
-                        <!-- Additional Notes -->
-                        <div>
-                            <label for="voidNotes" class="block text-sm font-medium text-gray-700 mb-1">
-                                Keterangan tambahan <span class="text-red-500">*</span>
-                            </label>
-                            <textarea id="voidNotes" name="voidNotes" rows="3"
-                                      placeholder="Jelaskan alasan void secara detail..."
-                                      class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-sm resize-none"
-                                      required></textarea>
-                            <p class="text-xs text-gray-500 mt-1">Catatan ini akan disimpan di audit trail untuk keperluan audit</p>
-                        </div>
-
-                        <!-- Confirmation Checkbox -->
-                        <div class="bg-amber-50 rounded-lg p-4 border border-amber-200">
-                            <label class="flex items-start cursor-pointer">
-                                <input type="checkbox" name="confirmVoid" x-model="confirmVoid"
-                                       class="w-4 h-4 mt-0.5 text-red-600 border-gray-300 rounded focus:ring-red-500" required>
-                                <span class="ml-3 text-sm text-amber-800">
-                                    Saya memahami bahwa void transaksi tidak dapat dibatalkan dan semua jurnal entry terkait akan dikembalikan ke kondisi sebelumnya.
-                                </span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Form Actions -->
-                    <div class="mt-6 pt-6 border-t border-gray-200 flex items-center justify-between">
-                        <a th:href="@{/transactions/{id}(id=${transaction.id})}"
-                           class="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 transition-colors">
-                            Batal
-                        </a>
-                        <button id="btn-void" type="button"
-                                :disabled="!voidReason || !confirmVoid"
-                                :class="{'opacity-50 cursor-not-allowed': !voidReason || !confirmVoid}"
-                                th:data-id="${transaction.id}"
-                                class="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors">
-                            <span class="flex items-center">
-                                <svg aria-hidden="true" class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
-                                </svg>
-                                Void Transaksi
-                            </span>
-                        </button>
-                    </div>
-                </form>
             </div>
         </div>
+
+        <form id="void-form" class="n-group n-form" x-data="voidForm">
+            <fieldset>
+                <legend class="n-label">Reason</legend>
+                <label class="n-check"><input type="radio" name="voidReason" value="INPUT_ERROR" x-model="voidReason">Input error</label>
+                <label class="n-check"><input type="radio" name="voidReason" value="DUPLICATE" x-model="voidReason">Duplicate</label>
+                <label class="n-check"><input type="radio" name="voidReason" value="CANCELLED" x-model="voidReason">Cancelled</label>
+                <label class="n-check"><input type="radio" name="voidReason" value="OTHER" x-model="voidReason">Other</label>
+            </fieldset>
+            <label class="n-field"><span class="n-label">Notes</span>
+                <textarea id="voidNotes" name="voidNotes" rows="3" class="n-textarea" placeholder="Why you void this entry" required></textarea>
+                <span class="n-hint">The note stays in the audit trail.</span></label>
+            <label class="n-check"><input type="checkbox" name="confirmVoid" x-model="confirmVoid" required>I understand that I cannot undo this.</label>
+            <div class="n-form-foot">
+                <a th:href="@{/transactions/{id}(id=${transaction.id})}" class="n-btn n-btn-ghost">Cancel</a>
+                <button id="btn-void" type="button" :disabled="!voidReason || !confirmVoid" th:data-id="${transaction.id}" class="n-btn n-btn-danger">Void entry</button>
+            </div>
+        </form>
     </section>
 
     <!-- Script for void action -->
@@ -179,12 +63,7 @@
                     const voidNotes = document.getElementById('voidNotes').value;
                     const confirmVoid = document.querySelector('input[name="confirmVoid"]').checked;
 
-                    if (!voidReason || !voidNotes || !confirmVoid) {
-                        alert('Lengkapi semua field yang diperlukan');
-                        return;
-                    }
-
-                    if (!confirm('Void transaksi ini? Aksi ini tidak dapat dibatalkan.')) {
+                    if (!voidReason || !confirmVoid || !document.getElementById('void-form').reportValidity()) {
                         return;
                     }
 
@@ -202,10 +81,10 @@
                             globalThis.location.href = `/transactions/${transactionId}`;
                         } else {
                             const error = await response.json();
-                            alert('Gagal void transaksi: ' + (error.message || 'Unknown error'));
+                            alert('Could not void: ' + (error.message || 'Unknown error'));
                         }
                     } catch (err) {
-                        alert('Gagal void transaksi: ' + err.message);
+                        alert('Could not void: ' + err.message);
                     }
                 });
             });

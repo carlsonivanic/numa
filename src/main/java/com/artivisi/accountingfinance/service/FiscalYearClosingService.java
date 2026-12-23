@@ -170,8 +170,8 @@ public class FiscalYearClosingService {
     private void validateNoExistingClosing(int year) {
         if (hasClosingEntries(year)) {
             throw new IllegalStateException(
-                    "Jurnal penutup untuk tahun " + year + " sudah ada. " +
-                    "Hapus jurnal penutup yang ada terlebih dahulu jika ingin membuat ulang.");
+                    "The closing journal for " + year + " exists. " +
+                    "Delete it first if you want to make it again.");
         }
     }
 
@@ -183,7 +183,7 @@ public class FiscalYearClosingService {
 
     private ChartOfAccount getAccountByCode(String code, String name) {
         return chartOfAccountRepository.findByAccountCode(code)
-                .orElseThrow(() -> new EntityNotFoundException("Akun " + name + " (" + code + ") tidak ditemukan"));
+                .orElseThrow(() -> new EntityNotFoundException("Account " + name + " (" + code + ") not found"));
     }
 
     private List<JournalEntry> closeRevenueAccounts(ClosingContext ctx, ReportService.IncomeStatementReport report) {
@@ -280,7 +280,7 @@ public class FiscalYearClosingService {
         List<JournalEntry> closingEntries = getClosingEntries(year);
 
         if (closingEntries.isEmpty()) {
-            throw new IllegalStateException("Tidak ada jurnal penutup untuk tahun " + year);
+            throw new IllegalStateException("No closing journal for " + year);
         }
 
         String username = getCurrentUsername();

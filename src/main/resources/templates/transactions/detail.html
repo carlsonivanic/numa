@@ -1,645 +1,264 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{layouts/main :: layout('Detail Transaksi', ~{::#page-title}, ~{::section}, ~{::script})}"
-      lang="id">
+      th:replace="~{layouts/main :: layout('Entry', ~{::#page-head}, ~{::section}, ~{::script})}"
+      lang="en">
 <head>
-    <title>Detail Transaksi</title>
+    <title>Entry</title>
 </head>
 <body>
-    <h1 id="page-title">Detail Transaksi</h1>
+    <div id="page-head" class="n-head" th:with="draft=${transaction.status.name() == 'DRAFT'}, posted=${transaction.status.name() == 'POSTED'}">
+        <a data-back class="n-back" th:href="@{/money}"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg>Entries</a>
+        <h1 id="page-title">Entry</h1>
+        <div class="n-actions no-print">
+            <th:block sec:authorize="hasAuthority('TRANSACTION_DELETE')">
+                <button th:if="${draft}" id="btn-delete" type="button" data-confirm="Delete this draft?" data-confirm-text="You cannot undo this." data-confirm-label="Delete draft" th:data-id="${transaction.id}" class="n-btn n-bad-text">Delete</button>
+            </th:block>
+            <th:block sec:authorize="hasAuthority('TRANSACTION_VOID')">
+                <a th:if="${posted}" th:href="@{/transactions/{id}/void(id=${transaction.id})}" class="n-btn n-bad-text">Void</a>
+            </th:block>
+            <th:block sec:authorize="hasAuthority('TRANSACTION_EDIT')">
+                <a th:if="${draft}" th:href="@{/transactions/{id}/edit(id=${transaction.id})}" class="n-btn">Edit</a>
+            </th:block>
+            <th:block sec:authorize="hasAuthority('TRANSACTION_POST')">
+                <button th:if="${draft}" id="btn-post" type="button" data-confirm="Post this entry?" data-confirm-text="You cannot edit a posted entry." data-confirm-label="Post" data-confirm-tone="primary" th:data-id="${transaction.id}" class="n-btn n-btn-primary">Post</button>
+            </th:block>
+            <details class="n-menu">
+                <summary class="n-icon-btn" aria-label="More actions"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#dots-three"/></svg></summary>
+                <div class="n-menu-panel">
+                    <button type="button" data-print class="n-menu-item"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#printer"/></svg>Print</button>
+                    <a sec:authorize="hasAuthority('DECISION_MANAGE')" id="btn-ask-consultant" class="n-menu-item"
+                       th:href="@{/decisions/new(subjectType='TRANSACTION', subjectId=${transaction.id})}"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#question"/></svg>Ask the consultant</a>
+                </div>
+            </details>
+        </div>
+    </div>
 
-    <section id="transaction-detail-content" class="h-full flex flex-col overflow-y-auto">
-        <div class="max-w-4xl">
-            <!-- Success Message -->
-            <div th:if="${successMessage}" class="mb-6 p-4 rounded-lg bg-green-50 border border-green-200">
-                <div class="flex items-center">
-                    <svg aria-hidden="true" class="w-5 h-5 text-green-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                    </svg>
-                    <span class="text-sm font-medium text-green-800" th:text="${successMessage}">Success</span>
+    <section id="transaction-detail-content" class="n-stack n-narrow"
+             th:with="draft=${transaction.status.name() == 'DRAFT'}, posted=${transaction.status.name() == 'POSTED'}, voided=${transaction.status.name() == 'VOID'},
+                      category=${transaction.journalTemplate?.category}">
+        <th:block th:replace="~{fragments/kit :: flash}"></th:block>
+
+        <div th:if="${salaryWarnings != null and !salaryWarnings.isEmpty()}" data-testid="salary-warning" class="n-notice n-warn">
+            <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#warning-circle"/></svg>
+            <div><p th:each="warning : ${salaryWarnings}" th:text="${warning}">Warning</p></div>
+        </div>
+
+        <div class="n-group">
+            <div class="n-pad border-b border-line">
+                <p class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span th:if="${draft}" data-testid="status-draft" class="n-status n-warn">Draft</span>
+                    <span th:if="${posted}" data-testid="status-posted" class="n-status n-good">Posted</span>
+                    <span th:if="${voided}" data-testid="status-void" class="n-status n-bad">Void</span>
+                    <span class="text-caption text-muted" th:if="${draft}" th:text="|Created ${@ui.date(transaction.createdAt)}|">Created</span>
+                    <span class="text-caption text-muted" th:if="${posted}" th:text="|${@ui.date(transaction.postedAt)} by ${transaction.postedBy}|">Posted by</span>
+                    <span class="text-caption text-muted" th:if="${voided}" th:text="|${@ui.date(transaction.voidedAt)} by ${transaction.voidedBy}|">Voided by</span>
+                </p>
+                <p class="mt-2 text-section" th:classappend="${voided} ? 'line-through text-muted'" th:text="${transaction.description}">Description</p>
+                <p th:if="${transaction.amount != null and transaction.amount.signum() != 0}" class="num text-2xl font-semibold" th:classappend="${voided} ? 'line-through text-muted'" th:text="${@ui.money(transaction.amount)}">Rp 0</p>
+                <p th:if="${voided and transaction.voidReason != null}" class="mt-1 text-caption text-bad">Reason: <span th:text="${@ui.label(transaction.voidReason)}">Input error</span><span
+                        th:if="${transaction.voidNotes != null}" th:text="|. ${transaction.voidNotes}|"></span></p>
+            </div>
+            <dl class="n-kv">
+                <div><dt>Entry number</dt><dd id="transaction-number" th:classappend="${transaction.transactionNumber == null} ? 'text-muted'" th:text="${transaction.transactionNumber ?: 'Given when you post'}">TRX-2025-0001</dd></div>
+                <div><dt>Date</dt><dd th:text="${@ui.date(transaction.transactionDate)}">22 Nov 2025</dd></div>
+                <div th:if="${category != null}"><dt>Category</dt><dd id="transaction-status" th:text="${@ui.label(category)}">Income</dd></div>
+                <div th:if="${transaction.journalTemplate?.cashFlowCategory != null}"><dt>Cash flow</dt><dd th:text="${@ui.label(transaction.journalTemplate.cashFlowCategory)}">Operating</dd></div>
+                <div th:if="${transaction.referenceNumber != null and !#strings.isEmpty(transaction.referenceNumber)}"><dt>Reference</dt><dd th:text="${transaction.referenceNumber}">-</dd></div>
+                <div th:if="${transaction.journalTemplate != null}"><dt>Template</dt>
+                    <dd><a data-testid="template-link" th:href="@{/templates/{id}(id=${transaction.journalTemplate.id})}" class="text-primary" th:text="${transaction.journalTemplate.templateName}">Template</a>
+                        <span th:if="${transaction.journalTemplate.isSystem}" class="text-caption text-muted">(system)</span></dd></div>
+                <div th:if="${transaction.project != null}"><dt>Project</dt>
+                    <dd><a class="text-primary" th:href="@{/projects/{code}(code=${transaction.project.code})}" th:text="${transaction.project.code + ' - ' + transaction.project.name}">Project</a></dd></div>
+                <div th:if="${transaction.transactionTags != null and !transaction.transactionTags.isEmpty()}"><dt>Tags</dt>
+                    <dd><span th:each="tt, st : ${transaction.transactionTags}" th:text="|${tt.tag.tagType.name}: ${tt.tag.name}${st.last ? '' : ', '}|">Tag</span></dd></div>
+                <div th:if="${transaction.notes != null and !transaction.notes.isEmpty()}"><dt>Notes</dt><dd th:text="${transaction.notes}">Notes</dd></div>
+            </dl>
+        </div>
+
+        <div id="journal-entries" class="n-section">
+            <div class="n-section-head">
+                <h2>Journal</h2>
+                <span th:if="${!transaction.journalEntries.isEmpty()}" class="num text-caption text-muted" th:text="${transaction.journalEntries[0]?.journalNumber}">JE-0001</span>
+            </div>
+            <div class="n-group overflow-hidden">
+                <div class="flex gap-4 border-b border-line px-4 py-2 text-caption text-muted"
+                     th:classappend="${transaction.journalEntries.isEmpty()} ? '' : 'n-desktop-only'"
+                     th:if="${!transaction.journalEntries.isEmpty()}">
+                    <span class="flex-1">Account</span><span class="w-32 text-right">Debit</span><span class="w-32 text-right">Credit</span>
+                </div>
+
+                <!-- Preview of a draft, before posting -->
+                <div th:if="${draft and transaction.journalEntries.isEmpty()}" class="max-md:[&_.col-span-6]:col-span-12 max-md:[&_.col-span-3]:col-span-6">
+                    <input type="hidden" id="preview-amount" name="amount" th:value="${transaction.amount}">
+                    <th:block th:each="mapping : ${transaction.accountMappings}">
+                        <input type="hidden" th:name="${'accountMapping[' + mapping.templateLine.id + ']'}" th:value="${mapping.account.id}" class="preview-mapping">
+                    </th:block>
+                    <th:block th:each="variable : ${transaction.variables}">
+                        <input type="hidden" th:name="${'var_' + variable.variableName}" th:value="${#numbers.formatDecimal(variable.variableValue, 1, 'NONE', 0, 'NONE')}" class="preview-variable">
+                    </th:block>
+                    <div class="grid grid-cols-12 gap-4 border-b border-line px-4 py-2 text-caption text-muted">
+                        <span class="col-span-6">Account</span><span class="col-span-3 text-right">Debit</span><span class="col-span-3 text-right">Credit</span>
+                    </div>
+                    <div id="journal-preview-content" hx-get="/transactions/preview"
+                         th:hx-vals="${'{&quot;templateId&quot;: &quot;' + transaction.journalTemplate.id + '&quot;}'}"
+                         hx-trigger="load" hx-include="#preview-amount, .preview-mapping, .preview-variable">
+                        <p class="n-pad text-center text-muted">Loading preview...</p>
+                    </div>
+                </div>
+
+                <p th:if="${!draft and transaction.journalEntries.isEmpty()}" class="n-pad text-center text-muted">This entry has no journal lines.</p>
+
+                <div th:each="entry, iterStat : ${transaction.journalEntries}" th:id="'journal-entry-' + ${iterStat.index}"
+                     th:classappend="${voided} ? 'opacity-60'"
+                     class="journal-entry-row flex flex-wrap items-baseline gap-x-4 border-b border-line px-4 py-3">
+                    <div class="min-w-0 basis-full md:basis-0 md:flex-1">
+                        <p><span th:id="'entry-account-code-' + ${iterStat.index}" class="num text-muted" th:text="${entry.account?.accountCode}">1.1.01</span>
+                            <span th:id="'entry-account-name-' + ${iterStat.index}" th:classappend="${voided} ? 'line-through'" th:text="${entry.account?.accountName}">Account</span></p>
+                        <p class="text-caption text-muted" th:if="${entry.account != null}" th:text="${@ui.label(entry.account.accountType)}">Asset</p>
+                    </div>
+                    <div class="num md:w-32 md:text-right" th:with="on=${entry.debitAmount != null and entry.debitAmount > 0}" th:classappend="${on} ? '' : 'n-desktop-only text-muted'">
+                        <span class="n-phone-only text-caption text-muted">Debit </span>
+                        <span th:id="'entry-debit-' + ${iterStat.index}" th:if="${on}" th:text="${@ui.money(entry.debitAmount)}">Rp 0</span><span th:unless="${on}">-</span></div>
+                    <div class="num md:w-32 md:text-right" th:with="on=${entry.creditAmount != null and entry.creditAmount > 0}" th:classappend="${on} ? '' : 'n-desktop-only text-muted'">
+                        <span class="n-phone-only text-caption text-muted">Credit </span>
+                        <span th:id="'entry-credit-' + ${iterStat.index}" th:if="${on}" th:text="${@ui.money(entry.creditAmount)}">Rp 0</span><span th:unless="${on}">-</span></div>
+                </div>
+
+                <div id="journal-totals" th:if="${!transaction.journalEntries.isEmpty()}" class="flex flex-wrap items-baseline gap-x-4 px-4 py-3 font-semibold">
+                    <span class="basis-full md:basis-0 md:flex-1">Total</span>
+                    <span class="n-phone-only text-caption text-muted">Debit</span>
+                    <span id="total-debit" class="num md:w-32 md:text-right" th:text="${@ui.money(totalDebit)}">Rp 0</span>
+                    <span class="n-phone-only text-caption text-muted">Credit</span>
+                    <span id="total-credit" class="num md:w-32 md:text-right" th:text="${@ui.money(totalCredit)}">Rp 0</span>
                 </div>
             </div>
+        </div>
 
-            <!-- Salary journal warning -->
-            <div th:if="${salaryWarnings != null and !salaryWarnings.isEmpty()}" data-testid="salary-warning"
-                 class="mb-6 p-4 rounded-lg bg-yellow-50 border border-yellow-300 text-sm text-yellow-900 space-y-1">
-                <p th:each="warning : ${salaryWarnings}" th:text="${warning}">Peringatan</p>
-            </div>
-
-            <!-- Breadcrumb -->
-            <nav class="flex items-center space-x-2 text-sm text-gray-500 mb-6">
-                <a th:href="@{/transactions}" class="hover:text-primary-600 transition-colors">Transaksi</a>
-                <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-                <span id="transaction-number" class="text-gray-900" th:text="${transaction.transactionNumber}">TRX-2025-0001</span>
-            </nav>
-
-            <!-- Status Banner -->
-            <div class="mb-6 p-4 rounded-lg border"
-                 th:classappend="${transaction.status.name() == 'DRAFT'} ? 'bg-amber-50 border-amber-200' : (${transaction.status.name() == 'POSTED'} ? 'bg-accent-50 border-accent-200' : 'bg-red-50 border-red-200')">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center">
-                        <div class="flex-shrink-0">
-                            <span th:classappend="${transaction.status.name() == 'DRAFT'} ? 'bg-amber-100' : (${transaction.status.name() == 'POSTED'} ? 'bg-accent-100' : 'bg-red-100')"
-                                  class="inline-flex items-center justify-center w-10 h-10 rounded-full">
-                                <!-- Draft Icon -->
-                                <svg aria-hidden="true" th:if="${transaction.status.name() == 'DRAFT'}" class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                                </svg>
-                                <!-- Posted Icon -->
-                                <svg aria-hidden="true" th:if="${transaction.status.name() == 'POSTED'}" class="w-5 h-5 text-accent-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                                </svg>
-                                <!-- Void Icon -->
-                                <svg aria-hidden="true" th:if="${transaction.status.name() == 'VOID'}" class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
-                                </svg>
-                            </span>
-                        </div>
-                        <div class="ml-3">
-                            <!-- Draft Status -->
-                            <th:block th:if="${transaction.status.name() == 'DRAFT'}">
-                                <h3 data-testid="status-draft" class="text-sm font-semibold text-amber-800">Transaksi dalam Draft</h3>
-                                <p class="text-xs text-amber-600 mt-0.5">
-                                    Dibuat pada <span th:text="${#temporals.format(transaction.createdAt, 'd MMMM yyyy, HH:mm')} + ' WIB'">22 November 2025, 14:20 WIB</span>
-                                </p>
-                            </th:block>
-                            <!-- Posted Status -->
-                            <th:block th:if="${transaction.status.name() == 'POSTED'}">
-                                <h3 data-testid="status-posted" class="text-sm font-semibold text-accent-800">Transaksi Berhasil Diposting</h3>
-                                <p class="text-xs text-accent-600 mt-0.5">
-                                    Diposting pada <span th:text="${#temporals.format(transaction.postedAt, 'd MMMM yyyy, HH:mm')} + ' WIB oleh ' + ${transaction.postedBy}">22 November 2025, 14:30 WIB oleh admin</span>
-                                </p>
-                            </th:block>
-                            <!-- Void Status -->
-                            <th:block th:if="${transaction.status.name() == 'VOID'}">
-                                <h3 data-testid="status-void" class="text-sm font-semibold text-red-800">Transaksi Di-void</h3>
-                                <p class="text-xs text-red-600 mt-0.5">
-                                    Di-void pada <span th:text="${#temporals.format(transaction.voidedAt, 'd MMMM yyyy, HH:mm')} + ' WIB oleh ' + ${transaction.voidedBy}">22 November 2025, 14:30 WIB oleh admin</span>
-                                </p>
-                                <p th:if="${transaction.voidReason != null}" class="text-xs text-red-600 mt-0.5">
-                                    Alasan: <span th:text="${transaction.voidReason.indonesianName}">Input Error</span>
-                                    <span th:if="${transaction.voidNotes != null}">- <span th:text="${transaction.voidNotes}">Notes</span></span>
-                                </p>
-                            </th:block>
-                        </div>
-                    </div>
-                    <div class="flex items-center space-x-2">
-                        <!-- Print Button -->
-                        <button class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
-                            <svg aria-hidden="true" class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
-                            </svg>
-                            Cetak
-                        </button>
-                        <!-- Edit Button (Draft only) -->
-                        <a th:if="${transaction.status.name() == 'DRAFT'}"
-                           sec:authorize="hasAuthority('TRANSACTION_EDIT')"
-                           th:href="@{/transactions/{id}/edit(id=${transaction.id})}"
-                           class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-primary-700 bg-primary-50 border border-primary-200 rounded-lg hover:bg-primary-100 transition-colors">
-                            <svg aria-hidden="true" class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                            </svg>
-                            Edit
-                        </a>
-                        <!-- Post Button (Draft only, requires TRANSACTION_POST permission) -->
-                        <button th:if="${transaction.status.name() == 'DRAFT'}"
-                                sec:authorize="hasAuthority('TRANSACTION_POST')"
-                                id="btn-post"
-                                th:data-id="${transaction.id}"
-                                class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-accent-700 bg-accent-50 border border-accent-200 rounded-lg hover:bg-accent-100 transition-colors">
-                            <svg aria-hidden="true" class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                            </svg>
-                            Posting
-                        </button>
-                        <!-- Delete Button (Draft only) -->
-                        <button th:if="${transaction.status.name() == 'DRAFT'}"
-                                sec:authorize="hasAuthority('TRANSACTION_DELETE')"
-                                id="btn-delete"
-                                th:data-id="${transaction.id}"
-                                class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors">
-                            <svg aria-hidden="true" class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                            </svg>
-                            Hapus
-                        </button>
-                        <!-- Void Button (Posted only) -->
-                        <a th:if="${transaction.status.name() == 'POSTED'}"
-                           sec:authorize="hasAuthority('TRANSACTION_VOID')"
-                           th:href="@{/transactions/{id}/void(id=${transaction.id})}"
-                           class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors">
-                            <svg aria-hidden="true" class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
-                            </svg>
-                            Void Transaksi
-                        </a>
-                        <a sec:authorize="hasAuthority('DECISION_MANAGE')" id="btn-ask-consultant"
-                           th:href="@{/decisions/new(subjectType='TRANSACTION', subjectId=${transaction.id})}"
-                           class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-primary-700 bg-primary-50 border border-primary-200 rounded-lg hover:bg-primary-100 transition-colors">
-                            Ajukan ke konsultan
-                        </a>
-                    </div>
+        <div th:if="${posted}" sec:authorize="hasAuthority('TAX_EXPORT')" class="n-section" data-testid="tax-detail-section-card">
+            <h2>Tax details</h2>
+            <div class="n-group n-pad">
+                <div id="tax-detail-container" hx-get th:hx-get="@{/transactions/{id}/tax-details(id=${transaction.id})}" hx-trigger="load" hx-swap="outerHTML">
+                    <p class="text-muted">Loading tax details...</p>
                 </div>
             </div>
+        </div>
 
-            <!-- Transaction Header Card -->
-            <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
-                <div class="p-6">
-                    <div class="flex items-start justify-between mb-6">
-                        <div>
-                            <h2 th:classappend="${transaction.status.name() == 'VOID'} ? 'line-through'"
-                                class="text-xl font-bold text-gray-900" th:text="${transaction.transactionNumber}">TRX-2025-0001</h2>
-                            <p th:classappend="${transaction.status.name() == 'VOID'} ? 'line-through'"
-                               class="text-sm text-gray-500 mt-1" th:text="${transaction.description}">Description</p>
-                        </div>
-                        <div class="text-right">
-                            <p th:classappend="${transaction.status.name() == 'VOID'} ? 'text-gray-400 line-through' : (${transaction.journalTemplate?.category?.name() == 'INCOME' or transaction.journalTemplate?.category?.name() == 'RECEIPT'} ? 'text-green-600' : (${transaction.journalTemplate?.category?.name() == 'EXPENSE' or transaction.journalTemplate?.category?.name() == 'PAYMENT'} ? 'text-red-600' : 'text-gray-900'))"
-                               class="text-2xl font-bold">
-                                <span th:if="${transaction.journalTemplate?.category?.name() == 'INCOME' or transaction.journalTemplate?.category?.name() == 'RECEIPT'}">+ </span>
-                                <span th:if="${transaction.journalTemplate?.category?.name() == 'EXPENSE' or transaction.journalTemplate?.category?.name() == 'PAYMENT'}">- </span>
-                                <span th:text="'Rp ' + ${#numbers.formatDecimal(transaction.amount, 1, 'POINT', 0, 'COMMA')}">Rp 0</span>
-                            </p>
-                            <span id="transaction-status"
-                                  th:classappend="${transaction.journalTemplate?.category?.name() == 'INCOME'} ? 'bg-green-100 text-green-800' : (${transaction.journalTemplate?.category?.name() == 'EXPENSE'} ? 'bg-red-100 text-red-800' : (${transaction.journalTemplate?.category?.name() == 'TRANSFER'} ? 'bg-purple-100 text-purple-800' : (${transaction.journalTemplate?.category?.name() == 'PAYMENT'} ? 'bg-blue-100 text-blue-800' : 'bg-cyan-100 text-cyan-800')))"
-                                  class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium mt-2">
-                                <span th:classappend="${transaction.journalTemplate?.category?.name() == 'INCOME'} ? 'bg-green-500' : (${transaction.journalTemplate?.category?.name() == 'EXPENSE'} ? 'bg-red-500' : (${transaction.journalTemplate?.category?.name() == 'TRANSFER'} ? 'bg-purple-500' : (${transaction.journalTemplate?.category?.name() == 'PAYMENT'} ? 'bg-blue-500' : 'bg-cyan-500')))"
-                                      class="w-1.5 h-1.5 rounded-full mr-1.5"></span>
-                                <span th:text="${transaction.journalTemplate?.category?.name() == 'INCOME'} ? 'Pendapatan' : (${transaction.journalTemplate?.category?.name() == 'EXPENSE'} ? 'Pengeluaran' : (${transaction.journalTemplate?.category?.name() == 'PAYMENT'} ? 'Pembayaran' : (${transaction.journalTemplate?.category?.name() == 'RECEIPT'} ? 'Penerimaan' : 'Transfer')))">Category</span>
-                            </span>
-                        </div>
+        <!-- Fiscal corrections (issue #66): flags on this entry and the adjustments it feeds -->
+        <div th:if="${posted and fiscalFlags != null}" sec:authorize="hasAuthority('TAX_EXPORT')" id="fiscal-flag-section" class="n-section">
+            <h2>Fiscal correction</h2>
+            <p class="px-1 text-caption text-muted">Mark an amount on one account. "Make draft corrections" in Fiscal reconciliation then makes the draft.</p>
+            <div class="n-group">
+                <p th:if="${fiscalFlagError}" id="fiscal-flag-error" class="n-notice n-bad m-4" th:text="${fiscalFlagError}"></p>
+                <div th:unless="${#lists.isEmpty(fiscalFlags)}" id="fiscal-flags">
+                    <div th:each="flag : ${fiscalFlags}" th:attr="data-testid=${'fiscal-flag-' + flag.account.accountCode}" class="n-row n-wrap border-b border-line">
+                        <span class="n-row-main">
+                            <span class="n-row-title" th:text="|${flag.account.accountCode} ${flag.account.accountName}|"></span>
+                            <span class="n-row-sub" th:text="|${@ui.label(flag.adjustmentCategory)}, ${@ui.label(flag.adjustmentDirection)}, ${flag.pasal}|"></span>
+                        </span>
+                        <form sec:authorize="hasAuthority('FISCAL_PERIOD_MANAGE')" th:action="@{/transactions/{id}/fiscal-flags/delete(id=${transaction.id})}" method="post">
+                            <input type="hidden" name="accountCode" th:value="${flag.account.accountCode}">
+                            <button type="submit" class="n-btn n-sm n-bad-text">Remove mark</button>
+                        </form>
                     </div>
-
-                    <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
-                        <div>
-                            <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Tanggal</p>
-                            <p class="text-sm text-gray-900 mt-1" th:text="${#temporals.format(transaction.transactionDate, 'd MMMM yyyy')}">22 November 2025</p>
-                        </div>
-                        <div>
-                            <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">No. Referensi</p>
-                            <p class="text-sm text-gray-900 mt-1" th:text="${transaction.referenceNumber ?: '-'}">-</p>
-                        </div>
-                        <div>
-                            <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Status</p>
-                            <span th:classappend="${transaction.status.name() == 'DRAFT'} ? 'bg-amber-100 text-amber-800' : (${transaction.status.name() == 'POSTED'} ? 'bg-accent-100 text-accent-800' : 'bg-red-100 text-red-800')"
-                                  class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium mt-1"
-                                  th:text="${transaction.status.name()}">Status</span>
-                        </div>
-                        <div>
-                            <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Arus Kas</p>
-                            <p class="text-sm text-gray-900 mt-1" th:text="${transaction.journalTemplate?.cashFlowCategory?.indonesianName ?: '-'}">Aktivitas Operasional</p>
-                        </div>
+                </div>
+                <form sec:authorize="hasAuthority('FISCAL_PERIOD_MANAGE')" id="fiscal-flag-form"
+                      th:action="@{/transactions/{id}/fiscal-flags(id=${transaction.id})}" method="post" class="n-form">
+                    <label class="n-field"><span class="n-label">Account</span>
+                        <select name="accountCode" id="fiscal-flag-account" required class="n-select">
+                            <option th:each="acc : ${fiscalFlagAccounts}" th:value="${acc.accountCode}" th:text="|${acc.accountCode} ${acc.accountName}|"></option>
+                        </select></label>
+                    <div class="n-form-grid">
+                        <label class="n-field"><span class="n-label">Category</span>
+                            <select name="adjustmentCategory" id="fiscal-flag-category" required class="n-select">
+                                <option th:each="c : ${fiscalCategories}" th:value="${c.name()}" th:text="${@ui.label(c)}"></option>
+                            </select></label>
+                        <label class="n-field"><span class="n-label">Direction</span>
+                            <select name="adjustmentDirection" id="fiscal-flag-direction" required class="n-select">
+                                <option th:each="d : ${fiscalDirections}" th:value="${d.name()}" th:text="${@ui.label(d)}"></option>
+                            </select></label>
                     </div>
-
-                    <!-- Journal Template Info -->
-                    <div th:if="${transaction.journalTemplate != null}" class="mt-6 pt-6 border-t border-gray-200">
-                        <p class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-3">Template Jurnal</p>
-                        <div class="flex items-start justify-between">
-                            <div class="flex-1">
-                                <div class="flex items-center space-x-2">
-                                    <a data-testid="template-link"
-                                       th:href="@{/templates/{id}(id=${transaction.journalTemplate.id})}"
-                                       class="text-sm font-medium text-primary-600 hover:text-primary-800 hover:underline"
-                                       th:text="${transaction.journalTemplate.templateName}">Template Name</a>
-                                    <span th:if="${transaction.journalTemplate.isSystem}"
-                                          class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-600">
-                                        Sistem
-                                    </span>
-                                </div>
-                                <p th:if="${transaction.journalTemplate.description != null}"
-                                   class="text-xs text-gray-500 mt-1"
-                                   th:text="${transaction.journalTemplate.description}">Template description</p>
-                            </div>
-                            <div class="flex items-center space-x-2 ml-4">
-                                <span th:classappend="${transaction.journalTemplate.category?.colorCode == 'green'} ? 'bg-green-100 text-green-800' : (${transaction.journalTemplate.category?.colorCode == 'red'} ? 'bg-red-100 text-red-800' : (${transaction.journalTemplate.category?.colorCode == 'blue'} ? 'bg-blue-100 text-blue-800' : (${transaction.journalTemplate.category?.colorCode == 'cyan'} ? 'bg-cyan-100 text-cyan-800' : 'bg-purple-100 text-purple-800')))"
-                                      class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"
-                                      th:text="${transaction.journalTemplate.category?.indonesianName}">Kategori</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Project if associated -->
-                    <div th:if="${transaction.project != null}" class="mt-6 pt-6 border-t border-gray-200">
-                        <p class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">Proyek Terkait</p>
-                        <div class="flex items-center">
-                            <span class="inline-flex items-center px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 text-sm font-medium">
-                                <svg aria-hidden="true" class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-                                </svg>
-                                <span th:text="${transaction.project.code + ' - ' + transaction.project.name}">PRJ-001 - Project Name</span>
-                            </span>
-                            <a th:href="@{/projects/{code}(code=${transaction.project.code})}"
-                               class="ml-2 text-xs text-indigo-600 hover:text-indigo-800">
-                                Lihat Detail
-                            </a>
-                        </div>
-                    </div>
-
-                    <!-- Tags if any -->
-                    <div th:if="${transaction.transactionTags != null and !transaction.transactionTags.isEmpty()}" class="mt-6 pt-6 border-t border-gray-200">
-                        <p class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">Label</p>
-                        <div class="flex flex-wrap gap-1">
-                            <span th:each="tt : ${transaction.transactionTags}"
-                                  class="inline-flex items-center px-2 py-0.5 rounded-full bg-gray-100 text-xs">
-                                <span class="text-gray-400 mr-1" th:text="|${tt.tag.tagType.name}:|">Type:</span>
-                                <span th:text="${tt.tag.name}">Tag</span>
-                            </span>
-                        </div>
-                    </div>
-
-                    <!-- Notes if any -->
-                    <div th:if="${transaction.notes != null and !transaction.notes.isEmpty()}" class="mt-6 pt-6 border-t border-gray-200">
-                        <p class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">Catatan</p>
-                        <p class="text-sm text-gray-700" th:text="${transaction.notes}">Notes</p>
-                    </div>
+                    <label class="n-field"><span class="n-label">Legal article (Pasal)</span>
+                        <input type="text" name="pasal" id="fiscal-flag-pasal" required maxlength="50" placeholder="Pasal 6 ayat (1) UU PPh" class="n-input"></label>
+                    <div class="n-form-foot"><button type="submit" id="btn-fiscal-flag" class="n-btn">Mark correction</button></div>
+                </form>
+                <div th:unless="${#lists.isEmpty(fiscalAdjustmentLinks)}" id="fiscal-adjustment-links" class="border-t border-line p-4">
+                    <p class="n-label">Used in fiscal corrections</p>
+                    <p th:each="link : ${fiscalAdjustmentLinks}">
+                        <a th:href="@{/reports/rekonsiliasi-fiskal(year=${link.fiscalAdjustment.year})}" class="text-primary"
+                           th:text="|${link.fiscalAdjustment.year}: ${link.fiscalAdjustment.description}|">2026: Bank fee</a>
+                        <span class="num" th:text="${@ui.money(link.amount)}"></span>
+                        <span class="text-caption text-muted" th:text="${@ui.label(link.fiscalAdjustment.status)}"></span>
+                    </p>
                 </div>
             </div>
+        </div>
 
-            <!-- Journal Entry Card -->
-            <div id="journal-entries" class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
-                <div class="p-6 border-b border-gray-200">
-                    <div class="flex items-center justify-between">
-                        <h2 class="text-lg font-semibold text-gray-900">Jurnal Entry</h2>
-                        <span th:if="${!transaction.journalEntries.isEmpty()}"
-                              class="text-xs text-gray-500" th:text="${transaction.journalEntries[0]?.journalNumber}">JE-2025-0001</span>
+        <!-- Benefit in kind recipients (posted entries, PAYROLL_VIEW) -->
+        <div th:if="${posted}" sec:authorize="hasAuthority('PAYROLL_VIEW')" id="benefit-section" class="n-section">
+            <h2>Benefit in kind</h2>
+            <p class="px-1 text-caption text-muted">The value goes into the PPh 21 base of the receiver in the next payroll and in form 1721-A1.</p>
+            <div class="n-group">
+                <p th:if="${benefitError}" id="benefit-error" class="n-notice n-bad m-4" th:text="${benefitError}"></p>
+                <table th:if="${!#lists.isEmpty(benefits)}" id="benefit-table" class="n-table" aria-label="Benefit receivers">
+                    <thead><tr><th scope="col">Receiver</th><th scope="col">Note</th><th scope="col" class="n-num">Value</th><th scope="col">Payroll</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+                    <tbody>
+                        <tr th:each="benefit : ${benefits}" th:attr="data-testid=${'benefit-row-' + benefit.employee.employeeId}">
+                            <td data-slot="title" th:text="${benefit.employee.name}"></td>
+                            <td data-slot="sub" th:text="${benefit.description}"></td>
+                            <td data-slot="value" class="n-num" th:text="${@ui.money(benefit.amount)}"></td>
+                            <td data-slot="meta" th:text="${benefit.payrollDetail != null ? benefit.payrollDetail.payrollRun.payrollPeriod : 'Waiting for payroll'}"></td>
+                            <td data-slot="actions">
+                                <form th:if="${benefit.payrollDetail == null}" sec:authorize="hasAuthority('PAYROLL_CREATE')"
+                                      th:action="@{/transactions/{tid}/benefits/{id}/delete(tid=${transaction.id},id=${benefit.id})}" method="post">
+                                    <button type="submit" class="n-icon-btn n-sm n-bad-text" aria-label="Delete"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#trash"/></svg></button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <form id="benefit-form" sec:authorize="hasAuthority('PAYROLL_CREATE')" th:action="@{/transactions/{id}/benefits(id=${transaction.id})}" method="post" class="n-form border-t border-line">
+                    <label class="n-field"><span class="n-label">Receiver</span>
+                        <select id="benefit-employee" name="employeeId" required class="n-select">
+                            <option value="">Choose an employee</option>
+                            <option th:each="employee : ${benefitEmployees}" th:value="${employee.id}" th:text="|${employee.employeeId} - ${employee.name}|"></option>
+                        </select></label>
+                    <div class="n-form-grid">
+                        <label class="n-field"><span class="n-label">Value (Rp)</span>
+                            <input id="benefit-amount" type="number" name="amount" min="1" step="0.01" required class="n-input"></label>
+                        <label class="n-field"><span class="n-label">Note</span>
+                            <input id="benefit-description" type="text" name="description" maxlength="255" required class="n-input"></label>
                     </div>
-                </div>
+                    <div class="n-form-foot"><button id="btn-add-benefit" type="submit" class="n-btn">Add receiver</button></div>
+                </form>
+            </div>
+        </div>
 
-                <div class="overflow-hidden">
-                    <!-- Journal Header -->
-                    <div class="grid grid-cols-12 gap-4 px-6 py-3 bg-gray-50 text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                        <div class="col-span-6">Akun</div>
-                        <div class="col-span-3 text-right">Debit</div>
-                        <div class="col-span-3 text-right">Kredit</div>
-                    </div>
+        <!-- Refreshed when documents change (HX-Trigger evidence-changed) -->
+        <div id="evidence-section" sec:authorize="hasAuthority('EVIDENCE_VIEW')" class="n-section">
+            <h2>Proof</h2>
+            <div class="n-group n-pad" hx-get th:hx-get="@{/evidence/transactions/{id}(id=${transaction.id})}" hx-trigger="load, evidence-changed from:body" hx-swap="innerHTML">
+                <p class="text-muted">Loading proof...</p>
+            </div>
+        </div>
 
-                    <!-- Journal Lines -->
-                    <div class="divide-y divide-gray-100">
-                        <!-- Preview for draft transactions (before posting) -->
-                        <div th:if="${transaction.status.name() == 'DRAFT' and transaction.journalEntries.isEmpty()}">
-                            <!-- Hidden fields for amount -->
-                            <input type="hidden" id="preview-amount" name="amount" th:value="${transaction.amount}">
-                            <!-- Hidden fields for account mappings -->
-                            <th:block th:each="mapping : ${transaction.accountMappings}">
-                                <input type="hidden"
-                                       th:name="${'accountMapping[' + mapping.templateLine.id + ']'}"
-                                       th:value="${mapping.account.id}"
-                                       class="preview-mapping">
-                            </th:block>
-                            <!-- Hidden fields for variables -->
-                            <th:block th:each="variable : ${transaction.variables}">
-                                <input type="hidden"
-                                       th:name="${'var_' + variable.variableName}"
-                                       th:value="${variable.variableValue}"
-                                       class="preview-variable">
-                            </th:block>
-                            <div id="journal-preview-content"
-                                 hx-get="/transactions/preview"
-                                 th:hx-vals="${'{&quot;templateId&quot;: &quot;' + transaction.journalTemplate.id + '&quot;}'}"
-                                 hx-trigger="load"
-                                 hx-include="#preview-amount, .preview-mapping, .preview-variable">
-                                <div class="px-6 py-8 text-center text-gray-500">
-                                    <div class="animate-pulse">Memuat preview jurnal...</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Empty state for void or other transactions without journal entries -->
-                        <div th:if="${transaction.status.name() != 'DRAFT' and transaction.journalEntries.isEmpty()}" class="px-6 py-12 text-center">
-                            <svg aria-hidden="true" class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                            </svg>
-                            <h3 class="mt-2 text-sm font-medium text-gray-900">Jurnal tidak tersedia</h3>
-                            <p class="mt-1 text-sm text-gray-500">Transaksi ini tidak memiliki jurnal entry</p>
-                        </div>
-
-                        <div th:each="entry, iterStat : ${transaction.journalEntries}"
-                             th:id="'journal-entry-' + ${iterStat.index}"
-                             th:classappend="${transaction.status.name() == 'VOID'} ? 'opacity-50'"
-                             class="grid grid-cols-12 gap-4 px-6 py-4 items-center journal-entry-row">
-                            <div class="col-span-6">
-                                <p>
-                                    <span th:id="'entry-account-code-' + ${iterStat.index}" class="text-sm text-gray-500" th:text="${entry.account?.accountCode}">1.1.01</span>
-                                    <span class="text-sm text-gray-500 mx-2">-</span>
-                                    <span th:id="'entry-account-name-' + ${iterStat.index}" th:classappend="${transaction.status.name() == 'VOID'} ? 'line-through'"
-                                          class="text-sm text-gray-900" th:text="${entry.account?.accountName}">Account Name</span>
-                                </p>
-                                <p class="text-xs text-gray-500 mt-1" th:text="${entry.account?.accountType?.indonesianName}">Account Type</p>
-                            </div>
-                            <div class="col-span-3 text-right text-sm font-mono"
-                                 th:classappend="${entry.debitAmount != null and entry.debitAmount > 0} ? 'text-gray-900' : 'text-gray-400'">
-                                <span th:id="'entry-debit-' + ${iterStat.index}" th:if="${entry.debitAmount != null and entry.debitAmount > 0}" th:text="'Rp ' + ${#numbers.formatDecimal(entry.debitAmount, 1, 'POINT', 0, 'COMMA')}">Rp 0</span>
-                                <span th:unless="${entry.debitAmount != null and entry.debitAmount > 0}">-</span>
-                            </div>
-                            <div class="col-span-3 text-right text-sm font-mono"
-                                 th:classappend="${entry.creditAmount != null and entry.creditAmount > 0} ? 'text-gray-900' : 'text-gray-400'">
-                                <span th:id="'entry-credit-' + ${iterStat.index}" th:if="${entry.creditAmount != null and entry.creditAmount > 0}" th:text="'Rp ' + ${#numbers.formatDecimal(entry.creditAmount, 1, 'POINT', 0, 'COMMA')}">Rp 0</span>
-                                <span th:unless="${entry.creditAmount != null and entry.creditAmount > 0}">-</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Journal Totals -->
-                    <div id="journal-totals" th:if="${!transaction.journalEntries.isEmpty()}" class="grid grid-cols-12 gap-4 px-6 py-4 bg-gray-50 border-t border-gray-200">
-                        <div class="col-span-6 text-sm font-semibold text-gray-700">Total</div>
-                        <div id="total-debit" class="col-span-3 text-right text-sm font-mono font-semibold text-gray-900"
-                             th:text="'Rp ' + ${#numbers.formatDecimal(totalDebit, 1, 'POINT', 0, 'COMMA')}">Rp 0</div>
-                        <div id="total-credit" class="col-span-3 text-right text-sm font-mono font-semibold text-gray-900"
-                             th:text="'Rp ' + ${#numbers.formatDecimal(totalCredit, 1, 'POINT', 0, 'COMMA')}">Rp 0</div>
-                    </div>
+        <div id="document-section" class="n-section">
+            <h2>Files</h2>
+            <div class="n-group n-pad">
+                <div id="document-list-container" hx-get th:hx-get="@{/documents/transaction/{id}(id=${transaction.id})}" hx-trigger="load" hx-swap="outerHTML">
+                    <p class="text-muted">Loading files...</p>
                 </div>
             </div>
+        </div>
 
-            <!-- Tax Detail Section (POSTED transactions only, TAX_EXPORT permission) -->
-            <div th:if="${transaction.status.name() == 'POSTED'}" sec:authorize="hasAuthority('TAX_EXPORT')"
-                 class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6" data-testid="tax-detail-section-card">
-                <div class="p-6 border-b border-gray-200">
-                    <h2 class="text-lg font-semibold text-gray-900">Detail Pajak</h2>
-                </div>
-                <div class="p-6">
-                    <div id="tax-detail-container"
-                         hx-get th:hx-get="@{/transactions/{id}/tax-details(id=${transaction.id})}"
-                         hx-trigger="load" hx-swap="outerHTML">
-                        <div class="text-center py-6 text-gray-500">
-                            <p class="text-sm">Memuat detail pajak...</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Koreksi fiskal (issue #66): flags on this transaction and the adjustments it feeds -->
-            <div th:if="${transaction.status.name() == 'POSTED' and fiscalFlags != null}" sec:authorize="hasAuthority('TAX_EXPORT')"
-                 id="fiscal-flag-section" class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
-                <div class="p-6 border-b border-gray-200">
-                    <h2 class="text-lg font-semibold text-gray-900">Koreksi Fiskal</h2>
-                    <p class="text-sm text-gray-500 mt-1">Tandai jumlah transaksi ini pada satu akun sebagai koreksi fiskal. "Buat Draf Koreksi" di Rekonsiliasi Fiskal membuat drafnya, tertaut ke transaksi ini.</p>
-                </div>
-                <div class="p-6 space-y-4">
-                    <div th:if="${fiscalFlagError}" id="fiscal-flag-error" class="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-800" th:text="${fiscalFlagError}"></div>
-                    <table th:unless="${#lists.isEmpty(fiscalFlags)}" id="fiscal-flags" class="min-w-full text-sm">
-                        <thead><tr class="text-left text-xs text-gray-500 uppercase">
-                            <th class="py-1">Akun</th><th class="py-1">Kategori</th><th class="py-1">Arah</th><th class="py-1">Pasal</th><th class="py-1"></th>
-                        </tr></thead>
-                        <tbody>
-                            <tr th:each="flag : ${fiscalFlags}" th:attr="data-testid=${'fiscal-flag-' + flag.account.accountCode}">
-                                <td class="py-1" th:text="|${flag.account.accountCode} ${flag.account.accountName}|"></td>
-                                <td class="py-1" th:text="${flag.adjustmentCategory.indonesianName}"></td>
-                                <td class="py-1" th:text="${flag.adjustmentDirection.indonesianName}"></td>
-                                <td class="py-1" th:text="${flag.pasal}"></td>
-                                <td class="py-1 text-right">
-                                    <form sec:authorize="hasAuthority('FISCAL_PERIOD_MANAGE')" th:action="@{/transactions/{id}/fiscal-flags/delete(id=${transaction.id})}" method="post">
-                                        <input type="hidden" name="accountCode" th:value="${flag.account.accountCode}">
-                                        <button type="submit" class="text-xs text-red-600 hover:text-red-800">Hapus tanda</button>
-                                    </form>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                    <form sec:authorize="hasAuthority('FISCAL_PERIOD_MANAGE')" id="fiscal-flag-form"
-                          th:action="@{/transactions/{id}/fiscal-flags(id=${transaction.id})}" method="post"
-                          class="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
-                        <label class="text-sm">Akun
-                            <select name="accountCode" id="fiscal-flag-account" required class="mt-1 w-full px-2 py-1.5 border border-gray-300 rounded text-sm">
-                                <option th:each="acc : ${fiscalFlagAccounts}" th:value="${acc.accountCode}" th:text="|${acc.accountCode} ${acc.accountName}|"></option>
-                            </select>
-                        </label>
-                        <label class="text-sm">Kategori
-                            <select name="adjustmentCategory" id="fiscal-flag-category" required class="mt-1 w-full px-2 py-1.5 border border-gray-300 rounded text-sm">
-                                <option th:each="c : ${fiscalCategories}" th:value="${c.name()}" th:text="${c.indonesianName}"></option>
-                            </select>
-                        </label>
-                        <label class="text-sm">Arah
-                            <select name="adjustmentDirection" id="fiscal-flag-direction" required class="mt-1 w-full px-2 py-1.5 border border-gray-300 rounded text-sm">
-                                <option th:each="d : ${fiscalDirections}" th:value="${d.name()}" th:text="${d.indonesianName}"></option>
-                            </select>
-                        </label>
-                        <label class="text-sm">Pasal
-                            <input type="text" name="pasal" id="fiscal-flag-pasal" required maxlength="50" placeholder="Pasal 6 ayat (1) UU PPh" class="mt-1 w-full px-2 py-1.5 border border-gray-300 rounded text-sm">
-                        </label>
-                        <button type="submit" id="btn-fiscal-flag" class="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700">Tandai Koreksi Fiskal</button>
-                    </form>
-                    <div th:unless="${#lists.isEmpty(fiscalAdjustmentLinks)}" id="fiscal-adjustment-links">
-                        <h3 class="text-sm font-medium text-gray-700 mb-1">Dipakai pada koreksi fiskal</h3>
-                        <ul class="text-sm text-gray-700 list-disc ml-5">
-                            <li th:each="link : ${fiscalAdjustmentLinks}">
-                                <a th:href="@{/reports/rekonsiliasi-fiskal(year=${link.fiscalAdjustment.year})}" class="text-primary-600 hover:underline"
-                                   th:text="|${link.fiscalAdjustment.year}: ${link.fiscalAdjustment.description}|">2026: 5.2.01 Beban Bank</a>
-                                <span class="font-mono" th:text="${#numbers.formatDecimal(link.amount, 1, 'POINT', 0, 'COMMA')}"></span>
-                                <span class="text-xs text-gray-500" th:text="${link.fiscalAdjustment.status.name()}"></span>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Benefit-in-kind recipients (POSTED transactions only, PAYROLL_VIEW permission) -->
-            <div th:if="${transaction.status.name() == 'POSTED'}" sec:authorize="hasAuthority('PAYROLL_VIEW')"
-                 id="benefit-section" class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
-                <div class="p-6 border-b border-gray-200">
-                    <h2 class="text-lg font-semibold text-gray-900">Penerima Natura</h2>
-                    <p class="text-sm text-gray-500 mt-1">Nilai natura masuk dasar PPh 21 penerima pada payroll berikutnya dan bukti potong 1721-A1.</p>
-                </div>
-                <div class="p-6">
-                    <div th:if="${benefitError}" id="benefit-error" class="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-800" th:text="${benefitError}"></div>
-                    <table th:if="${!#lists.isEmpty(benefits)}" id="benefit-table" class="min-w-full divide-y divide-gray-200 mb-4">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Penerima</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Keterangan</th>
-                                <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Nilai</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Payroll</th>
-                                <th class="px-4 py-2"></th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-200">
-                            <tr th:each="benefit : ${benefits}" th:attr="data-testid=${'benefit-row-' + benefit.employee.employeeId}">
-                                <td class="px-4 py-2 text-sm" th:text="${benefit.employee.name}"></td>
-                                <td class="px-4 py-2 text-sm" th:text="${benefit.description}"></td>
-                                <td class="px-4 py-2 text-sm text-right font-mono" th:text="${#numbers.formatDecimal(benefit.amount, 1, 'POINT', 0, 'COMMA')}"></td>
-                                <td class="px-4 py-2 text-sm" th:text="${benefit.payrollDetail != null ? benefit.payrollDetail.payrollRun.payrollPeriod : 'Menunggu payroll'}"></td>
-                                <td class="px-4 py-2 text-right">
-                                    <form th:if="${benefit.payrollDetail == null}" sec:authorize="hasAuthority('PAYROLL_CREATE')"
-                                          th:action="@{/transactions/{tid}/benefits/{id}/delete(tid=${transaction.id},id=${benefit.id})}" method="post">
-                                        <button type="submit" class="text-sm text-red-600 hover:text-red-800">Hapus</button>
-                                    </form>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                    <form id="benefit-form" sec:authorize="hasAuthority('PAYROLL_CREATE')"
-                          th:action="@{/transactions/{id}/benefits(id=${transaction.id})}" method="post"
-                          class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
-                        <div>
-                            <label for="benefit-employee" class="block text-xs font-medium text-gray-700 mb-1">Penerima</label>
-                            <select id="benefit-employee" name="employeeId" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
-                                <option value="">Pilih karyawan</option>
-                                <option th:each="employee : ${benefitEmployees}" th:value="${employee.id}"
-                                        th:text="|${employee.employeeId} - ${employee.name}|"></option>
-                            </select>
-                        </div>
-                        <div>
-                            <label for="benefit-amount" class="block text-xs font-medium text-gray-700 mb-1">Nilai (Rp)</label>
-                            <input id="benefit-amount" type="number" name="amount" min="1" step="0.01" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
-                        </div>
-                        <div>
-                            <label for="benefit-description" class="block text-xs font-medium text-gray-700 mb-1">Keterangan</label>
-                            <input id="benefit-description" type="text" name="description" maxlength="255" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
-                        </div>
-                        <button id="btn-add-benefit" type="submit" class="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700">Catat Penerima</button>
-                    </form>
-                </div>
-            </div>
-
-            <!-- Evidence Section: refreshed when documents change (HX-Trigger evidence-changed) -->
-            <div id="evidence-section" sec:authorize="hasAuthority('EVIDENCE_VIEW')" class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
-                <div class="p-6 border-b border-gray-200">
-                    <h2 class="text-lg font-semibold text-gray-900">Kelengkapan Bukti</h2>
-                </div>
-                <div class="p-6"
-                     hx-get th:hx-get="@{/evidence/transactions/{id}(id=${transaction.id})}"
-                     hx-trigger="load, evidence-changed from:body"
-                     hx-swap="innerHTML">
-                    <p class="text-sm text-gray-500">Memuat kelengkapan bukti...</p>
-                </div>
-            </div>
-
-            <!-- Document Attachment Section -->
-            <div id="document-section" class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
-                <div class="p-6 border-b border-gray-200">
-                    <div class="flex items-center justify-between">
-                        <h2 class="text-lg font-semibold text-gray-900">Lampiran Dokumen</h2>
-                    </div>
-                </div>
-
-                <div class="p-6">
-                    <!-- HTMX-loaded document list -->
-                    <div id="document-list-container"
-                         hx-get th:hx-get="@{/documents/transaction/{id}(id=${transaction.id})}"
-                         hx-trigger="load"
-                         hx-swap="outerHTML">
-                        <!-- Loading indicator -->
-                        <div class="text-center py-6 text-gray-500">
-                            <svg aria-hidden="true" class="animate-spin mx-auto h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                            </svg>
-                            <p class="mt-2 text-sm">Memuat dokumen...</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Audit Trail -->
-            <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-8">
-                <div class="p-6 border-b border-gray-200">
-                    <h2 class="text-lg font-semibold text-gray-900">Riwayat Aktivitas</h2>
-                </div>
-
-                <div class="p-6">
-                    <div class="flow-root">
-                        <ul class="-mb-8">
-                            <!-- Void event -->
-                            <li th:if="${transaction.status.name() == 'VOID'}">
-                                <div class="relative pb-8">
-                                    <span class="absolute left-4 top-4 -ml-px h-full w-0.5 bg-gray-200" aria-hidden="true"></span>
-                                    <div class="relative flex space-x-3">
-                                        <div>
-                                            <span class="h-8 w-8 rounded-full bg-red-100 flex items-center justify-center ring-8 ring-white">
-                                                <svg aria-hidden="true" class="w-4 h-4 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
-                                                </svg>
-                                            </span>
-                                        </div>
-                                        <div class="flex-1 min-w-0">
-                                            <p class="text-sm text-gray-900">Transaksi <span class="font-medium">di-void</span></p>
-                                            <p class="text-xs text-gray-500 mt-0.5">
-                                                <span th:text="${#temporals.format(transaction.voidedAt, 'd MMM yyyy, HH:mm')} + ' WIB - ' + ${transaction.voidedBy}">22 Nov 2025, 14:30 WIB - admin</span>
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </li>
-
-                            <!-- Posted event -->
-                            <li th:if="${transaction.postedAt != null}">
-                                <div class="relative pb-8">
-                                    <span class="absolute left-4 top-4 -ml-px h-full w-0.5 bg-gray-200" aria-hidden="true"></span>
-                                    <div class="relative flex space-x-3">
-                                        <div>
-                                            <span class="h-8 w-8 rounded-full bg-accent-100 flex items-center justify-center ring-8 ring-white">
-                                                <svg aria-hidden="true" class="w-4 h-4 text-accent-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                                                </svg>
-                                            </span>
-                                        </div>
-                                        <div class="flex-1 min-w-0">
-                                            <p class="text-sm text-gray-900">Transaksi <span class="font-medium">diposting</span></p>
-                                            <p class="text-xs text-gray-500 mt-0.5">
-                                                <span th:text="${#temporals.format(transaction.postedAt, 'd MMM yyyy, HH:mm')} + ' WIB - ' + ${transaction.postedBy}">22 Nov 2025, 14:30 WIB - admin</span>
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </li>
-
-                            <!-- Updated event (if modified after creation) -->
-                            <li th:if="${transaction.updatedAt != null and !transaction.updatedAt.equals(transaction.createdAt)}">
-                                <div class="relative pb-8">
-                                    <span class="absolute left-4 top-4 -ml-px h-full w-0.5 bg-gray-200" aria-hidden="true"></span>
-                                    <div class="relative flex space-x-3">
-                                        <div>
-                                            <span class="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center ring-8 ring-white">
-                                                <svg aria-hidden="true" class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                                                </svg>
-                                            </span>
-                                        </div>
-                                        <div class="flex-1 min-w-0">
-                                            <p class="text-sm text-gray-900">Draft <span class="font-medium">diperbarui</span></p>
-                                            <p class="text-xs text-gray-500 mt-0.5">
-                                                <span th:text="${#temporals.format(transaction.updatedAt, 'd MMM yyyy, HH:mm')} + ' WIB'">22 Nov 2025, 14:25 WIB</span>
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </li>
-
-                            <!-- Created event -->
-                            <li>
-                                <div class="relative">
-                                    <div class="relative flex space-x-3">
-                                        <div>
-                                            <span class="h-8 w-8 rounded-full bg-gray-100 flex items-center justify-center ring-8 ring-white">
-                                                <svg aria-hidden="true" class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
-                                                </svg>
-                                            </span>
-                                        </div>
-                                        <div class="flex-1 min-w-0">
-                                            <p class="text-sm text-gray-900">Transaksi <span class="font-medium">dibuat</span> sebagai draft</p>
-                                            <p class="text-xs text-gray-500 mt-0.5">
-                                                <span th:text="${#temporals.format(transaction.createdAt, 'd MMM yyyy, HH:mm')} + ' WIB'">22 Nov 2025, 14:20 WIB</span>
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Back Button -->
-            <div class="mb-8">
-                <a th:href="@{/transactions}" class="inline-flex items-center text-sm text-gray-600 hover:text-gray-900 transition-colors">
-                    <svg aria-hidden="true" class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-                    </svg>
-                    Kembali ke Daftar Transaksi
-                </a>
-            </div>
+        <div class="n-section">
+            <h2>History</h2>
+            <dl class="n-group n-kv">
+                <div th:if="${voided}"><dt>Voided</dt><dd th:text="|${@ui.date(transaction.voidedAt)} by ${transaction.voidedBy}|"></dd></div>
+                <div th:if="${transaction.postedAt != null}"><dt>Posted</dt><dd th:text="|${@ui.date(transaction.postedAt)} by ${transaction.postedBy}|"></dd></div>
+                <div th:if="${transaction.updatedAt != null and !transaction.updatedAt.equals(transaction.createdAt)}"><dt>Last change</dt><dd th:text="|${@ui.date(transaction.updatedAt)}|"></dd></div>
+                <div><dt>Created as draft</dt><dd th:text="|${@ui.date(transaction.createdAt)}|"></dd></div>
+            </dl>
         </div>
     </section>
 
@@ -649,42 +268,38 @@
                 // Post button handler
                 document.getElementById('btn-post')?.addEventListener('click', async function() {
                     const id = this.dataset.id;
-                    if (confirm('Posting transaksi ini? Setelah diposting tidak dapat diedit.')) {
-                        try {
-                            const response = await fetch(`/transactions/api/${id}/post`, {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' }
-                            });
-                            if (response.ok) {
-                                globalThis.location.reload();
-                            } else {
-                                const error = await response.json();
-                                alert('Gagal posting: ' + (error.message || 'Unknown error'));
-                            }
-                        } catch (err) {
-                            alert('Gagal posting: ' + err.message);
+                    try {
+                        const response = await fetch(`/transactions/api/${id}/post`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' }
+                        });
+                        if (response.ok) {
+                            globalThis.location.reload();
+                        } else {
+                            const error = await response.json();
+                            alert('Could not post: ' + (error.message || 'Unknown error'));
                         }
+                    } catch (err) {
+                        alert('Could not post: ' + err.message);
                     }
                 });
 
                 // Delete button handler
                 document.getElementById('btn-delete')?.addEventListener('click', async function() {
                     const id = this.dataset.id;
-                    if (confirm('Hapus transaksi ini? Aksi ini tidak dapat dibatalkan.')) {
-                        try {
-                            const response = await fetch(`/transactions/api/${id}`, {
-                                method: 'DELETE',
-                                headers: { 'Content-Type': 'application/json' }
-                            });
-                            if (response.ok) {
-                                globalThis.location.href = '/transactions';
-                            } else {
-                                const error = await response.json();
-                                alert('Gagal menghapus: ' + (error.message || 'Unknown error'));
-                            }
-                        } catch (err) {
-                            alert('Gagal menghapus: ' + err.message);
+                    try {
+                        const response = await fetch(`/transactions/api/${id}`, {
+                            method: 'DELETE',
+                            headers: { 'Content-Type': 'application/json' }
+                        });
+                        if (response.ok) {
+                            globalThis.location.href = '/transactions';
+                        } else {
+                            const error = await response.json();
+                            alert('Could not delete: ' + (error.message || 'Unknown error'));
                         }
+                    } catch (err) {
+                        alert('Could not delete: ' + err.message);
                     }
                 });
             });
