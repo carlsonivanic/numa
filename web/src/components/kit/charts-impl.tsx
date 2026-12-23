@@ -103,7 +103,7 @@ export function BalanceArea({
               >
                 <CartesianGrid vertical={false} stroke="var(--color-line)" />
                 <XAxis dataKey="date" {...axis} tickFormatter={first && last && Date.parse(last.date) - Date.parse(first.date) > 366 * 864e5 ? (d: string) => formatMonth(d, true) : formatDay} minTickGap={48} tickMargin={6} />
-                <YAxis {...axis} width={AXIS} tickFormatter={formatShort} tickCount={5} domain={['auto', 'auto']} />
+                <YAxis {...axis} width={AXIS} tickFormatter={(n: number) => formatShort(n)} tickCount={5} domain={['auto', 'auto']} />
                 <Tooltip content={() => null} cursor={{ stroke: 'var(--color-muted)', strokeWidth: 1 }} />
                 <Area
                   dataKey="balance"
@@ -201,7 +201,7 @@ export function InOutBars({
           >
             <CartesianGrid vertical={false} stroke="var(--color-line)" />
             <XAxis dataKey="month" {...axis} tickFormatter={(m: string) => formatKey(m)} interval="preserveStartEnd" tickMargin={6} />
-            <YAxis {...axis} width={AXIS} tickFormatter={formatShort} tickCount={5} />
+            <YAxis {...axis} width={AXIS} tickFormatter={(n: number) => formatShort(n)} tickCount={5} />
             <Tooltip content={() => null} cursor={{ fill: 'var(--color-subtle)' }} />
             {keys.map((key) => (
               <Bar key={key} dataKey={key} fill={`var(--color-chart-${key})`} radius={[4, 4, 0, 0]} maxBarSize={14} {...draw}>

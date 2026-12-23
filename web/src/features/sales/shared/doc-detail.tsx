@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Textarea } from '@/components/ui/input'
 import { api, ApiError } from '@/lib/api'
-import { formatDate, formatRp } from '@/lib/format'
+import { formatDate, formatRp, plainRp } from '@/lib/format'
 import { useSession } from '@/lib/session'
 import type { DocumentRef, TransactionDetail } from '@/lib/types'
 import { useIsMobile } from '@/lib/utils'
@@ -66,8 +66,8 @@ async function copy(text: string) {
 }
 
 async function share(doc: Doc, company: string, mobile: boolean) {
-  const text = `${KIND_WORD[doc.kind]} ${doc.number} from ${company}: ${formatRp(doc.total)}${
-    doc.kind === 'invoice' && doc.balance > 0 && doc.due ? `. ${formatRp(doc.balance)} is due ${formatDate(doc.due)}.` : '.'
+  const text = `${KIND_WORD[doc.kind]} ${doc.number} from ${company}: ${plainRp(doc.total)}${
+    doc.kind === 'invoice' && doc.balance > 0 && doc.due ? `. ${plainRp(doc.balance)} is due ${formatDate(doc.due)}.` : '.'
   }`
   if (mobile && navigator.share) {
     await navigator.share({ title: doc.number, text }).catch((e: DOMException) => {

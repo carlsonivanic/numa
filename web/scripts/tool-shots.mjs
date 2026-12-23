@@ -32,6 +32,8 @@ async function worker() {
   for (let job = jobs.shift(); job; job = jobs.shift()) {
     const { size, path } = job
     const context = await browser.newContext({ ...SIZES[size], storageState, serviceWorkers: 'block' })
+    // AMOUNTS=hidden shows the app as it opens.
+    if (process.env.AMOUNTS !== 'hidden') await context.addInitScript(() => sessionStorage.setItem('numa-amounts', 'shown'))
     const page = await context.newPage()
     const errors = []
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))

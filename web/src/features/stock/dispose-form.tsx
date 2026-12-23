@@ -67,6 +67,7 @@ export function DisposeForm({ open, onClose, asset }: { open: boolean; onClose: 
       open={open}
       onOpenChange={(o) => !o && onClose()}
       title="Sell or remove"
+      amounts
       submitLabel="Make draft"
       onSubmit={() => {
         setTried(true)

@@ -5,7 +5,7 @@ import { EmptyState, ErrorState, Group, ListRow, Section, SkeletonRows, StatusDo
 import { Button } from '@/components/ui/button'
 import { useRefresh } from '@/features/sales/shared/data'
 import { api } from '@/lib/api'
-import { formatDate } from '@/lib/format'
+import { formatDate, maskAmounts } from '@/lib/format'
 import { useSession } from '@/lib/session'
 
 interface Alert {
@@ -40,7 +40,7 @@ export function Alerts() {
               {query.data.map((a) => (
                 <li key={a.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1 basis-56">
-                    <p className="break-words">{a.message}</p>
+                    <p className="break-words">{maskAmounts(a.message)}</p>
                     <p className="flex gap-3 text-caption text-muted">
                       <StatusDot tone={SEVERITY[a.severity][1]}>{SEVERITY[a.severity][0]}</StatusDot>
                       {formatDate(a.triggeredAt)}

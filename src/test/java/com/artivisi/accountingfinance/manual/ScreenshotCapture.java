@@ -142,6 +142,7 @@ public class ScreenshotCapture {
                             .setLocale("id-ID")
             );
 
+            context.addInitScript("sessionStorage.setItem('numa-amounts', 'shown')");
             Page page = context.newPage();
 
             // Login first

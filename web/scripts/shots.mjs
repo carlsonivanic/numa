@@ -31,6 +31,8 @@ const browser = await chromium.launch()
 let failed = false
 for (const { name, ...options } of SIZES) {
   const context = await browser.newContext({ ...options, serviceWorkers: 'block' })
+  // AMOUNTS=hidden shows the app as it opens.
+  if (process.env.AMOUNTS !== 'hidden') await context.addInitScript(() => sessionStorage.setItem('numa-amounts', 'shown'))
   const page = await context.newPage()
   const errors = []
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))

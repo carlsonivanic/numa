@@ -1,6 +1,7 @@
 import { type ChangeEvent, type ComponentProps, useLayoutEffect, useRef } from 'react'
 import { fieldStyles } from '@/components/ui/input'
-import { formatMoneyInput, formatNumber, formatRp } from '@/lib/format'
+import { formatMoneyInput, formatRp, plainNumber } from '@/lib/format'
+import { useAmountsHidden } from '@/lib/privacy'
 import { cn } from '@/lib/utils'
 
 const SIZES = { inherit: '', caption: 'text-caption', row: 'text-row', stat: 'text-stat', hero: 'text-hero md:text-hero-lg' }
@@ -19,11 +20,12 @@ export function Money({
   muted?: boolean
   className?: string
 }) {
+  const hidden = useAmountsHidden()
   const large = size === 'hero' || size === 'stat'
   const text = formatRp(value, signed)
   const [sign, digits] = text.split('Rp')
   return (
-    <span className={cn('num whitespace-nowrap', SIZES[size], signed && value > 0 && 'text-good', muted && 'text-muted', className)}>
+    <span className={cn('num whitespace-nowrap', SIZES[size], signed && value > 0 && !hidden && 'text-good', muted && 'text-muted', className)}>
       {large ? (
         <>
           {sign}
@@ -52,7 +54,7 @@ export function MoneyInput({
   // shortcut: whole rupiah only, add decimals when a price needs sen.
   const ref = useRef<HTMLInputElement>(null)
   const caret = useRef<number | null>(null)
-  const text = value === null ? '' : formatNumber(value)
+  const text = value === null ? '' : plainNumber(value)
   useLayoutEffect(() => {
     if (caret.current !== null && ref.current === document.activeElement) ref.current?.setSelectionRange(caret.current, caret.current)
     caret.current = null

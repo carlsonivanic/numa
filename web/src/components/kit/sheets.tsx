@@ -5,6 +5,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Drawer } from 'vaul'
 import { Button } from '@/components/ui/button'
 import { cn, useIsMobile } from '@/lib/utils'
+import { AmountsToggle } from './amounts-toggle'
 
 const InDrawer = createContext(false)
 
@@ -172,6 +173,7 @@ export function FormSheet({
   error,
   dirty,
   wide,
+  amounts,
   secondary,
   summary,
   children,
@@ -186,6 +188,8 @@ export function FormSheet({
   dirty?: boolean
   /** A wider dialog, for documents with lines. */
   wide?: boolean
+  /** The form shows amounts outside its fields: puts the eye in the header, as the page is out of reach. */
+  amounts?: boolean
   /** A second save button, left of the main one. */
   secondary?: { label: string; onClick: () => void }
   /** Stays visible above the buttons, e.g. the total. */
@@ -239,6 +243,7 @@ export function FormSheet({
                 Cancel
               </Button>
               <Drawer.Title className="text-section">{title}</Drawer.Title>
+              {amounts && <AmountsToggle size="icon" iconSize={22} className="justify-self-end text-primary" />}
             </div>
           }
           footer={
@@ -266,6 +271,7 @@ export function FormSheet({
             >
               <div className="flex h-14 shrink-0 items-center justify-between pr-3 pl-5">
                 <Dialog.Title className="text-section">{title}</Dialog.Title>
+                {amounts && <AmountsToggle className="mr-1 ml-auto" />}
                 <Dialog.Close asChild>
                   <Button variant="ghost" size="icon-sm" aria-label="Close">
                     <X size={18} />

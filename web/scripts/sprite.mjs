@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 const names = `archive arrow-down arrow-down-left arrow-left arrow-right arrow-up arrow-up-right arrows-clockwise arrows-left-right
 bank bell book-open books buildings calculator calendar-blank calendar-check calendar-dots caret-down caret-left caret-right caret-up caret-up-down
 chart-bar chart-line chart-line-down check check-circle check-square clock clock-counter-clockwise coins copy database device-mobile
-dots-three dots-three-vertical download-simple envelope eye factory file file-arrow-up file-csv file-magnifying-glass file-pdf
+dots-three dots-three-vertical download-simple envelope eye eye-slash factory file file-arrow-up file-csv file-magnifying-glass file-pdf
 file-text files floppy-disk folder-simple funnel-simple gavel gear-six hand-coins hourglass house identification-card info key link
 link-break list list-checks list-numbers lock-key magnifying-glass minus money note-pencil notebook package paper-plane-tilt paperclip
 password pause pencil-simple percent play plugs-connected plus printer question receipt scales scroll seal-check shield-check

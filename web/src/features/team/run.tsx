@@ -56,6 +56,7 @@ function PaySheet({ open, onClose, runId, owed }: { open: boolean; onClose: () =
       open={open}
       onOpenChange={(o) => !o && onClose()}
       title="Record payment"
+      amounts
       submitLabel="Record payment"
       onSubmit={() => {
         setTried(true)

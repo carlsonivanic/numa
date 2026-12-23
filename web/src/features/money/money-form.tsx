@@ -194,6 +194,7 @@ export function MoneyForm({
       open={open}
       onOpenChange={onOpenChange}
       title={editId ? `Edit ${TITLE[kind].toLowerCase()}` : TITLE[kind]}
+      amounts
       submitLabel={draft ? 'Save draft' : transfer ? 'Move money' : kind === 'IN' ? 'Record money in' : 'Record money out'}
       onSubmit={submit}
       busy={save.isPending}
@@ -329,6 +330,7 @@ export function JournalForm({ open, onOpenChange, from }: { open: boolean; onOpe
       open={open}
       onOpenChange={onOpenChange}
       wide
+      amounts
       title="Manual journal"
       submitLabel={can('TRANSACTION_POST') ? 'Save to books' : 'Save draft'}
       onSubmit={() => {

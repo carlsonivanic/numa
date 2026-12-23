@@ -112,6 +112,7 @@ export function MovementForm({
       open={open}
       onOpenChange={(o) => !o && onClose()}
       title="Change stock"
+      amounts
       submitLabel={kind === 'count' ? 'Save count' : kind === 'in' ? 'Add stock' : 'Remove stock'}
       onSubmit={submit}
       busy={save.isPending}

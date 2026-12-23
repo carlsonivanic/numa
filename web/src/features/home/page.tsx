@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowDownLeft, ArrowsClockwise, ArrowUpRight, Bank, Bell, CalendarBlank, FileText, NotePencil, Receipt, WarningCircle, type Icon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { ErrorState, Group, ListRow, Money, PageHeader, Section, Segmented, SkeletonChart, SkeletonRows, useDetailParam } from '@/components/kit'
+import { AmountsToggle, ErrorState, Group, ListRow, Money, PageHeader, Section, Segmented, SkeletonChart, SkeletonRows, useDetailParam } from '@/components/kit'
 import { BalanceArea, InOutBars } from '@/components/kit/charts'
 import { useAccounts } from '@/features/sales/shared/data'
 import { DocPanel } from '@/features/sales/shared/doc-detail'
@@ -63,7 +63,14 @@ function Cash({ home }: { home: Home }) {
   return (
     <Group>
       <div className="p-4 pb-3 md:p-5 md:pb-3">
-        <BalanceArea title="Cash now" data={home.cash.series.filter((p) => p.date >= from)} height={180} />
+        <BalanceArea
+          title={
+            <span className="flex items-center gap-1">
+              Cash now
+              <AmountsToggle className="-my-1 max-md:-my-2 max-md:size-11" />
+            </span>
+          }
+          data={home.cash.series.filter((p) => p.date >= from)} height={180} />
         <Segmented label="Period" options={SPANS} value={span} onChange={setSpan} className="mt-3" />
       </div>
       <div className="border-t border-line">

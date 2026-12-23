@@ -1,19 +1,32 @@
+import { amountsHidden } from './privacy'
+
 const group = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 })
 const MINUS = '−'
 const NBSP = '\u00a0'
+const DOTS = '•••••'
 
-/** 1234567 -> "1.234.567" */
-export const formatNumber = (n: number) => group.format(Math.round(n)).replace('-', MINUS)
+/** 1234567 -> "1.234.567", also while amounts are hidden: for text the user types or sends. */
+export const plainNumber = (n: number) => group.format(Math.round(n)).replace('-', MINUS)
+
+/** An amount without "Rp": 1234567 -> "1.234.567" */
+export const formatNumber = (n: number) => (amountsHidden() ? DOTS : plainNumber(n))
 
 /** -1234567 -> "−Rp 1.234.567". `signed` also shows "+" for money that comes in. */
-export function formatRp(n: number, signed = false) {
+export const formatRp = (n: number, signed = false) => (amountsHidden() ? `Rp${NBSP}${DOTS}` : plainRp(n, signed))
+
+/** formatRp that never hides: for text the user sends to someone. */
+export function plainRp(n: number, signed = false) {
   const r = Math.round(n)
   const sign = r < 0 ? MINUS : signed && r > 0 ? '+' : ''
   return `${sign}Rp${NBSP}${group.format(Math.abs(r))}`
 }
 
+/** Text from the server with amounts in it, such as an alert. */
+export const maskAmounts = (text: string) => (amountsHidden() ? text.replace(/Rp\.?\s*[-−]?\d[\d.,]*|\d{1,3}([.,]\d{3})+/g, DOTS) : text)
+
 /** Axis and tile labels: 850 rb, 12,4 jt, 1,2 M */
 export function formatShort(n: number) {
+  if (amountsHidden()) return '•••'
   const abs = Math.abs(n)
   const sign = n < 0 ? MINUS : ''
   const units: [number, string][] = [

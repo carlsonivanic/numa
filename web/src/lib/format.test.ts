@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest'
-import { formatDate, formatMoneyInput, formatRp, formatShort, rangeFor } from './format'
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { formatDate, formatMoneyInput, formatNumber, formatRp, formatShort, maskAmounts, plainNumber, plainRp, rangeFor } from './format'
+import { setAmountsHidden } from './privacy'
 
 const nbsp = (s: string) => s.replace(/\u00a0/g, ' ')
+
+beforeAll(() => setAmountsHidden(false))
 
 describe('format', () => {
   it('formats rupiah with sign', () => {
@@ -29,5 +32,22 @@ describe('format', () => {
     expect(formatMoneyInput('19.000', 2)).toEqual({ text: '19.000', value: 19000, caret: 2 })
     expect(formatMoneyInput('007').text).toBe('7')
     expect(formatMoneyInput('abc')).toEqual({ text: '', value: null, caret: 0 })
+  })
+})
+
+describe('hidden amounts', () => {
+  beforeEach(() => setAmountsHidden(true))
+  afterEach(() => setAmountsHidden(false))
+
+  it('covers every amount, also the sign', () => {
+    expect(nbsp(formatRp(-1234567, true))).toBe('Rp •••••')
+    expect(formatNumber(1234567)).toBe('•••••')
+    expect(formatShort(12_400_000)).toBe('•••')
+    expect(maskAmounts('Kas Rp 1.250.000 di bawah 2,000,000 sejak 21 Dec 2026')).toBe('Kas ••••• di bawah ••••• sejak 21 Dec 2026')
+  })
+  it('keeps typed and shared amounts', () => {
+    expect(plainNumber(1234567)).toBe('1.234.567')
+    expect(nbsp(plainRp(-5000))).toBe('−Rp 5.000')
+    expect(formatMoneyInput('1250000').text).toBe('1.250.000')
   })
 })

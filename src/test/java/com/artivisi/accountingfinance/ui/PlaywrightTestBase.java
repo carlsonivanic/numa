@@ -71,6 +71,8 @@ public abstract class PlaywrightTestBase {
         context = browser.newContext(new Browser.NewContextOptions()
                 .setViewportSize(1920, 1080)
                 .setLocale("id-ID"));
+        // Amounts start hidden in each new tab. The tests read them.
+        context.addInitScript("sessionStorage.setItem('numa-amounts', 'shown')");
         page = context.newPage();
         // 5s is enough when the JVM is fresh, but late in a full-suite run up to 32
         // cached Spring contexts (each with its own PostgreSQL container, Tomcat, and

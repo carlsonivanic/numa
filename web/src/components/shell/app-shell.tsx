@@ -2,6 +2,7 @@ import { CaretUpDown, DotsThree, List, MagnifyingGlass, Plus, SidebarSimple, typ
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, Outlet, ScrollRestoration, useLocation, useMatches, useNavigate } from 'react-router'
 import { Mark, Wordmark } from '@/components/brand'
+import { AmountsToggle } from '@/components/kit/amounts-toggle'
 import { EmptyState, ErrorState } from '@/components/kit/feedback'
 import { BottomSheet } from '@/components/kit/sheets'
 import { Button } from '@/components/ui/button'
@@ -125,6 +126,7 @@ function Sidebar({ sections, settings, actions, onSearch }: { sections: NavItem[
         <Link to="/" aria-label="Numa home" className={cn('flex items-center rounded-md', collapsed ? 'size-9 justify-center' : 'h-9 px-2.5')}>
           {collapsed ? <Mark className="size-6" /> : <Wordmark className="h-[17px]" />}
         </Link>
+        <AmountsToggle className={cn('size-9 text-muted', !collapsed && 'ml-auto')} />
         <Tooltip label={collapsed ? 'Open the menu' : 'Close the menu'}>
           <button type="button" aria-label={collapsed ? 'Open the menu' : 'Close the menu'} onClick={toggle} className={cn(railButton, 'text-muted [@media(hover:hover)]:hover:bg-subtle')}>
             <SidebarSimple size={18} />

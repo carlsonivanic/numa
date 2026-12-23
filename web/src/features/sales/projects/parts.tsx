@@ -130,6 +130,7 @@ export function TermForm({ open, onClose, detail, term }: { open: boolean; onClo
       open={open}
       onOpenChange={(o) => !o && onClose()}
       title={term ? 'Edit payment' : 'New payment'}
+      amounts
       onSubmit={() => {
         setTried(true)
         if (Object.keys(problems).length === 0) save.mutate()

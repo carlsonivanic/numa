@@ -75,6 +75,7 @@ export function PaymentSheet({ open, onOpenChange, doc }: { open: boolean; onOpe
       open={open}
       onOpenChange={onOpenChange}
       title="Record payment"
+      amounts
       submitLabel="Record payment"
       onSubmit={submit}
       busy={save.isPending}

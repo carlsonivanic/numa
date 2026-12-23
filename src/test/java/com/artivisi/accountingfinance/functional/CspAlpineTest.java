@@ -133,6 +133,7 @@ class CspAlpineTest extends PlaywrightTestBase {
                 document.addEventListener('securitypolicyviolation', e => window.reportCspViolation(
                     e.violatedDirective + ' blocked ' + (e.blockedURI || 'inline') + ' at ' + e.sourceFile + ':' + e.lineNumber));
                 """);
+        context.addInitScript("sessionStorage.setItem('numa-amounts', 'shown')");
         page = context.newPage();
         page.setDefaultTimeout(15000);
         page.onConsoleMessage(msg -> {

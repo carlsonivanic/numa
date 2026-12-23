@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { useShell } from '@/components/shell/context'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { AmountsToggle } from './amounts-toggle'
 import { type TabItem, UnderTabs } from './tabs'
 
 /**
@@ -48,6 +49,7 @@ export function PageHeader({ title, tabs, actions, back }: { title: string; tabs
             {title}
           </p>
           <div className="flex items-center justify-self-end">
+            <AmountsToggle size="icon" iconSize={22} className="text-primary" />
             <Button variant="ghost" size="icon" aria-label="Search" onClick={openSearch} className="text-primary">
               <MagnifyingGlass size={22} />
             </Button>
