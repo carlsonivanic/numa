@@ -134,9 +134,9 @@ class DecisionRequestTest extends PlaywrightTestBase {
         page.locator("#answer-option-A").check();
         page.locator("#answer-option-text").fill("Pembayar orang pribadi, bupot tidak akan terbit");
         page.locator("#btn-answer-option").click();
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Jawaban disimpan");
-        assertThat(page.locator("[data-testid='decision-status']")).hasText("Dijawab");
-        assertThat(page.locator("[data-testid='answer-option']")).hasText("opsi A");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Answer saved");
+        assertThat(page.locator("[data-testid='decision-status']")).hasText("Answered");
+        assertThat(page.locator("[data-testid='answer-option']")).hasText("option A");
         assertThat(page.locator("[data-testid='decision-transaction']")).hasAttribute("data-status", "DRAFT");
         assertThat(page.locator("[data-testid='pending-draft']")).isVisible();
         assertThat(page.locator("[data-testid='answer-panel']")).hasCount(0);
@@ -199,7 +199,7 @@ class DecisionRequestTest extends PlaywrightTestBase {
         page.locator("#answer-text").fill("Termasuk jasa teknik");
         page.locator("#btn-answer-text").click();
         assertThat(page.locator("[data-testid='flash-error']")).containsText("berubah sejak permintaan dibuat");
-        assertThat(page.locator("[data-testid='decision-status']")).hasText("Terbuka");
+        assertThat(page.locator("[data-testid='decision-status']")).hasText("Open");
 
         Map<String, Object> revise = new HashMap<>();
         revise.put("title", request.get("title"));
@@ -214,7 +214,7 @@ class DecisionRequestTest extends PlaywrightTestBase {
         navigateTo("/decisions/" + id);
         page.locator("#answer-text").fill("Termasuk jasa teknik");
         page.locator("#btn-answer-text").click();
-        assertThat(page.locator("[data-testid='decision-status']")).hasText("Dijawab");
+        assertThat(page.locator("[data-testid='decision-status']")).hasText("Answered");
         assertThat(page.locator("[data-testid='answer-text']")).hasText("Termasuk jasa teknik");
 
         APIResponse completeWithoutNote = post("/api/decisions/" + id + "/complete", Map.of("text", " "));
@@ -256,7 +256,7 @@ class DecisionRequestTest extends PlaywrightTestBase {
         User auditor = createUser(Role.AUDITOR);
         loginAs(auditor);
         navigateTo("/decisions/" + valueId);
-        assertThat(page.locator("[data-testid='decision-status']")).hasText("Terbuka");
+        assertThat(page.locator("[data-testid='decision-status']")).hasText("Open");
         assertThat(page.locator("[data-testid='answer-panel']")).hasCount(0);
         assertThat(page.locator("[data-testid='manage-panel']")).hasCount(0);
 
@@ -274,7 +274,7 @@ class DecisionRequestTest extends PlaywrightTestBase {
         assertThat(page.locator("[data-testid='option-data']")).containsText("delete");
         page.locator("#answer-correction").fill("Baris 3 dipindah ke baris 5, bukan dihapus");
         page.locator("#btn-answer-correction").click();
-        assertThat(page.locator("[data-testid='answer-kind']")).hasText("Mengoreksi usulan");
+        assertThat(page.locator("[data-testid='answer-kind']")).hasText("Corrected the proposal");
 
         JsonNode value = read(get("/api/decisions/" + valueId));
         assertThat(value.get("answer").get("kind").asText()).isEqualTo("VALUE");
@@ -294,7 +294,7 @@ class DecisionRequestTest extends PlaywrightTestBase {
 
         navigateTo("/decisions/" + proposalId);
         page.locator("#btn-answer-accept").click();
-        assertThat(page.locator("[data-testid='answer-kind']")).hasText("Menerima usulan");
+        assertThat(page.locator("[data-testid='answer-kind']")).hasText("Accepted the proposal");
         JsonNode accepted = read(get("/api/decisions/" + proposalId));
         assertThat(accepted.get("status").asText()).isEqualTo("ANSWERED");
         assertThat(accepted.get("transactions")).isEmpty();
@@ -339,7 +339,7 @@ class DecisionRequestTest extends PlaywrightTestBase {
 
         page.locator("#option-1-credit-1").fill("80000");
         page.locator("#btn-save-decision").click();
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Permintaan keputusan dibuat: " + title);
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Decision request created: " + title);
         assertThat(page.locator("[data-testid='decision-option']")).hasCount(2);
         assertThat(page.locator("[data-testid='decision-option'][data-key='B'] [data-testid='option-label']")).hasText("B. Tagih pelanggan");
         assertThat(page.locator("[data-testid='decision-option'][data-key='B'] [data-testid='journal-line'][data-account='1.1.10'] [data-testid='line-debit']"))

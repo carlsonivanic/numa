@@ -18,10 +18,9 @@ public class JournalLedgerPage {
     private static final String PAGE_TITLE = "#page-title";
     private static final String FILTER_FORM = "#filter-form";
     private static final String ACCOUNT_FILTER = "#account-filter";
-    private static final String START_DATE = "#start-date";
-    private static final String END_DATE = "#end-date";
+    private static final String START_DATE = "#startDate";
+    private static final String END_DATE = "#endDate";
     private static final String SEARCH_INPUT = "#search-input";
-    private static final String BTN_APPLY = "#btn-apply";
     private static final String BTN_ADD_JOURNAL = "#btn-add-journal";
     private static final String JOURNAL_LEDGER = "#journal-ledger";
     private static final String ACCOUNT_NAME = "#account-name";
@@ -47,7 +46,7 @@ public class JournalLedgerPage {
     }
 
     public JournalLedgerPage verifyPageTitle() {
-        assertThat(page.locator(PAGE_TITLE)).containsText("Buku Besar");
+        assertThat(page.locator(PAGE_TITLE)).containsText("Ledger");
         return this;
     }
 
@@ -68,7 +67,7 @@ public class JournalLedgerPage {
     }
 
     public JournalLedgerPage apply() {
-        page.locator(BTN_APPLY).click();
+        page.locator(SEARCH_INPUT).press("Enter");
         page.waitForLoadState();
         return this;
     }

@@ -40,7 +40,7 @@ public class TagController {
 
     private static final String ATTR_SUCCESS_MESSAGE = "successMessage";
     private static final String ATTR_TAG_TYPE = "tagType";
-    private static final String ERR_TAG_TYPE_NOT_FOUND = "Tipe label tidak ditemukan: ";
+    private static final String ERR_TAG_TYPE_NOT_FOUND = "Tag type not found: ";
     private static final String VIEW_FORM = "tags/form";
     private static final String REDIRECT_TAGS_PREFIX = "redirect:/tags/types/";
     private static final String REDIRECT_TAGS_SUFFIX = "/tags";
@@ -53,15 +53,15 @@ public class TagController {
     static class TagForm {
         private UUID id;
 
-        @NotBlank(message = "Kode label wajib diisi")
-        @Size(max = 20, message = "Kode label maksimal 20 karakter")
+        @NotBlank(message = "Enter a code")
+        @Size(max = 20, message = "Code: at most 20 characters")
         private String code;
 
-        @NotBlank(message = "Nama label wajib diisi")
-        @Size(max = 100, message = "Nama label maksimal 100 karakter")
+        @NotBlank(message = "Enter a name")
+        @Size(max = 100, message = "Name: at most 100 characters")
         private String name;
 
-        @Size(max = 255, message = "Deskripsi maksimal 255 karakter")
+        @Size(max = 255, message = "Description: at most 255 characters")
         private String description;
 
         private boolean active;
@@ -130,10 +130,10 @@ public class TagController {
             BeanUtils.copyProperties(form, tag, "id");
             tag.setTagType(tagType);
             tagService.create(tag);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Label berhasil ditambahkan");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Tag added");
             return REDIRECT_TAGS_PREFIX + tagTypeId + REDIRECT_TAGS_SUFFIX;
         } catch (IllegalArgumentException e) {
-            if (e.getMessage().contains("Kode")) {
+            if (e.getMessage().contains("code")) {
                 bindingResult.rejectValue("code", "duplicate", e.getMessage());
             } else {
                 bindingResult.reject("error", e.getMessage());
@@ -151,7 +151,7 @@ public class TagController {
                 .orElseThrow(() -> new IllegalArgumentException(ERR_TAG_TYPE_NOT_FOUND + tagTypeId));
 
         Tag tag = tagService.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Label tidak ditemukan: " + id));
+                .orElseThrow(() -> new IllegalArgumentException("Tag not found: " + id));
 
         TagForm form = new TagForm();
         BeanUtils.copyProperties(tag, form);
@@ -187,10 +187,10 @@ public class TagController {
             BeanUtils.copyProperties(form, tag, "id");
             tag.setTagType(tagType);
             tagService.update(id, tag);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Label berhasil diubah");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Tag saved");
             return REDIRECT_TAGS_PREFIX + tagTypeId + REDIRECT_TAGS_SUFFIX;
         } catch (IllegalArgumentException e) {
-            if (e.getMessage().contains("Kode")) {
+            if (e.getMessage().contains("code")) {
                 bindingResult.rejectValue("code", "duplicate", e.getMessage());
             } else {
                 bindingResult.reject("error", e.getMessage());
@@ -207,7 +207,7 @@ public class TagController {
     public String delete(@PathVariable UUID tagTypeId, @PathVariable UUID id, RedirectAttributes redirectAttributes) {
         try {
             tagService.delete(id);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Label berhasil dihapus");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Tag deleted");
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         }

@@ -173,6 +173,8 @@ public class JournalTemplateController {
         addFormAttributes(model, id);
         model.addAttribute(ATTR_IS_DUPLICATE, false);
         model.addAttribute(ATTR_TEMPLATE, journalTemplateService.findByIdWithLines(id));
+        model.addAttribute(ATTR_TEMPLATE_TAGS, journalTemplateService.getTagsForTemplate(id));
+        model.addAttribute(ATTR_ALL_TAGS, journalTemplateService.getDistinctTags());
         return VIEW_FORM;
     }
 
@@ -233,7 +235,7 @@ public class JournalTemplateController {
         } catch (IllegalArgumentException e) {
             return rejectedForm(model, null, dto, e.getMessage());
         }
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Template berhasil dibuat");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Template saved");
         return REDIRECT_TEMPLATES + "/" + saved.getId();
     }
 
@@ -250,7 +252,7 @@ public class JournalTemplateController {
         } catch (IllegalArgumentException | IllegalStateException e) {
             return rejectedForm(model, id, dto, e.getMessage());
         }
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Template berhasil diperbarui (versi " + updated.getVersion() + ")");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Template saved (version " + updated.getVersion() + ")");
         return REDIRECT_TEMPLATES + "/" + updated.getId();
     }
 
@@ -264,10 +266,10 @@ public class JournalTemplateController {
             return REDIRECT_TEMPLATES + "/" + id;
         } catch (DataIntegrityViolationException _) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE,
-                    "Template tidak dapat dihapus karena sudah digunakan oleh data lain");
+                    "This template is in use and cannot be deleted");
             return REDIRECT_TEMPLATES + "/" + id;
         }
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Template berhasil dihapus");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Template deleted");
         return REDIRECT_TEMPLATES;
     }
 

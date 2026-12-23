@@ -30,7 +30,7 @@ public class TagTypeService {
 
     public TagType update(UUID id, TagType updated) {
         TagType existing = tagTypeRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Tipe label tidak ditemukan: " + id));
+                .orElseThrow(() -> new IllegalArgumentException("Tag type not found: " + id));
 
         validateUniqueCode(updated.getCode(), id);
 
@@ -44,11 +44,11 @@ public class TagTypeService {
 
     public void delete(UUID id) {
         TagType tagType = tagTypeRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Tipe label tidak ditemukan: " + id));
+                .orElseThrow(() -> new IllegalArgumentException("Tag type not found: " + id));
 
         long tagCount = tagRepository.countByTagTypeId(id);
         if (tagCount > 0) {
-            throw new IllegalStateException("Tipe label tidak dapat dihapus karena masih memiliki " + tagCount + " label");
+            throw new IllegalStateException("This tag type still has " + tagCount + (tagCount == 1 ? " tag" : " tags") + " and cannot be deleted");
         }
 
         tagType.softDelete();
@@ -74,11 +74,11 @@ public class TagTypeService {
     private void validateUniqueCode(String code, UUID excludeId) {
         if (excludeId == null) {
             if (tagTypeRepository.existsByCode(code)) {
-                throw new IllegalArgumentException("Kode tipe label sudah digunakan: " + code);
+                throw new IllegalArgumentException("This tag type code is already used: " + code);
             }
         } else {
             if (tagTypeRepository.existsByCodeAndIdNot(code, excludeId)) {
-                throw new IllegalArgumentException("Kode tipe label sudah digunakan: " + code);
+                throw new IllegalArgumentException("This tag type code is already used: " + code);
             }
         }
     }

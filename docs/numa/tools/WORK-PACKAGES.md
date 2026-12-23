@@ -15,3 +15,12 @@ Order: WP-1 and WP-2 at the same time (Java/templates and React). Then the area 
 | 9 | G. System | `account`, `settings` (not company and bank forms), `users`, `import`, `bank-reconciliation/parser-configs` |
 
 Acceptance for each: rules 4, 10 and 11 of `BUILDER-RULES.md` hold for every page in the scope.
+
+## WP-10 Old pages that the new screens still open
+
+Found in review: tools and native screens link to these pages, and they are still Indonesian with the old look.
+
+- Scope: `transactions/{form,journal-entry-form,detail,void}`, `payroll/{payment-reclassify,payment-bank-line}`, `assets/{detail,form}`, `statements/{client,vendor}`, `accounts/form`, `invoices/detail`, `error/*`, and the fragments that only they use.
+- Service messages that tools show and that are still Indonesian: decisions, fiscal adjustment drafts and review reasons, fiscal period, close checks, evidence, tax inquiry, bank statement archive. The REST API returns some of them too: change the text only, never a code or a field.
+- Print, PDF and Excel stay as they are.
+- Acceptance: rules 4, 10 and 11 of `BUILDER-RULES.md`. "Use template" and "New journal entry" work from start to posted entry at 390 px.

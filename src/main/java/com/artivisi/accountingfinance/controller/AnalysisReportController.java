@@ -36,7 +36,7 @@ public class AnalysisReportController {
     @GetMapping("/{id}")
     public String detail(@PathVariable UUID id, Model model) {
         AnalysisReport report = analysisReportRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Laporan analisis tidak ditemukan: " + id));
+                .orElseThrow(() -> new IllegalArgumentException("Analysis report not found: " + id));
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_ANALYSIS_REPORTS);
         model.addAttribute("report", report);
         return "analysis-reports/detail";
@@ -46,14 +46,14 @@ public class AnalysisReportController {
     @PreAuthorize("hasAuthority('" + Permission.ANALYSIS_REPORT_DELETE + "')")
     public String delete(@PathVariable UUID id, Authentication authentication, RedirectAttributes redirectAttributes) {
         AnalysisReport report = analysisReportRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Laporan analisis tidak ditemukan: " + id));
+                .orElseThrow(() -> new IllegalArgumentException("Analysis report not found: " + id));
 
         String username = authentication != null ? authentication.getName() : "system";
         report.setUpdatedBy(username);
         report.softDelete();
         analysisReportRepository.save(report);
 
-        redirectAttributes.addFlashAttribute("successMessage", "Laporan analisis berhasil dihapus");
+        redirectAttributes.addFlashAttribute("successMessage", "Analysis report deleted");
         return "redirect:/analysis-reports";
     }
 }

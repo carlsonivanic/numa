@@ -1,24 +1,18 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="id">
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head>
     <title>Quick Transaction Form Fragment</title>
 </head>
 <body>
     <!-- Quick Transaction Form Fragment -->
-    <div th:fragment="form" class="p-6">
-        <!-- Back Button + Template Name -->
-        <div class="mb-6">
-            <button hx-get="/transactions/quick/templates"
+    <div th:fragment="form" class="n-pad flex flex-col gap-3">
+        <div>
+            <button type="button" hx-get="/transactions/quick/templates"
                     hx-target="#quick-transaction-content"
                     hx-swap="innerHTML"
-                    class="flex items-center text-sm text-gray-600 hover:text-gray-900 mb-2">
-                <svg aria-hidden="true" class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                </svg>
-                Kembali
-            </button>
-            <h3 class="text-lg font-semibold text-gray-900" th:text="${selectedTemplate.templateName}">Template Name</h3>
-            <p class="text-sm text-gray-500" th:text="${selectedTemplate.description}">Template Description</p>
+                    class="n-btn n-btn-link"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg>Back</button>
+            <h3 class="font-semibold" th:text="${selectedTemplate.templateName}">Template name</h3>
+            <p class="n-hint" th:text="${selectedTemplate.description}">Template description</p>
         </div>
 
         <!-- Form -->
@@ -31,19 +25,19 @@
             <input type="hidden" name="templateId" th:value="${selectedTemplate.id}" id="quick-template-id">
 
             <!-- Amount -->
-            <div class="mb-4">
-                <label for="quick-amount-display" class="block text-sm font-medium text-gray-700 mb-1">
-                    Jumlah <span class="text-red-500">*</span>
+            <div class="n-field">
+                <label for="quick-amount-display" class="n-label">
+                    Amount
                 </label>
                 <div class="relative">
-                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">Rp</span>
+                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-muted">Rp</span>
                     <input type="text"
                            id="quick-amount-display"
                            data-testid="quick-amount"
                            inputmode="numeric"
                            :value="formattedAmount"
                            @input="updateAmount"
-                           class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                           class="n-input pl-10"
                            placeholder="0"
                            required>
                     <input type="hidden" name="amount" :value="amount" id="quick-amount">
@@ -51,43 +45,42 @@
             </div>
 
             <!-- Description -->
-            <div class="mb-4">
-                <label for="quick-description" class="block text-sm font-medium text-gray-700 mb-1">
-                    Keterangan <span class="text-red-500">*</span>
+            <div class="n-field">
+                <label for="quick-description" class="n-label">
+                    Description
                 </label>
                 <input type="text"
                        id="quick-description"
                        data-testid="quick-description"
                        name="description"
                        th:value="${selectedTemplate.templateName}"
-                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                       class="n-input"
                        required>
             </div>
 
             <!-- Date -->
-            <div class="mb-4">
-                <label for="quick-date" class="block text-sm font-medium text-gray-700 mb-1">
-                    Tanggal
+            <div class="n-field">
+                <label for="quick-date" class="n-label">
+                    Date
                 </label>
                 <input type="date"
                        id="quick-date"
                        name="transactionDate"
                        th:value="${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd')}"
-                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                       class="n-input">
             </div>
 
             <!-- Dynamic Account Selection (for template lines with null accounts) -->
             <th:block th:if="${selectedTemplate != null and selectedTemplate.lines != null}">
                 <th:block th:each="line, lineStat : ${selectedTemplate.lines}">
-                    <div th:if="${line.account == null}" class="mb-4"
+                    <div th:if="${line.account == null}" class="n-field"
                          x-data="accountPicker"
                          data-initial-id=""
                          data-initial-label="">
-                        <label for="quick-account-mapping" th:for="${'quick-accountMapping_' + line.id}" class="block text-sm font-medium text-gray-700 mb-1">
-                            <span th:text="${line.accountHint != null and !#strings.isEmpty(line.accountHint)} ? ${line.accountHint} : 'Akun ' + (${line.position.name() == 'DEBIT'} ? 'Debit' : 'Kredit')">
-                                Akun
+                        <label for="quick-account-mapping" th:for="${'quick-accountMapping_' + line.id}" class="n-label">
+                            <span th:text="${line.accountHint != null and !#strings.isEmpty(line.accountHint)} ? ${line.accountHint} : (${line.position.name() == 'DEBIT'} ? 'Debit account' : 'Credit account')">
+                                Account
                             </span>
-                            <span class="text-red-500">*</span>
                         </label>
                         <div class="relative">
                             <input type="text" id="quick-account-mapping" th:id="${'quick-accountMapping_' + line.id}"
@@ -96,19 +89,19 @@
                                    @focus="focusPicker()"
                                    @click.away="open = false"
                                    autocomplete="off"
-                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-                                   placeholder="Ketik kode/nama akun..." required>
+                                   class="n-input"
+                                   placeholder="Type a code or name" required>
                             <input type="hidden" th:name="${'accountMapping[' + line.id + ']'}"
                                    :value="selectedId"
                                    x-effect="$dispatch('account-changed')">
                             <div x-show="open &amp;&amp; results.length > 0"
-                                 class="absolute z-20 mt-1 w-full bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-auto">
+                                 class="absolute z-20 mt-1 w-full bg-surface border border-line rounded-lg shadow-lg max-h-60 overflow-auto">
                                 <template x-for="a in results" :key="a.id">
                                     <button type="button" @click="select(a)"
                                             data-testid="account-picker-result"
-                                            class="block w-full text-left px-3 py-2 text-sm hover:bg-primary-50">
+                                            class="block w-full text-left px-3 py-2 text-sm hover:bg-background">
                                         <span class="font-medium" x-text="a.code"></span>
-                                        <span class="text-gray-500"> — </span>
+                                        <span class="text-muted"> · </span>
                                         <span x-text="a.name"></span>
                                     </button>
                                 </template>
@@ -120,14 +113,13 @@
 
             <!-- DETAILED Template Variables -->
             <th:block th:if="${selectedTemplate.templateType?.name() == 'DETAILED' and formulaVariables != null}">
-                <div th:each="variable : ${formulaVariables}" class="mb-4">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                <div th:each="variable : ${formulaVariables}" class="n-field">
+                    <label class="n-label">
                         <span th:text="${variable.label()}">Variable Label</span>
-                        <span class="text-red-500">*</span>
                         <input type="text"
                                th:id="${'quick-var-display_' + variable.name()}"
                                th:data-var-name="${variable.name()}"
-                               class="var-input mt-1 w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                               class="var-input n-input"
                                inputmode="numeric"
                                @input="updateVariable"
                                placeholder="0"
@@ -138,43 +130,43 @@
             </th:block>
 
             <!-- Reference Number (optional) -->
-            <div class="mb-4">
-                <label for="quick-reference" class="block text-sm font-medium text-gray-700 mb-1">
-                    No. Referensi <span class="text-xs text-gray-500">(opsional)</span>
+            <div class="n-field">
+                <label for="quick-reference" class="n-label">
+                    Reference number <span class="text-muted">(optional)</span>
                 </label>
                 <input type="text"
                        id="quick-reference"
                        name="referenceNumber"
-                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                       class="n-input"
                        placeholder="INV-2025-001, PO-001">
             </div>
 
             <!-- Notes (optional) -->
-            <div class="mb-6">
-                <label for="quick-notes" class="block text-sm font-medium text-gray-700 mb-1">
-                    Catatan <span class="text-xs text-gray-500">(opsional)</span>
+            <div class="n-field">
+                <label for="quick-notes" class="n-label">
+                    Notes <span class="text-muted">(optional)</span>
                 </label>
                 <textarea id="quick-notes"
                           name="notes"
                           rows="2"
-                          class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-                          placeholder="Catatan tambahan"></textarea>
+                          class="n-input"
+                          placeholder="Extra notes"></textarea>
             </div>
 
             <!-- Action Buttons -->
-            <div class="flex gap-3">
+            <div class="n-form-foot">
                 <button type="button"
                         data-testid="quick-cancel-button"
                         id="quick-cancel-btn"
                         @click="closeModal"
-                        class="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 font-medium">
-                    Batal
+                        class="n-btn">
+                    Cancel
                 </button>
                 <button type="submit"
                         id="quick-submit-btn"
                         data-testid="quick-submit-button"
-                        class="flex-1 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 font-medium flex items-center justify-center">
-                    Simpan Draft
+                        class="n-btn n-btn-primary">
+                    Save draft
                 </button>
             </div>
         </form>

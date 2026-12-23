@@ -1,108 +1,52 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="id">
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head>
     <title>Quick Transaction Templates Fragment</title>
 </head>
 <body>
-    <!-- Template Picker Fragment -->
-    <div th:fragment="templates" class="p-6">
-        <!-- Frequent Templates -->
-        <div th:if="${!frequentTemplates.isEmpty()}" class="mb-6">
-            <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
-                🌟 Template Favorit
-            </h3>
-            <div class="space-y-2">
-                <button th:each="template : ${frequentTemplates}"
+    <div th:fragment="templates" class="n-stack n-pad">
+        <div th:if="${!frequentTemplates.isEmpty()}" class="n-section">
+            <h2>Used most</h2>
+            <div class="n-group">
+                <button type="button" th:each="template : ${frequentTemplates}" class="n-row w-full text-left"
                         th:data-testid="${'template-frequent-' + template.id()}"
                         th:title="${template.templateName()}"
                         hx-get="/transactions/quick/form"
                         th:hx-vals="${'{&quot;templateId&quot;: &quot;' + template.id() + '&quot;}'}"
                         hx-target="#quick-transaction-content"
-                        hx-swap="innerHTML"
-                        class="w-full flex items-center justify-between p-3 bg-white border-2 border-gray-200 rounded-lg hover:border-primary-500 hover:bg-primary-50 transition-all group">
-                    <div class="flex items-center min-w-0 flex-1">
-                        <div th:if="${template.category().name() == 'INCOME'}"
-                             class="w-8 h-8 bg-accent-100 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:bg-accent-200">
-                            <svg aria-hidden="true" class="w-4 h-4 text-accent-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                            </svg>
-                        </div>
-                        <div th:unless="${template.category().name() == 'INCOME'}"
-                             class="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:bg-red-200">
-                            <svg aria-hidden="true" class="w-4 h-4 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/>
-                            </svg>
-                        </div>
-                        <div class="ml-3 text-left min-w-0 flex-1">
-                            <p class="text-sm font-medium text-gray-900 truncate" th:text="${template.templateName()}">Template Name</p>
-                            <p class="text-xs text-gray-500" th:text="${template.usageCount() + 'x'}">10x</p>
-                        </div>
-                    </div>
-                    <svg aria-hidden="true" class="w-4 h-4 text-gray-400 group-hover:text-primary-600 flex-shrink-0 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                    </svg>
+                        hx-swap="innerHTML">
+                    <svg class="n-icon" aria-hidden="true" th:classappend="${template.category().name() == 'INCOME'} ? 'text-good' : ''"><use th:href="${template.category().name() == 'INCOME'} ? '/img/icons.svg#arrow-down' : '/img/icons.svg#arrow-up'"/></svg>
+                    <span class="n-row-main">
+                        <span class="n-row-title" th:text="${template.templateName()}">Template</span>
+                        <span class="n-row-sub" th:text="${template.usageCount() + 'x'}">x</span>
+                    </span>
+                    <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-right"/></svg>
                 </button>
             </div>
         </div>
-
-        <!-- Recent Templates -->
-        <div th:if="${!recentTemplates.isEmpty()}" class="mb-6">
-            <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
-                🕐 Template Terbaru
-            </h3>
-            <div class="space-y-2">
-                <button th:each="template : ${recentTemplates}"
+        <div th:if="${!recentTemplates.isEmpty()}" class="n-section">
+            <h2>Used recently</h2>
+            <div class="n-group">
+                <button type="button" th:each="template : ${recentTemplates}" class="n-row w-full text-left"
                         th:data-testid="${'template-recent-' + template.id()}"
                         th:title="${template.templateName()}"
                         hx-get="/transactions/quick/form"
                         th:hx-vals="${'{&quot;templateId&quot;: &quot;' + template.id() + '&quot;}'}"
                         hx-target="#quick-transaction-content"
-                        hx-swap="innerHTML"
-                        class="w-full flex items-center justify-between p-3 bg-white border border-gray-200 rounded-lg hover:border-primary-500 hover:bg-primary-50 transition-all group">
-                    <div class="flex items-center min-w-0 flex-1">
-                        <div th:if="${template.category().name() == 'INCOME'}"
-                             class="w-8 h-8 bg-accent-100 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:bg-accent-200">
-                            <svg aria-hidden="true" class="w-4 h-4 text-accent-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                            </svg>
-                        </div>
-                        <div th:unless="${template.category().name() == 'INCOME'}"
-                             class="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:bg-red-200">
-                            <svg aria-hidden="true" class="w-4 h-4 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/>
-                            </svg>
-                        </div>
-                        <div class="ml-3 text-left min-w-0 flex-1">
-                            <p class="text-sm font-medium text-gray-900 truncate" th:text="${template.templateName()}">Template Name</p>
-                            <p class="text-xs text-gray-500"
-                               th:text="${#temporals.format(template.lastUsedAt(), 'd MMM HH:mm')}">1 Nov 10:30</p>
-                        </div>
-                    </div>
-                    <svg aria-hidden="true" class="w-4 h-4 text-gray-400 group-hover:text-primary-600 flex-shrink-0 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                    </svg>
+                        hx-swap="innerHTML">
+                    <svg class="n-icon" aria-hidden="true" th:classappend="${template.category().name() == 'INCOME'} ? 'text-good' : ''"><use th:href="${template.category().name() == 'INCOME'} ? '/img/icons.svg#arrow-down' : '/img/icons.svg#arrow-up'"/></svg>
+                    <span class="n-row-main">
+                        <span class="n-row-title" th:text="${template.templateName()}">Template</span>
+                        <span class="n-row-sub" th:text="${#temporals.format(template.lastUsedAt(), 'd MMM HH:mm')}">x</span>
+                    </span>
+                    <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-right"/></svg>
                 </button>
             </div>
         </div>
-
-        <!-- Empty State -->
-        <div th:if="${frequentTemplates.isEmpty() and recentTemplates.isEmpty()}" class="text-center py-12">
-            <svg aria-hidden="true" class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-            </svg>
-            <p class="mt-2 text-sm text-gray-500">Belum ada template yang digunakan</p>
+        <div th:if="${frequentTemplates.isEmpty() and recentTemplates.isEmpty()}" class="n-empty">
+            <p class="n-empty-title">No templates used yet</p>
         </div>
-
-        <!-- View All Link -->
-        <div class="mt-6 pt-4 border-t border-gray-200">
-            <a th:href="@{/transactions/new}"
-               class="flex items-center justify-center text-sm text-primary-600 hover:text-primary-700 font-medium">
-                Lihat Semua Template
-                <svg aria-hidden="true" class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-            </a>
-        </div>
+        <a th:href="@{/transactions/new}" class="n-btn n-btn-link">All templates</a>
     </div>
 </body>
 </html>

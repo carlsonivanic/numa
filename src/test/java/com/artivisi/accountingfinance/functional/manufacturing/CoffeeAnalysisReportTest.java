@@ -218,12 +218,12 @@ class CoffeeAnalysisReportTest extends PlaywrightTestBase {
         navigateTo("/analysis-reports");
         waitForPageLoad();
         assertThat(page.locator("[data-testid='report-list']")).isVisible();
-        assertThat(page.locator("[data-testid='report-industry']").first()).containsText("Kedai Kopi");
+        assertThat(page.locator("[data-testid='report-industry']").first()).containsText("Coffee shop");
         takeManualScreenshot("analysis-reports/coffee-list");
 
         page.locator("[data-testid='report-title']").first().click();
         waitForPageLoad();
-        assertThat(page.locator("[data-testid='detail-industry']")).containsText("Kedai Kopi");
+        assertThat(page.locator("[data-testid='detail-industry']")).containsText("Coffee shop");
         assertThat(page.locator("[data-testid='metrics-section']")).isVisible();
         takeManualScreenshot("analysis-reports/coffee-detail");
 

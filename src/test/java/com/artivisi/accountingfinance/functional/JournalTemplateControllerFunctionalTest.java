@@ -65,8 +65,6 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
     private static final String BEBAN_SEWA = "5.1.05 - Beban Sewa";
     private static final String BANK_BCA = "1.1.02 - Bank BCA";
     private static final String HUTANG_PPH23 = "2.1.21 - Hutang PPh 23";
-    private static final Pattern GRAY_STAR = Pattern.compile("(^|\\s)text-gray-300(\\s|$)");
-    private static final Pattern AMBER_STAR = Pattern.compile("(^|\\s)text-amber-400(\\s|$)");
 
     @Autowired
     private JournalTemplateRepository templateRepository;
@@ -97,7 +95,7 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
     // ==================== LIST & FILTERS ====================
 
     @Test
-    @DisplayName("Should list active current templates as cards with cash flow, journal preview, version or system badge and use link")
+    @DisplayName("Should list active current templates as cards with cash flow, account preview, built-in mark and use link")
     void shouldListTemplates() {
         JournalTemplate custom = createTemplate("Daftar " + uid(), false);
         JournalTemplate system = createTemplate("Sistem " + uid(), true);
@@ -108,23 +106,21 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/templates");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Template Jurnal");
+        assertThat(page.locator("#page-title")).hasText("Entry templates");
         assertThat(page.locator("#btn-new-template")).isVisible();
 
         Locator seeded = card("Setoran Modal");
         assertThat(seeded).hasCount(1);
-        assertThat(seeded).containsText("Cash Flow: FINANCING");
+        assertThat(seeded).containsText("Financing");
 
         Locator customCard = card(custom.getTemplateName());
-        assertThat(customCard).containsText("Cash Flow: OPERATING");
-        assertThat(customCard).containsText("D: Beban Sewa");
-        assertThat(customCard).containsText("K: Bank BCA");
-        assertThat(customCard).containsText("amount * 0.98");
-        assertThat(customCard).containsText("v1");
+        assertThat(customCard).containsText("Operating");
+        assertThat(customCard).containsText("Dr Beban Sewa");
+        assertThat(customCard).containsText("Cr Bank BCA");
         assertThat(customCard.locator("#btn-use-" + custom.getId()))
                 .hasAttribute("href", "/transactions/new?templateId=" + custom.getId());
 
-        assertThat(card(system.getTemplateName())).containsText("Sistem");
+        assertThat(card(system.getTemplateName())).containsText("Built in");
         assertThat(card(inactive.getTemplateName())).hasCount(0);
         takeManualScreenshot("service/templates-list");
     }
@@ -136,6 +132,7 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/templates");
         waitForPageLoad();
 
+        page.locator("#btn-filters").click();
         page.locator("a[href='/templates?category=EXPENSE']").click();
         page.waitForURL(Pattern.compile(".*/templates\\?category=EXPENSE$"));
         assertThat(card("Bayar Beban Sewa")).hasCount(1);
@@ -144,10 +141,10 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/templates?category=RECEIPT");
         waitForPageLoad();
-        assertThat(page.locator("a[href='/templates?category=RECEIPT']")).hasClass(Pattern.compile("bg-primary-600"));
+        assertThat(page.locator("a[href='/templates?category=RECEIPT']")).hasAttribute("aria-current", "page");
         assertThat(card("Setoran Modal")).hasCount(1);
         assertThat(card("Bayar Beban Sewa")).hasCount(0);
-        assertThat(page.locator("form a:text-is('Reset')")).isVisible();
+        assertThat(page.locator("#link-reset")).isVisible();
     }
 
     @Test
@@ -176,7 +173,7 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/templates?search=tidak-ada-" + id);
         waitForPageLoad();
         assertThat(page.locator("[data-testid='template-card']")).hasCount(0);
-        assertThat(page.locator("#template-grid")).containsText("Tidak ada template yang cocok");
+        assertThat(page.locator("#template-grid")).containsText("No matching templates");
     }
 
     @Test
@@ -189,9 +186,9 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
 
         assertEquals(200, response.status());
         String body = response.text();
-        assertTrue(body.contains("<div id=\"template-grid\">"), body);
-        assertTrue(body.contains(">Pendapatan Jasa Konsultasi</h3>"));
-        assertFalse(body.contains(">Bayar Beban Sewa</h3>"));
+        assertTrue(body.contains("<div id=\"template-grid\""), body);
+        assertTrue(body.contains(">Pendapatan Jasa Konsultasi</a></h3>"));
+        assertFalse(body.contains(">Bayar Beban Sewa</a></h3>"));
         assertFalse(body.contains("page-title"));
         assertFalse(body.contains("<html"));
     }
@@ -208,23 +205,22 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page.locator("#template-name")).hasText("Pendapatan Jasa Konsultasi");
-        assertThat(page.locator("#template-name-breadcrumb")).hasText("Pendapatan Jasa Konsultasi");
-        assertThat(page.locator("[data-testid='template-category-label']")).hasText("Pendapatan");
-        assertThat(page.locator("[data-testid='template-cash-flow']")).hasText("OPERATING");
+        assertThat(page.locator("[data-testid='template-category-label']")).hasText("Income");
+        assertThat(page.locator("[data-testid='template-cash-flow']")).hasText("Operating");
         assertThat(page.locator("[data-testid='template-type']")).hasText("Custom");
         assertThat(page.locator("#template-version")).hasText(String.valueOf(template.getVersion()));
 
         Locator lines = page.locator("[data-testid='template-line']");
         assertThat(lines).hasCount(2);
         assertThat(lines.nth(0)).containsText("BANK");
-        assertThat(lines.nth(0)).containsText("Dipilih saat input transaksi");
+        assertThat(lines.nth(0)).containsText("Chosen when you use it");
         assertThat(lines.nth(0)).containsText("Debit");
         assertThat(lines.nth(0)).containsText("Penerimaan kas/bank");
         assertThat(lines.nth(0).locator("code")).hasText("amount");
         assertThat(lines.nth(1)).containsText("4.1.02");
         assertThat(lines.nth(1)).containsText("Pendapatan Jasa Konsultasi");
-        assertThat(lines.nth(1)).containsText("Akun tetap");
-        assertThat(lines.nth(1)).containsText("Kredit");
+        assertThat(lines.nth(1)).containsText("Fixed account");
+        assertThat(lines.nth(1)).containsText("Credit");
         assertThat(page.locator("#debit-count")).containsText("1");
         assertThat(page.locator("#credit-count")).containsText("1");
 
@@ -259,7 +255,7 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/templates/new");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Template Baru");
+        assertThat(page.locator("#page-title")).hasText("New template");
         assertThat(page.locator("select[name$='.accountId']")).hasCount(2);
         assertThat(page.locator("input[name='lines[0].position']")).hasValue("DEBIT");
         assertThat(page.locator("input[name='lines[1].position']")).hasValue("CREDIT");
@@ -292,13 +288,13 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
 
         JournalTemplate saved = currentByName(name);
         assertEquals(baseUrl() + "/templates/" + saved.getId(), page.url());
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Template berhasil dibuat");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Template saved");
         assertSavedExpenseTemplate(saved, name);
 
         Locator lines = page.locator("[data-testid='template-line']");
         assertThat(lines).hasCount(3);
         assertThat(lines.nth(2)).containsText("Hutang PPh");
-        assertThat(lines.nth(2)).containsText("Dipilih saat input transaksi");
+        assertThat(lines.nth(2)).containsText("Chosen when you use it");
         assertThat(lines.nth(2).locator("code")).hasText("amount * 0.1");
     }
 
@@ -397,7 +393,7 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
 
         JournalTemplate saved = currentByName(name);
         assertEquals(baseUrl() + "/templates/" + saved.getId(), page.url());
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Template berhasil dibuat");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Template saved");
         assertLines(saved, "5.1.05|DEBIT|amount", "1.1.02|CREDIT|amount");
     }
 
@@ -422,7 +418,7 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
 
         page.locator("#btn-preview").click();
 
-        assertThat(page.locator("#preview-modal-title")).hasText("Preview Template: " + name);
+        assertThat(page.locator("#preview-modal-title")).hasText("Preview: " + name);
         assertThat(page.locator("#preview-amount-display")).containsText("Rp 5.000.000");
         Locator rows = page.locator("#preview-tbody tr");
         assertThat(rows).hasCount(3);
@@ -431,7 +427,7 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(rows.nth(2).locator("td")).hasText(new String[]{HUTANG_PPH23, "-", "100.000"});
         assertThat(page.locator("#preview-total-debit")).hasText("5.000.000");
         assertThat(page.locator("#preview-total-kredit")).hasText("5.000.000");
-        assertThat(page.locator("#preview-balance-status")).hasText("Jurnal seimbang");
+        assertThat(page.locator("#preview-balance-status")).hasText("Journal is balanced");
 
         page.locator("#btn-preview-close").click();
         assertThat(page.locator("#previewModal")).hasCount(0);
@@ -449,7 +445,7 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/templates/" + template.getId() + "/edit");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Edit Template");
+        assertThat(page.locator("#page-title")).hasText("Edit template");
         assertThat(page.locator("#templateName")).hasValue(template.getTemplateName());
         assertThat(page.locator("select[name='category']")).hasValue("EXPENSE");
         assertThat(page.locator("select[name='cashFlowCategory']")).hasValue("OPERATING");
@@ -466,7 +462,7 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertEquals(baseUrl() + "/templates/" + template.getId(), page.url());
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Template berhasil diperbarui (versi 2)");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Template saved (version 2)");
         assertThat(page.locator("#template-name")).hasText(newName);
         assertThat(page.locator("#template-version")).hasText("2");
 
@@ -498,7 +494,7 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
         JournalTemplate newVersion = currentByName(newName);
         assertNotEquals(template.getId(), newVersion.getId());
         assertEquals(baseUrl() + "/templates/" + newVersion.getId(), page.url());
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Template berhasil diperbarui (versi 2)");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Template saved (version 2)");
         assertEquals(2, newVersion.getVersion());
         assertTrue(newVersion.getIsCurrentVersion());
         assertEquals(template.getId(), newVersion.getRootTemplateId());
@@ -517,7 +513,7 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/templates");
         waitForPageLoad();
         assertThat(card(template.getTemplateName())).hasCount(0);
-        assertThat(card(newName)).containsText("v2");
+        assertThat(card(newName)).hasCount(1);
     }
 
     // ==================== EXECUTE ====================
@@ -579,12 +575,13 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/templates/" + source.getId());
         waitForPageLoad();
 
+        page.locator("#btn-more").click();
         page.locator("#btn-duplicate").click();
         waitForPageLoad();
 
         assertEquals(baseUrl() + "/templates/" + source.getId() + "/duplicate", page.url());
-        assertThat(page.locator("#page-title")).hasText("Duplikat Template");
-        assertThat(page.locator("text=Menduplikat dari: " + source.getTemplateName())).isVisible();
+        assertThat(page.locator("#page-title")).hasText("Copy template");
+        assertThat(page.locator("text=Copy of: " + source.getTemplateName())).isVisible();
         assertThat(page.locator("#templateName")).hasValue(source.getTemplateName());
         assertThat(page.locator("select[name='category']")).hasValue("EXPENSE");
         assertThat(page.locator("select[name$='.accountId']")).hasCount(3);
@@ -599,7 +596,7 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
         JournalTemplate copy = currentByName(copyName);
         assertNotEquals(source.getId(), copy.getId());
         assertEquals(baseUrl() + "/templates/" + copy.getId(), page.url());
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Template berhasil dibuat");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Template saved");
         assertEquals(1, copy.getVersion());
         assertEquals(copy.getId(), copy.getRootTemplateId());
         assertLines(copy, "5.1.05|DEBIT|amount", "1.1.02|CREDIT|amount * 0.98", "2.1.21|CREDIT|amount * 0.02");
@@ -621,19 +618,19 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/templates/" + template.getId());
         waitForPageLoad();
 
-        page.onceDialog(dialog -> {
-            assertEquals("Apakah Anda yakin ingin menghapus template ini?", dialog.message());
-            dialog.dismiss();
-        });
+        page.locator("#btn-more").click();
         page.locator("#btn-delete").click();
+        assertThat(page.locator("#n-confirm")).containsText("Delete this template?");
+        page.locator("#n-confirm button:has-text('Cancel')").click();
         assertEquals(baseUrl() + "/templates/" + template.getId(), page.url());
         assertTrue(templateRepository.findById(template.getId()).isPresent());
 
-        page.onceDialog(dialog -> dialog.accept());
+        page.locator("#btn-more").click();
         page.locator("#btn-delete").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         page.waitForURL(baseUrl() + "/templates");
 
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Template berhasil dihapus");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Template deleted");
         assertThat(card(template.getTemplateName())).hasCount(0);
         assertTrue(templateRepository.findById(template.getId()).isEmpty());
     }
@@ -647,13 +644,14 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/templates/" + template.getId());
         waitForPageLoad();
 
-        page.onceDialog(dialog -> dialog.accept());
+        page.locator("#btn-more").click();
         page.locator("#btn-delete").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
 
         assertEquals(baseUrl() + "/templates/" + template.getId(), page.url());
         assertThat(page.locator("[data-testid='flash-error']"))
-                .hasText("Template tidak dapat dihapus karena sudah digunakan oleh data lain");
+                .hasText("This template is in use and cannot be deleted");
         JournalTemplate kept = reload(template.getId());
         assertEquals(3, kept.getLines().size());
         assertTrue(kept.getIsCurrentVersion());
@@ -669,7 +667,7 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/templates/" + system.getId());
         waitForPageLoad();
 
-        assertThat(page.locator("[data-testid='template-type']")).hasText("Sistem");
+        assertThat(page.locator("[data-testid='template-type']")).hasText("Built in");
         assertThat(page.locator("#btn-edit")).hasCount(0);
         assertThat(page.locator("#form-delete")).hasCount(0);
         String csrf = csrf();
@@ -717,13 +715,14 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         Locator star = page.locator("[data-testid='favorite-button']");
-        assertThat(star).hasClass(GRAY_STAR);
+        assertThat(star).hasAttribute("aria-pressed", "false");
         star.click();
-        assertThat(star).hasClass(AMBER_STAR);
+        assertThat(star).hasAttribute("aria-pressed", "true");
         assertTrue(preferenceService.isFavorite("admin", template.getId()));
 
         navigateTo("/templates");
         waitForPageLoad();
+        page.locator("#btn-filters").click();
         page.locator("[data-testid='filter-favorites']").click();
         page.waitForURL(baseUrl() + "/templates?favorites=true");
         Locator favoriteCard = card(template.getTemplateName());
@@ -731,9 +730,9 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(card("Setoran Modal")).hasCount(0);
 
         Locator cardStar = favoriteCard.locator("[data-testid='favorite-button']");
-        assertThat(cardStar).hasClass(AMBER_STAR);
+        assertThat(cardStar).hasAttribute("aria-pressed", "true");
         cardStar.click();
-        assertThat(cardStar).hasClass(GRAY_STAR);
+        assertThat(cardStar).hasAttribute("aria-pressed", "false");
         assertFalse(preferenceService.isFavorite("admin", template.getId()));
 
         navigateTo("/templates?favorites=true");
@@ -762,7 +761,7 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
         assertThat(page.locator("[data-testid='template-card']")).hasCount(1);
         assertThat(card(template.getTemplateName()).locator("[data-testid='template-tag']")).hasText(tag);
-        assertThat(page.locator("[data-testid='tag-filter']:text-is('" + tag + "')")).hasClass(Pattern.compile("bg-blue-600"));
+        assertThat(page.locator("[data-testid='tag-filter']:has(span:text-is('" + tag + "'))")).hasAttribute("aria-current", "page");
 
         navigateTo("/templates/" + template.getId());
         waitForPageLoad();
@@ -997,7 +996,7 @@ class JournalTemplateControllerFunctionalTest extends PlaywrightTestBase {
     }
 
     private Locator card(String templateName) {
-        return page.locator("[data-testid='template-card']:has(h3:text-is('" + templateName + "'))");
+        return page.locator("[data-testid='template-card']:has(h3 a:text-is('" + templateName + "'))");
     }
 
     private Locator formula(int index) {

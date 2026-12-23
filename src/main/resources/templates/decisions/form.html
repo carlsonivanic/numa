@@ -1,160 +1,136 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{layouts/main :: layout('Permintaan Keputusan', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
-<head>
-    <title>Permintaan Keputusan</title>
-</head>
+      th:replace="~{layouts/main :: layout('Decision request', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
+<head><title>Decision request</title></head>
 <body>
-    <h1 id="page-title" th:text="${existing == null ? 'Permintaan Keputusan Baru' : 'Revisi Permintaan'}">Permintaan Keputusan Baru</h1>
+    <div id="page-head" class="n-head">
+        <a data-back class="n-back" th:href="${existing == null} ? '/decisions' : '/decisions/' + ${existing.id}"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg><span th:text="${existing == null} ? 'Decisions' : 'Request'">Decisions</span></a>
+        <h1 id="page-title" th:text="${existing == null} ? 'New decision request' : 'Revise request'">New decision request</h1>
+    </div>
 
-    <section class="h-full flex flex-col overflow-y-auto space-y-6" data-testid="decision-form-page">
-        <div th:if="${errorMessage}" data-testid="flash-error" class="p-4 bg-red-50 border border-red-200 rounded-lg text-sm text-red-800" th:text="${errorMessage}"></div>
+    <section class="n-stack n-narrow" data-testid="decision-form-page">
+        <div th:if="${errorMessage}" data-testid="flash-error" role="alert" class="n-notice n-bad">
+            <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#warning-circle"/></svg><span th:text="${errorMessage}">Error</span></div>
 
         <form th:action="${existing == null ? '/decisions' : '/decisions/' + existing.id}" method="post" id="decision-form"
               x-data="decisionForm" th:attr="data-initial=${initialJson}, data-edit=${existing != null}"
-              @submit="serialize($event)" class="space-y-6">
+              @submit="serialize($event)" class="n-stack">
             <input type="hidden" name="payload" x-ref="payload">
 
-            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-                <div>
-                    <label for="decision-type" class="block text-gray-700 mb-1">Jenis</label>
-                    <select id="decision-type" x-model="type" th:disabled="${existing != null}" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
-                        <option value="">Pilih jenis</option>
-                        <option th:each="t : ${types}" th:value="${t.name()}" th:text="${t.indonesianName}">Pilihan jurnal</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="decision-subject-type" class="block text-gray-700 mb-1">Subjek</label>
-                    <select id="decision-subject-type" x-model="subjectType" th:disabled="${existing != null}" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
-                        <option value="">Pilih subjek</option>
-                        <option th:each="s : ${subjectTypes}" th:value="${s.name()}" th:text="${s.indonesianName}">Transaksi</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="decision-visibility" class="block text-gray-700 mb-1">Visibilitas</label>
-                    <select id="decision-visibility" x-model="visibility" th:disabled="${existing != null}" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
-                        <option value="">Pilih visibilitas</option>
-                        <option th:each="v : ${visibilities}" th:value="${v.name()}" th:text="${v.indonesianName}">Konsultan</option>
-                    </select>
-                </div>
-                <div class="md:col-span-3" x-show="!isCheckLine()">
-                    <label for="decision-subject-id" class="block text-gray-700 mb-1">ID subjek (UUID)</label>
-                    <input type="text" id="decision-subject-id" x-model="subjectId" th:readonly="${existing != null}" class="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono">
-                </div>
-                <div class="md:col-span-3" x-show="isCheckLine()">
-                    <label for="decision-subject-ref" class="block text-gray-700 mb-1">Baris pemeriksaan pajak (YYYY-MM/LINE_CODE)</label>
-                    <input type="text" id="decision-subject-ref" x-model="subjectRef" th:readonly="${existing != null}" class="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono" placeholder="2026-10/PPH23_CREDIT">
-                </div>
-                <div class="md:col-span-3">
-                    <label for="decision-title" class="block text-gray-700 mb-1">Judul</label>
-                    <input type="text" id="decision-title" x-model="title" maxlength="255" required class="w-full px-3 py-2 border border-gray-300 rounded-lg">
-                </div>
-                <div class="md:col-span-3">
-                    <label for="decision-context" class="block text-gray-700 mb-1">Konteks (temuan, angka, sumber)</label>
-                    <textarea id="decision-context" x-model="context" rows="5" required class="w-full px-3 py-2 border border-gray-300 rounded-lg"></textarea>
-                </div>
-                <div class="md:col-span-3 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="text-gray-700">Tautan konteks (path aplikasi, diawali /)</span>
-                        <button type="button" id="btn-add-link" @click="addLink()" class="px-3 py-1 text-sm bg-primary-100 text-primary-700 rounded hover:bg-primary-200">+ Tautan</button>
+            <div class="n-section">
+                <h2>Question</h2>
+                <div class="n-group n-form">
+                    <label class="n-field"><span class="n-label">Title</span>
+                        <input type="text" id="decision-title" x-model="title" maxlength="255" required class="n-input"></label>
+                    <label class="n-field"><span class="n-label">Context (finding, numbers, source)</span>
+                        <textarea id="decision-context" x-model="context" rows="5" required class="n-textarea"></textarea></label>
+                    <div class="n-form-grid">
+                        <label class="n-field"><span class="n-label">Kind</span>
+                            <select id="decision-type" x-model="type" th:disabled="${existing != null}" class="n-select">
+                                <option value="">Choose a kind</option>
+                                <option th:each="t : ${types}" th:value="${t.name()}" th:text="${@ui.label(t)}">Choose a journal</option>
+                            </select></label>
+                        <label class="n-field"><span class="n-label">Who sees it</span>
+                            <select id="decision-visibility" x-model="visibility" th:disabled="${existing != null}" class="n-select">
+                                <option value="">Choose</option>
+                                <option th:each="v : ${visibilities}" th:value="${v.name()}" th:text="${@ui.label(v)}">Consultant</option>
+                            </select></label>
                     </div>
-                    <template x-for="(link, li) in contextLinks" :key="li">
-                        <div class="flex gap-2">
-                            <input type="text" :id="'link-label-' + li" x-model="link.label" placeholder="Label" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg">
-                            <input type="text" :id="'link-url-' + li" x-model="link.url" placeholder="/transactions/..." class="flex-1 px-3 py-2 border border-gray-300 rounded-lg font-mono">
-                            <button type="button" @click="removeLink(li)" class="px-2 text-red-600">Hapus</button>
+                    <label class="n-field"><span class="n-label">About</span>
+                        <select id="decision-subject-type" x-model="subjectType" th:disabled="${existing != null}" class="n-select">
+                            <option value="">Choose a subject</option>
+                            <option th:each="s : ${subjectTypes}" th:value="${s.name()}" th:text="${@ui.label(s)}">Entry</option>
+                        </select></label>
+                    <label class="n-field" x-show="!isCheckLine()"><span class="n-label">Subject ID (UUID)</span>
+                        <input type="text" id="decision-subject-id" x-model="subjectId" th:readonly="${existing != null}" class="n-input"></label>
+                    <label class="n-field" x-show="isCheckLine()"><span class="n-label">Tax check line (YYYY-MM/LINE_CODE)</span>
+                        <input type="text" id="decision-subject-ref" x-model="subjectRef" th:readonly="${existing != null}" class="n-input" placeholder="2026-10/PPH23_CREDIT"></label>
+                    <div class="flex flex-col gap-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="n-label">Links (app paths that start with /)</span>
+                            <button type="button" id="btn-add-link" @click="addLink()" class="n-btn n-sm">Add link</button>
+                        </div>
+                        <template x-for="(link, li) in contextLinks" :key="li">
+                            <div class="flex flex-wrap gap-2">
+                                <input type="text" :id="'link-label-' + li" x-model="link.label" placeholder="Label" aria-label="Link label" class="n-input !w-auto min-w-0 flex-1">
+                                <button type="button" @click="removeLink(li)" class="n-icon-btn text-bad" aria-label="Remove link"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#trash"/></svg></button>
+                                <input type="text" :id="'link-url-' + li" x-model="link.url" placeholder="/money?tx=..." aria-label="Link path" class="n-input">
+                            </div>
+                        </template>
+                    </div>
+                    <label x-show="isValueChoice()" class="n-check">
+                        <input type="checkbox" id="decision-allow-typed" x-model="allowTypedValue"> The consultant can type another value</label>
+                </div>
+            </div>
+
+            <div x-show="hasOptions()" class="n-section">
+                <div class="n-section-head">
+                    <h2 x-text="isProposal() ? 'Proposal' : 'Options'">Options</h2>
+                    <button type="button" id="btn-add-option" x-show="!isProposal() || options.length === 0" @click="addOption()" class="n-btn n-sm">Add option</button>
+                </div>
+                <div class="n-stack">
+                    <template x-for="(option, oi) in options" :key="oi">
+                        <div class="n-group n-form" :data-option="keyOf(oi)">
+                            <div class="flex items-center gap-2">
+                                <span class="font-semibold" x-text="keyOf(oi)">A</span>
+                                <input type="text" :id="'option-label-' + oi" x-model="option.label" placeholder="Option name" aria-label="Option name" class="n-input min-w-0 flex-1">
+                                <button type="button" @click="removeOption(oi)" class="n-icon-btn text-bad" aria-label="Remove option"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#trash"/></svg></button>
+                            </div>
+                            <textarea :id="'option-description-' + oi" x-model="option.description" rows="2" placeholder="Description (optional)" aria-label="Description" class="n-textarea"></textarea>
+
+                            <label x-show="isValueChoice()" class="n-field" :for="'option-value-' + oi"><span class="n-label">Value</span>
+                                <input type="text" :id="'option-value-' + oi" x-model="option.value" class="n-input"></label>
+
+                            <div x-show="isProposal()" class="flex flex-wrap gap-4">
+                                <label class="n-check"><input type="radio" value="journal" x-model="option.kind" :id="'option-kind-journal-' + oi"> Journal</label>
+                                <label class="n-check"><input type="radio" value="data" x-model="option.kind" :id="'option-kind-data-' + oi"> Data (JSON)</label>
+                            </div>
+                            <label x-show="isProposal() &amp;&amp; option.kind === 'data'" class="n-field" :for="'option-data-' + oi"><span class="n-label">Data (JSON object)</span>
+                                <textarea :id="'option-data-' + oi" x-model="option.dataText" rows="4" class="n-textarea"></textarea></label>
+
+                            <div x-show="usesJournal(option)" class="flex flex-col gap-3">
+                                <div class="n-form-grid">
+                                    <label class="n-field" :for="'option-date-' + oi"><span class="n-label">Journal date</span>
+                                        <input type="date" :id="'option-date-' + oi" x-model="option.transactionDate" class="n-input"></label>
+                                    <label class="n-field" :for="'option-journal-description-' + oi"><span class="n-label">Journal description</span>
+                                        <input type="text" :id="'option-journal-description-' + oi" x-model="option.journalDescription" class="n-input"></label>
+                                </div>
+                                <template x-for="(line, li) in option.lines" :key="li">
+                                    <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+                                        <select :id="'option-' + oi + '-account-' + li" x-model="line.accountId" aria-label="Account" class="n-select col-span-3 md:col-span-1">
+                                            <option value="">Choose an account</option>
+                                            <option th:each="a : ${accounts}" th:value="${a.id}" th:text="|${a.accountCode} ${a.accountName}|">1.1.01 Cash</option>
+                                        </select>
+                                        <input type="number" :id="'option-' + oi + '-debit-' + li" x-model="line.debit" min="0" step="1" placeholder="Debit" aria-label="Debit" class="n-input">
+                                        <input type="number" :id="'option-' + oi + '-credit-' + li" x-model="line.credit" min="0" step="1" placeholder="Credit" aria-label="Credit" class="n-input">
+                                        <button type="button" @click="removeLine(option, li)" class="n-icon-btn text-bad" aria-label="Remove line"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#trash"/></svg></button>
+                                    </div>
+                                </template>
+                                <div class="flex items-center justify-between gap-2">
+                                    <button type="button" :id="'option-add-line-' + oi" @click="addLine(option)" class="n-btn n-sm">Add line</button>
+                                    <span :id="'option-balance-' + oi" x-text="balanceText(option)" class="num text-right text-caption text-muted"></span>
+                                </div>
+                            </div>
                         </div>
                     </template>
-                </div>
-                <div x-show="isValueChoice()" class="md:col-span-3">
-                    <label class="flex items-center gap-2 text-gray-700">
-                        <input type="checkbox" id="decision-allow-typed" x-model="allowTypedValue">
-                        Konsultan boleh mengisi nilai sendiri
-                    </label>
-                </div>
-            </div>
-
-            <div x-show="hasOptions()" class="space-y-4">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-sm font-semibold text-gray-900" x-text="isProposal() ? 'Usulan' : 'Opsi'">Opsi</h2>
-                    <button type="button" id="btn-add-option" x-show="!isProposal() || options.length === 0" @click="addOption()"
-                            class="px-3 py-1 text-sm bg-primary-100 text-primary-700 rounded hover:bg-primary-200">+ Opsi</button>
-                </div>
-                <template x-for="(option, oi) in options" :key="oi">
-                    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 space-y-3 text-sm" :data-option="keyOf(oi)">
-                        <div class="flex items-center gap-2">
-                            <span class="font-semibold" x-text="keyOf(oi)">A</span>
-                            <input type="text" :id="'option-label-' + oi" x-model="option.label" placeholder="Label opsi" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg">
-                            <button type="button" @click="removeOption(oi)" class="px-2 text-red-600">Hapus</button>
-                        </div>
-                        <textarea :id="'option-description-' + oi" x-model="option.description" rows="2" placeholder="Keterangan (opsional)" class="w-full px-3 py-2 border border-gray-300 rounded-lg"></textarea>
-
-                        <div x-show="isValueChoice()">
-                            <label :for="'option-value-' + oi" class="block text-gray-700 mb-1">Nilai</label>
-                            <input type="text" :id="'option-value-' + oi" x-model="option.value" class="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono">
-                        </div>
-
-                        <div x-show="isProposal()" class="flex gap-4">
-                            <label class="flex items-center gap-2"><input type="radio" value="journal" x-model="option.kind" :id="'option-kind-journal-' + oi"> Jurnal</label>
-                            <label class="flex items-center gap-2"><input type="radio" value="data" x-model="option.kind" :id="'option-kind-data-' + oi"> Data terstruktur (JSON)</label>
-                        </div>
-                        <div x-show="isProposal() &amp;&amp; option.kind === 'data'">
-                            <label :for="'option-data-' + oi" class="block text-gray-700 mb-1">Data (JSON objek)</label>
-                            <textarea :id="'option-data-' + oi" x-model="option.dataText" rows="4" class="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono"></textarea>
-                        </div>
-
-                        <div x-show="usesJournal(option)" class="space-y-2">
-                            <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
-                                <div>
-                                    <label :for="'option-date-' + oi" class="block text-gray-700 mb-1">Tanggal jurnal</label>
-                                    <input type="date" :id="'option-date-' + oi" x-model="option.transactionDate" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
-                                </div>
-                                <div class="md:col-span-2">
-                                    <label :for="'option-journal-description-' + oi" class="block text-gray-700 mb-1">Keterangan jurnal</label>
-                                    <input type="text" :id="'option-journal-description-' + oi" x-model="option.journalDescription" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
-                                </div>
-                            </div>
-                            <template x-for="(line, li) in option.lines" :key="li">
-                                <div class="grid grid-cols-12 gap-2">
-                                    <select :id="'option-' + oi + '-account-' + li" x-model="line.accountId" class="col-span-6 px-3 py-2 border border-gray-300 rounded-lg">
-                                        <option value="">Pilih akun</option>
-                                        <option th:each="a : ${accounts}" th:value="${a.id}" th:text="|${a.accountCode} ${a.accountName}|">1.1.01 Kas</option>
-                                    </select>
-                                    <input type="number" :id="'option-' + oi + '-debit-' + li" x-model="line.debit" min="0" step="1" placeholder="Debit" class="col-span-2 px-3 py-2 border border-gray-300 rounded-lg">
-                                    <input type="number" :id="'option-' + oi + '-credit-' + li" x-model="line.credit" min="0" step="1" placeholder="Kredit" class="col-span-2 px-3 py-2 border border-gray-300 rounded-lg">
-                                    <button type="button" @click="removeLine(option, li)" class="col-span-2 text-red-600">Hapus</button>
-                                </div>
-                            </template>
-                            <div class="flex items-center justify-between">
-                                <button type="button" :id="'option-add-line-' + oi" @click="addLine(option)" class="px-3 py-1 text-sm bg-gray-100 rounded hover:bg-gray-200">+ Baris</button>
-                                <span :id="'option-balance-' + oi" x-text="balanceText(option)" class="text-xs text-gray-600"></span>
-                            </div>
-                        </div>
-                    </div>
-                </template>
-                <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-sm" x-show="!isProposal()">
-                    <div>
-                        <label for="decision-recommendation" class="block text-gray-700 mb-1">Rekomendasi (kunci opsi)</label>
-                        <input type="text" id="decision-recommendation" x-model="recommendation" maxlength="1" placeholder="A" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
-                    </div>
-                    <div class="md:col-span-2">
-                        <label for="decision-recommendation-note" class="block text-gray-700 mb-1">Alasan rekomendasi</label>
-                        <input type="text" id="decision-recommendation-note" x-model="recommendationNote" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                    <div class="n-group n-form" x-show="!isProposal()">
+                        <label class="n-field"><span class="n-label">Recommended option (letter)</span>
+                            <input type="text" id="decision-recommendation" x-model="recommendation" maxlength="1" placeholder="A" class="n-input"></label>
+                        <label class="n-field"><span class="n-label">Why you recommend it</span>
+                            <input type="text" id="decision-recommendation-note" x-model="recommendationNote" class="n-input"></label>
                     </div>
                 </div>
             </div>
 
-            <div th:if="${existing != null}" class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 text-sm">
-                <label for="decision-comment" class="block text-gray-700 mb-1">Catatan revisi untuk konsultan (opsional)</label>
-                <textarea id="decision-comment" x-model="comment" rows="2" class="w-full px-3 py-2 border border-gray-300 rounded-lg"></textarea>
-            </div>
+            <label th:if="${existing != null}" class="n-field"><span class="n-label">Note to the consultant about this change (optional)</span>
+                <textarea id="decision-comment" x-model="comment" rows="2" class="n-textarea"></textarea></label>
 
-            <p x-show="error" x-text="error" data-testid="form-error" class="text-sm text-red-700"></p>
-            <div class="flex gap-2">
-                <button type="submit" id="btn-save-decision" class="px-4 py-2 text-sm text-white bg-primary-600 rounded-lg hover:bg-primary-700">Simpan</button>
-                <a th:href="${existing == null ? '/decisions' : '/decisions/' + existing.id}" class="px-4 py-2 text-sm text-gray-600 hover:text-gray-900">Batal</a>
+            <p x-show="error" x-text="error" data-testid="form-error" class="text-bad"></p>
+            <div class="n-form-foot">
+                <a class="n-btn" th:href="${existing == null} ? '/decisions' : '/decisions/' + ${existing.id}">Cancel</a>
+                <button type="submit" id="btn-save-decision" class="n-btn n-btn-primary">Save request</button>
             </div>
         </form>
 
@@ -217,8 +193,8 @@
                         balanceText: function(option) {
                             var d = 0, c = 0;
                             option.lines.forEach(function(l) { d += num(l.debit); c += num(l.credit); });
-                            return 'Debit ' + d.toLocaleString('id-ID') + ' / Kredit ' + c.toLocaleString('id-ID')
-                                + (d === c ? ' (seimbang)' : ' (tidak seimbang)');
+                            return 'Debit ' + d.toLocaleString('id-ID') + ' / Credit ' + c.toLocaleString('id-ID')
+                                + (d === c ? ' (balanced)' : ' (not balanced)');
                         },
                         buildOption: function(o) {
                             var out = { label: o.label, description: o.description || null };
@@ -245,7 +221,7 @@
                             try {
                                 options = this.hasOptions() ? this.options.map(function(o) { return self.buildOption(o); }) : [];
                             } catch (e) {
-                                this.error = 'Data usulan bukan JSON yang valid: ' + e.message;
+                                this.error = 'The proposal data is not valid JSON: ' + e.message;
                                 event.preventDefault();
                                 return;
                             }

@@ -38,13 +38,13 @@ class AlpineInteractivityTest extends PlaywrightTestBase {
         Locator badges = page.locator("span[x-text='getCategoryLabel(category)'], span[x-text='getCashFlowLabel(cashFlowCategory)']");
         page.locator("select[name='category']").selectOption("EXPENSE");
         page.locator("select[name='cashFlowCategory']").selectOption("INVESTING");
-        assertThat(badges.nth(0)).hasText("Pengeluaran");
-        assertThat(badges.nth(1)).hasText("Investasi");
+        assertThat(badges.nth(0)).hasText("Expense");
+        assertThat(badges.nth(1)).hasText("Investing");
 
         page.locator("select[name='category']").selectOption("RECEIPT");
         page.locator("select[name='cashFlowCategory']").selectOption("FINANCING");
-        assertThat(badges.nth(0)).hasText("Penerimaan");
-        assertThat(badges.nth(1)).hasText("Pendanaan");
+        assertThat(badges.nth(0)).hasText("Receipt");
+        assertThat(badges.nth(1)).hasText("Financing");
     }
 
     @Test
@@ -112,17 +112,17 @@ class AlpineInteractivityTest extends PlaywrightTestBase {
 
         content.locator("button", new Locator.LocatorOptions().setHasText("amount * 0.11")).click();
         assertThat(tryFormula).hasValue("amount * 0.11");
-        assertThat(content.locator("span.text-primary-700")).hasText("Rp 1.100.000");
+        assertThat(content.locator("span.text-primary")).hasText("Rp 1.100.000");
 
         page.locator("#tryAmount").fill("2500000");
         assertThat(page.locator("#tryAmount")).hasValue("2.500.000");
-        assertThat(content.locator("span.text-primary-700")).hasText("Rp 275.000");
+        assertThat(content.locator("span.text-primary")).hasText("Rp 275.000");
 
         tryFormula.fill("amount *");
-        assertThat(content.locator("span.text-red-600")).isVisible();
-        assertThat(content.locator("span.text-primary-700")).hasCount(0);
+        assertThat(content.locator("span.text-bad")).isVisible();
+        assertThat(content.locator("span.text-primary")).hasCount(0);
 
-        content.locator("button", new Locator.LocatorOptions().setHasText("Sintaks")).click();
+        content.locator("button", new Locator.LocatorOptions().setHasText("Syntax")).click();
         assertThat(tryFormula).isHidden();
         page.locator("[data-testid='btn-formula-help-toggle']").click();
         assertThat(content).isHidden();
@@ -135,8 +135,8 @@ class AlpineInteractivityTest extends PlaywrightTestBase {
         navigateTo("/templates/new");
         waitForPageLoad();
 
-        Locator tooltip = page.getByText("Untuk Laporan Arus Kas:");
-        Locator helpButton = page.locator("div[x-data='showState']:has-text('Untuk Laporan Arus Kas:') > button");
+        Locator tooltip = page.getByText("Cash flow report groups.");
+        Locator helpButton = page.locator("div[x-data='showState']:has-text('Cash flow report groups.') > button");
         assertThat(tooltip).isHidden();
         helpButton.click();
         assertThat(tooltip).isVisible();

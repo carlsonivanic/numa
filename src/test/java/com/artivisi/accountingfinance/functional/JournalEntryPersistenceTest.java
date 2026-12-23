@@ -176,26 +176,23 @@ class JournalEntryPersistenceTest extends PlaywrightTestBase {
         page.locator("#account-filter").selectOption(bank.toString());
         assertThat(page.locator("#account-name")).hasText("1.1.02 - Bank BCA");
         assertThat(page.locator("#opening-balance")).hasText(format(opening));
-        assertThat(page.locator("#total-debit")).hasText("600,000");
-        assertThat(page.locator("#total-credit")).hasText("0");
-        assertThat(page.locator("#entry-count-debit")).hasText("3 entri");
+        assertThat(page.locator("#total-debit")).hasText(format(new BigDecimal("600000")));
+        assertThat(page.locator("#total-credit")).hasText(format(BigDecimal.ZERO));
+        assertThat(page.locator("#entry-count-debit")).hasText("Debit (3 entries)");
         assertThat(page.locator("#closing-balance")).hasText(format(opening.add(new BigDecimal("600000"))));
         for (UUID id : List.of(one, two, three)) {
-            assertThat(page.locator("#entries-content a[href='/transactions/" + id + "']")).hasCount(1);
+            assertThat(page.locator("#entries-content a[href='/money?tx=" + id + "']")).hasCount(1);
         }
 
         page.locator("#search-input").fill(marker + " dua");
-        page.locator("#btn-apply").click();
-        assertThat(page.locator("#entries-content a[href^='/transactions/']")).hasCount(1);
-        page.locator("#entries-content a[href='/transactions/" + two + "']").click();
-        page.waitForURL(baseUrl() + "/transactions/" + two);
-        assertThat(page.getByTestId("status-posted")).isVisible();
-        assertThat(page.locator("#transaction-detail-content")).containsText(marker + " dua");
+        page.locator("#search-input").press("Enter");
+        // Rows and the button open the React app, which this server does not serve.
+        assertThat(page.locator("#entries-content a[href^='/money?tx=']")).hasCount(1);
+        assertThat(page.locator("#entries-content a[href='/money?tx=" + two + "']")).containsText(marker + " dua");
 
         navigateTo("/journals");
         waitForPageLoad();
-        page.locator("#btn-add-journal").click();
-        page.waitForURL(baseUrl() + "/transactions/journal-entry/new");
+        assertThat(page.locator("#btn-add-journal")).hasAttribute("href", "/money?new=journal");
     }
 
     @Test
@@ -271,7 +268,8 @@ class JournalEntryPersistenceTest extends PlaywrightTestBase {
     }
 
     private static String format(BigDecimal amount) {
-        return new DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(Locale.US)).format(amount);
+        String digits = new DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(Locale.of("id", "ID"))).format(amount.abs());
+        return (amount.signum() < 0 ? "\u2212Rp\u00a0" : "Rp\u00a0") + digits;
     }
 
     private <T> T inTx(Supplier<T> work) {

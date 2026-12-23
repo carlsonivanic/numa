@@ -297,7 +297,7 @@
     .n-btn-ghost { background: transparent; box-shadow: none; }
     .n-btn-danger { background: var(--color-bad); box-shadow: none; color: #fff; }
     .n-btn-link { height: auto; padding: 0; background: transparent; box-shadow: none; color: var(--color-primary); }
-    .n-btn-link.n-bad-text { color: var(--color-bad); }
+    .n-btn.n-bad-text { color: var(--color-bad); }
     .n-btn.n-sm { height: 2rem; padding: 0 .75rem; font-size: var(--text-caption); }
     .n-btn.n-btn-link.n-sm { height: auto; padding: 0; }
     .n-icon-btn { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: .25rem; width: 2.5rem; height: 2.5rem; border-radius: 10px; color: var(--color-ink); cursor: pointer; list-style: none; }
