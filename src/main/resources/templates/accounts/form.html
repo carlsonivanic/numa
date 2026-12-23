@@ -1,267 +1,97 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/main :: layout(${account.id != null} ? 'Edit Akun' : 'Tambah Akun', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
+      th:replace="~{layouts/main :: layout(${account.id != null} ? 'Edit account' : 'Add account', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
 <head>
-    <title th:text="${account.id != null} ? 'Edit Akun' : 'Tambah Akun'">Akun</title>
+    <title>Account</title>
 </head>
 <body>
-    <h1 id="page-title" th:text="${account.id != null} ? 'Edit Akun' : 'Tambah Akun'">Akun</h1>
+    <div id="page-head" class="n-head">
+        <a data-back class="n-back" th:href="@{/accounts}"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg>Chart of accounts</a>
+        <h1 id="page-title" th:text="${account.id != null} ? 'Edit account' : 'Add account'">Account</h1>
+    </div>
 
-    <section id="account-form-content" class="h-full flex flex-col overflow-y-auto">
-        <div class="max-w-2xl">
-            <!-- Breadcrumb -->
-            <nav class="flex items-center space-x-2 text-sm text-gray-500 mb-6">
-                <a th:href="@{/accounts}" class="hover:text-primary-600 transition-colors">Bagan Akun</a>
-                <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-                <span class="text-gray-900" th:text="${account.id != null} ? 'Edit Akun' : 'Tambah Akun'">Akun</span>
-            </nav>
+    <section id="account-form-content" class="n-narrow">
+        <form th:action="${account.id != null} ? @{/accounts/{id}/edit(id=${account.id})} : @{/accounts/new}" th:object="${account}" method="post" novalidate
+              class="n-group n-form" x-data="accountForm" th:data-new-account="${account.id == null}">
+            <div id="validation-errors" data-testid="validation-errors" th:if="${#fields.hasErrors('*')}" class="n-notice n-bad" role="alert">
+                <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#warning-circle"/></svg><ul><li th:each="err : ${#fields.errors('*')}" th:text="${err}">Error</li></ul></div>
 
-            <!-- Form Card -->
-            <div class="bg-white rounded-lg shadow-sm border border-gray-200">
-                <div class="p-6">
-                    <form th:action="${account.id != null} ? @{/accounts/{id}/edit(id=${account.id})} : @{/accounts/new}"
-                          th:object="${account}"
-                          method="post"
-                          novalidate
-                          class="space-y-6"
-                          x-data="accountForm"
-                          th:data-new-account="${account.id == null}">
-
-                        <!-- Validation Errors -->
-                        <div id="validation-errors" data-testid="validation-errors" th:if="${#fields.hasErrors('*')}" class="p-4 bg-red-50 border border-red-200 rounded-lg">
-                            <p class="text-sm text-red-600 font-medium">Terdapat kesalahan:</p>
-                            <ul class="mt-2 text-sm text-red-600 list-disc list-inside">
-                                <li th:each="err : ${#fields.errors('*')}" th:text="${err}">Error</li>
-                            </ul>
-                        </div>
-
-                        <!-- Account Code -->
-                        <div>
-                            <label for="accountCode" class="block text-sm font-medium text-gray-700 mb-1">
-                                Kode Akun <span class="text-red-500">*</span>
-                            </label>
-                            <input type="text" id="accountCode" th:field="*{accountCode}"
-                                   data-testid="account-code"
-                                   placeholder="Contoh: 1.1.01"
-                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-sm"
-                                   th:classappend="${#fields.hasErrors('accountCode')} ? 'border-red-500' : ''">
-                            <p th:if="${#fields.hasErrors('accountCode')}" class="mt-1 text-sm text-red-600" th:errors="*{accountCode}">Error</p>
-                        </div>
-
-                        <!-- Account Name -->
-                        <div>
-                            <label for="accountName" class="block text-sm font-medium text-gray-700 mb-1">
-                                Nama Akun <span class="text-red-500">*</span>
-                            </label>
-                            <input type="text" id="accountName" th:field="*{accountName}"
-                                   data-testid="account-name"
-                                   placeholder="Contoh: Kas, Bank BCA, Pendapatan Jasa"
-                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-sm"
-                                   th:classappend="${#fields.hasErrors('accountName')} ? 'border-red-500' : ''">
-                            <p th:if="${#fields.hasErrors('accountName')}" class="mt-1 text-sm text-red-600" th:errors="*{accountName}">Error</p>
-                        </div>
-
-                        <!-- Account Type -->
-                        <div>
-                            <label for="accountType" class="block text-sm font-medium text-gray-700 mb-1">
-                                Tipe Akun <span th:if="${not hasParent}" class="text-red-500">*</span>
-                            </label>
-                            <select id="accountType" th:field="*{accountType}"
-                                    data-testid="account-type"
-                                    th:disabled="${hasChildren or hasParent}"
-                                    @change="suggestPermanent($event.target.value)"
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-sm"
-                                    th:classappend="${#fields.hasErrors('accountType')} ? 'border-red-500' : (${hasChildren or hasParent} ? 'bg-gray-100 cursor-not-allowed' : '')">
-                                <option value="">Pilih tipe akun</option>
-                                <option th:each="type : ${accountTypes}"
-                                        th:value="${type}"
-                                        th:text="${type.indonesianName}"
-                                        th:selected="${account.accountType == type}">Type</option>
-                            </select>
-                            <p th:if="${hasChildren}" class="mt-1 text-sm text-gray-500">Tipe akun tidak dapat diubah karena memiliki akun anak</p>
-                            <p th:if="${hasParent and not hasChildren}" class="mt-1 text-sm text-gray-500">Tipe akun mengikuti akun induk</p>
-                            <p th:if="${#fields.hasErrors('accountType')}" class="mt-1 text-sm text-red-600" th:errors="*{accountType}">Error</p>
-                        </div>
-
-                        <!-- Parent Account -->
-                        <div>
-                            <label for="parentId" class="block text-sm font-medium text-gray-700 mb-1">
-                                Akun Induk
-                            </label>
-                            <select id="parentId" name="parentId"
-                                    data-testid="parent-id"
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-sm">
-                                <option value="">Tanpa induk (akun utama)</option>
-                                <option th:each="parent : ${parentAccounts}"
-                                        th:value="${parent.id}"
-                                        th:text="${parent.accountCode + ' - ' + parent.accountName}"
-                                        th:selected="${account.parent != null and account.parent.id == parent.id}">Parent</option>
-                            </select>
-                        </div>
-
-                        <!-- Normal Balance -->
-                        <fieldset>
-                            <legend class="block text-sm font-medium text-gray-700 mb-2">
-                                Saldo Normal <span class="text-red-500">*</span>
-                            </legend>
-                            <div class="flex space-x-4">
-                                <label class="flex items-center">
-                                    <input type="radio" th:field="*{normalBalance}" value="DEBIT"
-                                           th:disabled="${hasParent}"
-                                           class="w-4 h-4 text-primary-600 border-gray-300 focus:ring-primary-500">
-                                    <span class="ml-2 text-sm text-gray-700" th:classappend="${hasParent} ? 'text-gray-400' : ''">Debit</span>
-                                </label>
-                                <label class="flex items-center">
-                                    <input type="radio" th:field="*{normalBalance}" value="CREDIT"
-                                           th:disabled="${hasParent}"
-                                           class="w-4 h-4 text-primary-600 border-gray-300 focus:ring-primary-500">
-                                    <span class="ml-2 text-sm text-gray-700" th:classappend="${hasParent} ? 'text-gray-400' : ''">Kredit</span>
-                                </label>
-                            </div>
-                            <p th:if="${hasParent}" class="mt-1 text-sm text-gray-500">Saldo normal mengikuti akun induk</p>
-                            <p th:if="${#fields.hasErrors('normalBalance')}" class="mt-1 text-sm text-red-600" th:errors="*{normalBalance}">Error</p>
-                        </fieldset>
-
-                        <!-- Is Header -->
-                        <div class="flex items-center">
-                            <input type="checkbox" id="isHeader" th:field="*{isHeader}"
-                                   class="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500">
-                            <label for="isHeader" class="ml-2 text-sm text-gray-700">
-                                Akun Header (tidak dapat digunakan untuk transaksi)
-                            </label>
-                        </div>
-
-                        <!-- Cash / Bank -->
-                        <div class="flex items-start justify-between p-4 bg-amber-50 border border-amber-200 rounded-lg">
-                            <div>
-                                <p class="text-sm font-medium text-gray-700">Akun Kas / Bank</p>
-                                <p class="text-xs text-gray-600">
-                                    Tandai hanya akun ASSET leaf (tanpa akun anak) yang benar-benar menampung kas atau saldo bank.
-                                    Akun piutang, asuransi/sewa dibayar dimuka dan PPN masukan tidak boleh ditandai.
-                                </p>
-                            </div>
-                            <label class="flex items-center ml-4">
-                                <input type="checkbox" id="isCashBank" th:field="*{isCashBank}"
-                                       data-testid="is-cash-bank"
-                                       class="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500">
-                                <span class="ml-2 text-sm font-medium text-gray-700">Kas/Bank</span>
-                            </label>
-                        </div>
-                        <p th:if="${#fields.hasErrors('isCashBank')}" class="mt-1 text-sm text-red-600" th:errors="*{isCashBank}">Error</p>
-
-                        <!-- Permanent Account -->
-                        <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-                            <div>
-                                <p class="text-sm font-medium text-gray-700">Akun Permanen</p>
-                                <p class="text-xs text-gray-500">Permanen: saldo dibawa ke periode berikutnya (Aset, Liabilitas, Ekuitas)</p>
-                                <p class="text-xs text-gray-500">Temporer: saldo di-reset saat tutup buku (Pendapatan, Beban)</p>
-                            </div>
-                            <label class="flex items-center">
-                                <input type="checkbox" id="permanent" th:field="*{permanent}"
-                                       class="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500">
-                                <span class="ml-2 text-sm font-medium text-gray-700">Permanen</span>
-                            </label>
-                        </div>
-
-                        <!-- Service expense -->
-                        <div>
-                            <label for="serviceExpense" class="block text-sm font-medium text-gray-700 mb-1">
-                                Akun Jasa (Pemotongan PPh)
-                            </label>
-                            <select id="serviceExpense" th:field="*{serviceExpense}" data-testid="service-expense"
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-sm">
-                                <option value="">Belum diklasifikasi</option>
-                                <option value="true">Ya, pembayaran wajib dipotong PPh</option>
-                                <option value="false">Tidak</option>
-                            </select>
-                            <p class="mt-1 text-xs text-gray-500">Hanya untuk akun beban yang bukan header. Dasar laporan pembayaran jasa tanpa detail pajak.</p>
-                        </div>
-
-                        <!-- Fiscal treatment -->
-                        <div>
-                            <label for="fiscalTreatment" class="block text-sm font-medium text-gray-700 mb-1">
-                                Perlakuan Fiskal
-                            </label>
-                            <select id="fiscalTreatment" th:field="*{fiscalTreatment}" data-testid="fiscal-treatment"
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-sm">
-                                <option value="">Belum diklasifikasi</option>
-                                <option th:each="treatment : ${fiscalTreatments}" th:value="${treatment.name()}"
-                                        th:text="${treatment.indonesianName}"></option>
-                            </select>
-                            <p class="mt-1 text-xs text-gray-500">Hanya untuk akun beban yang bukan header. Dasar pembuatan draf koreksi fiskal.</p>
-                        </div>
-
-                        <!-- Close check role -->
-                        <div>
-                            <label for="closeCheckRole" class="block text-sm font-medium text-gray-700 mb-1">
-                                Peran Pemeriksaan Tutup Buku
-                            </label>
-                            <select id="closeCheckRole" th:field="*{closeCheckRole}" data-testid="close-check-role"
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-sm">
-                                <option value="">Tidak ada</option>
-                                <option th:each="role : ${closeCheckRoles}" th:value="${role.name()}"
-                                        th:text="${role.indonesianName}"></option>
-                            </select>
-                            <p class="mt-1 text-xs text-gray-500">Kredit pajak: akun aset. Akun antara dan rekening koran pemegang saham/direksi: akun aset atau liabilitas. Akun header tidak boleh diberi peran.</p>
-                        </div>
-
-                        <!-- Self-test role -->
-                        <div>
-                            <label for="selfTestRole" class="block text-sm font-medium text-gray-700 mb-1">
-                                Peran Uji Mandiri Pajak
-                            </label>
-                            <select id="selfTestRole" th:field="*{selfTestRole}" data-testid="self-test-role"
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-sm">
-                                <option value="">Tidak ada</option>
-                                <option th:each="role : ${selfTestRoles}" th:value="${role.name()}"
-                                        th:text="${role.indonesianName}"></option>
-                            </select>
-                            <p class="mt-1 text-xs text-gray-500">Jasa/sewa objek PPh 23, sewa tanah/bangunan, dan beban lain-lain: akun beban. Aset non-operasional: akun aset. Akun header tidak boleh diberi peran.</p>
-                        </div>
-
-                        <!-- Description -->
-                        <div>
-                            <label for="description" class="block text-sm font-medium text-gray-700 mb-1">
-                                Deskripsi
-                            </label>
-                            <textarea id="description" th:field="*{description}" rows="3"
-                                      data-testid="description"
-                                      placeholder="Penjelasan tentang penggunaan akun ini..."
-                                      class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-sm resize-none"></textarea>
-                        </div>
-
-                        <!-- Active Status (only for edit) -->
-                        <div th:if="${account.id != null}" class="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-                            <div>
-                                <p class="text-sm font-medium text-gray-700">Status Akun</p>
-                                <p class="text-xs text-gray-500">Akun non-aktif tidak akan muncul di pilihan transaksi</p>
-                            </div>
-                            <label class="flex items-center">
-                                <input type="checkbox" th:field="*{active}"
-                                       class="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500">
-                                <span class="ml-2 text-sm font-medium text-gray-700">Aktif</span>
-                            </label>
-                        </div>
-
-                        <!-- Form Actions -->
-                        <div class="flex items-center justify-between pt-4 border-t border-gray-200">
-                            <a th:href="@{/accounts}"
-                               class="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 transition-colors">
-                                Batal
-                            </a>
-                            <button id="btn-simpan" type="submit"
-                                    data-testid="btn-submit"
-                                    class="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors">
-                                <span th:text="${account.id != null} ? 'Simpan Perubahan' : 'Simpan'">Simpan</span>
-                            </button>
-                        </div>
-                    </form>
+            <label class="n-field"><span class="n-label">Account code</span>
+                <input type="text" id="accountCode" th:field="*{accountCode}" data-testid="account-code" placeholder="1.1.01" class="n-input">
+                <span class="n-error" th:if="${#fields.hasErrors('accountCode')}" th:errors="*{accountCode}">Error</span></label>
+            <label class="n-field"><span class="n-label">Account name</span>
+                <input type="text" id="accountName" th:field="*{accountName}" data-testid="account-name" placeholder="Cash, Bank BCA, Service income" class="n-input">
+                <span class="n-error" th:if="${#fields.hasErrors('accountName')}" th:errors="*{accountName}">Error</span></label>
+            <label class="n-field"><span class="n-label">Account type</span>
+                <select id="accountType" th:field="*{accountType}" data-testid="account-type" th:disabled="${hasChildren or hasParent}" @change="suggestPermanent($event.target.value)" class="n-select">
+                    <option value="">Choose a type</option>
+                    <option th:each="type : ${accountTypes}" th:value="${type}" th:text="${@ui.label(type)}" th:selected="${account.accountType == type}">Type</option>
+                </select>
+                <span class="n-hint" th:if="${hasChildren}">You cannot change the type because the account has sub-accounts</span>
+                <span class="n-hint" th:if="${hasParent and not hasChildren}">The type follows the parent account</span>
+                <span class="n-error" th:if="${#fields.hasErrors('accountType')}" th:errors="*{accountType}">Error</span></label>
+            <label class="n-field"><span class="n-label">Parent account</span>
+                <select id="parentId" name="parentId" data-testid="parent-id" class="n-select">
+                    <option value="">No parent (top level)</option>
+                    <option th:each="parent : ${parentAccounts}" th:value="${parent.id}" th:text="${parent.accountCode + ' - ' + parent.accountName}"
+                            th:selected="${account.parent != null and account.parent.id == parent.id}">Parent</option>
+                </select></label>
+            <fieldset>
+                <legend class="n-label">Normal balance</legend>
+                <div class="flex gap-6">
+                    <label class="n-check"><input type="radio" th:field="*{normalBalance}" value="DEBIT" th:disabled="${hasParent}"> Debit</label>
+                    <label class="n-check"><input type="radio" th:field="*{normalBalance}" value="CREDIT" th:disabled="${hasParent}"> Credit</label>
                 </div>
+                <p class="n-hint" th:if="${hasParent}">The normal balance follows the parent account</p>
+                <p class="n-error" th:if="${#fields.hasErrors('normalBalance')}" th:errors="*{normalBalance}">Error</p>
+            </fieldset>
+            <label class="n-check"><input type="checkbox" id="isHeader" th:field="*{isHeader}"> Header account (no entries)</label>
+            <div>
+                <label class="n-check"><input type="checkbox" id="isCashBank" th:field="*{isCashBank}" data-testid="is-cash-bank"> Cash or bank account</label>
+                <p class="n-hint">Only an asset account without sub-accounts that holds cash or a bank balance. Not receivables, prepaid rent or insurance, or PPN input.</p>
+                <p class="n-error" th:if="${#fields.hasErrors('isCashBank')}" th:errors="*{isCashBank}">Error</p>
             </div>
-        </div>
+            <div>
+                <label class="n-check"><input type="checkbox" id="permanent" th:field="*{permanent}"> Permanent account</label>
+                <p class="n-hint">Permanent: the balance goes to the next period (asset, debt, equity). Temporary: the year close sets it to zero (income, expense).</p>
+            </div>
+<label class="n-field"><span class="n-label">Service account (PPh withholding)</span>
+                <select id="serviceExpense" th:field="*{serviceExpense}" data-testid="service-expense" class="n-select">
+                    <option value="">Not classified</option>
+                    <option value="true">Yes, payments need PPh withholding</option>
+                    <option value="false">No</option>
+                </select>
+                <span class="n-hint">Only for an expense account that is not a header. Used by the report of service payments without tax detail.</span></label>
+<label class="n-field"><span class="n-label">Fiscal treatment</span>
+                <select id="fiscalTreatment" th:field="*{fiscalTreatment}" data-testid="fiscal-treatment" class="n-select">
+                    <option value="">Not classified</option>
+                    <option th:each="treatment : ${fiscalTreatments}" th:value="${treatment.name()}" th:text="${@ui.label(treatment)}"></option>
+                </select>
+                <span class="n-hint">Only for an expense account that is not a header. Used to make draft fiscal corrections.</span></label>
+<label class="n-field"><span class="n-label">Role in period close checks</span>
+                <select id="closeCheckRole" th:field="*{closeCheckRole}" data-testid="close-check-role" class="n-select">
+                    <option value="">None</option>
+                    <option th:each="role : ${closeCheckRoles}" th:value="${role.name()}" th:text="${@ui.label(role)}"></option>
+                </select>
+                <span class="n-hint">Tax credit: asset account. Clearing and shareholder or director current account: asset or debt account. A header account has no role.</span></label>
+<label class="n-field"><span class="n-label">Role in the tax self-test</span>
+                <select id="selfTestRole" th:field="*{selfTestRole}" data-testid="self-test-role" class="n-select">
+                    <option value="">None</option>
+                    <option th:each="role : ${selfTestRoles}" th:value="${role.name()}" th:text="${@ui.label(role)}"></option>
+                </select>
+                <span class="n-hint">PPh 23 service or rent, land or building rent, other expense: expense account. Non-operating asset: asset account. A header account has no role.</span></label>
+            <label class="n-field"><span class="n-label">Description</span>
+                <textarea id="description" th:field="*{description}" rows="3" data-testid="description" placeholder="What this account is for" class="n-textarea"></textarea></label>
+            <div th:if="${account.id != null}">
+                <label class="n-check"><input type="checkbox" th:field="*{active}"> Active</label>
+                <p class="n-hint">An inactive account does not show when you make an entry</p>
+            </div>
+            <div class="n-form-foot">
+                <a th:href="@{/accounts}" class="n-btn n-btn-ghost">Cancel</a>
+                <button id="btn-simpan" type="submit" data-testid="btn-submit" class="n-btn n-btn-primary" th:text="${account.id != null} ? 'Save changes' : 'Save'">Save</button>
+            </div>
+        </form>
     </section>
 </body>
 </html>

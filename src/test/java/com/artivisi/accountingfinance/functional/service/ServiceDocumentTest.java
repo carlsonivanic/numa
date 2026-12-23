@@ -133,10 +133,10 @@ class ServiceDocumentTest extends PlaywrightTestBase {
         String filename = uniqueName("delete", "pdf");
         UUID documentId = uploadViaTransactionDetail(filename, "application/pdf", pdfContent(filename));
 
-        page.onDialog(dialog -> dialog.accept()); // hx-confirm="Hapus dokumen ini?"
         page.locator("[data-testid='btn-delete-document-" + documentId + "']").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
 
-        assertThat(page.locator("[data-testid='document-upload-success']")).hasText("Dokumen berhasil dihapus");
+        assertThat(page.locator("[data-testid='document-upload-success']")).hasText("File deleted");
         assertThat(documentItem(documentId)).hasCount(0);
         assertTrue(documentRepository.findById(documentId).isEmpty(),
                 "Deleted document still visible in repository: " + documentId);
@@ -201,7 +201,7 @@ class ServiceDocumentTest extends PlaywrightTestBase {
     private UUID uploadViaTransactionDetail(String filename, String contentType, byte[] content) {
         submitUpload(filename, contentType, content);
 
-        assertThat(page.locator("[data-testid='document-upload-success']")).hasText("Dokumen berhasil diunggah");
+        assertThat(page.locator("[data-testid='document-upload-success']")).hasText("File uploaded");
         Locator item = page.locator("[data-testid^='document-item-']").filter(new Locator.FilterOptions().setHasText(filename));
         assertThat(item).hasCount(1);
         return UUID.fromString(item.getAttribute("data-testid").substring("document-item-".length()));

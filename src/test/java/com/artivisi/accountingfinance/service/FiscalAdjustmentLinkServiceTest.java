@@ -66,12 +66,12 @@ class FiscalAdjustmentLinkServiceTest {
         assertThatThrownBy(() -> linkService.save(adjustment(2201, "731042"),
                 List.of(new LinkInput(a.getId(), new BigDecimal("400000")))))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Jumlah koreksi 731042 tidak sama dengan jumlah transaksi yang ditautkan 400000");
+                .hasMessage("Correction amount 731042 is not equal to the linked entries total 400000");
         assertThatThrownBy(() -> linkService.save(adjustment(2201, "10000"), List.of(new LinkInput(draft, new BigDecimal("10000")))))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("hanya transaksi POSTED yang dapat ditautkan");
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("only posted entries can be linked");
         assertThatThrownBy(() -> linkService.save(adjustment(2201, "800000"), List.of(
                 new LinkInput(a.getId(), new BigDecimal("400000")), new LinkInput(a.getId(), new BigDecimal("400000")))))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("ditautkan lebih dari sekali");
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("is linked more than once");
 
         FiscalAdjustment saved = linkService.save(adjustment(2201, "731042"), List.of(
                 new LinkInput(a.getId(), new BigDecimal("400000")), new LinkInput(b.getId(), new BigDecimal("331042"))));
@@ -124,7 +124,7 @@ class FiscalAdjustmentLinkServiceTest {
                 .containsExactlyInAnyOrder(penaltyA.getId(), penaltyB.getId());
         assertThat(penalties.getStatus()).isEqualTo(FiscalAdjustmentStatus.DRAFT);
         assertThatThrownBy(() -> draftService.confirm(penalties.getId(), new BigDecimal("700000")))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("ubah tautannya, bukan jumlahnya");
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("change the links, not the amount");
 
         draftService.confirm(byPasal(2202, PASAL_WRITE_OFF).getId(), null);
         flush();
@@ -144,12 +144,12 @@ class FiscalAdjustmentLinkServiceTest {
         Transaction other = post(2203, NON_DEDUCTIBLE, "50000");
 
         assertThatThrownBy(() -> linkService.setFlag(other.getId(), flag(NON_DEDUCTIBLE, PASAL_PENALTY)))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("sudah berperlakuan fiskal NON_DEDUCTIBLE");
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("already has fiscal treatment NON_DEDUCTIBLE");
         assertThatThrownBy(() -> linkService.setFlag(other.getId(), flag(DEDUCTIBLE, PASAL_PENALTY)))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("tidak memiliki jurnal pada akun " + DEDUCTIBLE);
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("has no journal line on account " + DEDUCTIBLE);
         UUID draft = createDraft(2203, DEDUCTIBLE, "1000");
         assertThatThrownBy(() -> linkService.setFlag(draft, flag(DEDUCTIBLE, PASAL_PENALTY)))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("hanya untuk transaksi POSTED");
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("only for posted entries");
 
         linkService.setFlag(expense.getId(), flag(DEDUCTIBLE, PASAL_PENALTY));
         flush();
@@ -159,7 +159,7 @@ class FiscalAdjustmentLinkServiceTest {
 
         var result = draftService.generate(2203);
 
-        assertThat(result.flagsCoveredByAccount()).containsExactly(expense.getTransactionNumber() + " " + DEDUCTIBLE + " (akun NON_DEDUCTIBLE)");
+        assertThat(result.flagsCoveredByAccount()).containsExactly(expense.getTransactionNumber() + " " + DEDUCTIBLE + " (account NON_DEDUCTIBLE)");
         // the account draft carries the 2203 balance of the account once; no transaction draft on top
         assertThat(result.drafts()).filteredOn(d -> DEDUCTIBLE.equals(d.getAccountCode())).singleElement()
                 .satisfies(d -> {
@@ -182,7 +182,7 @@ class FiscalAdjustmentLinkServiceTest {
 
         FiscalAdjustment flagged = adjustmentRepository.findById(confirmed.getId()).orElseThrow();
         assertThat(flagged.isReviewRequired()).isTrue();
-        assertThat(flagged.getReviewReason()).isEqualTo("Transaksi " + a.getTransactionNumber() + " (400000.00) dibatalkan pada " + LocalDate.now());
+        assertThat(flagged.getReviewReason()).isEqualTo("Entry " + a.getTransactionNumber() + " (400000.00) was voided on " + LocalDate.now());
         assertThat(flagged.getAmount()).isEqualByComparingTo("731042");
         assertThat(flagged.getStatus()).isEqualTo(FiscalAdjustmentStatus.CONFIRMED);
 

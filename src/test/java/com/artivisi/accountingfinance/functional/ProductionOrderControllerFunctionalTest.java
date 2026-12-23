@@ -27,6 +27,7 @@ import com.artivisi.accountingfinance.service.ProductionOrderService;
 import com.artivisi.accountingfinance.ui.PlaywrightTestBase;
 import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.microsoft.playwright.options.FormData;
 import com.microsoft.playwright.options.RequestOptions;
 import org.junit.jupiter.api.DisplayName;
@@ -107,7 +108,7 @@ class ProductionOrderControllerFunctionalTest extends PlaywrightTestBase {
     // ==================== LIST & FILTER ====================
 
     @Test
-    @DisplayName("Should list orders with number, date, BOM/product, quantity, status and cost, linked from the sidebar")
+    @DisplayName("Should list orders with number, date, BOM/product, quantity, status and cost")
     void shouldListOrders() {
         Fixture f = fixture();
         ProductionOrder draft = createOrder(f.bom, "8", "Draf daftar");
@@ -116,35 +117,31 @@ class ProductionOrderControllerFunctionalTest extends PlaywrightTestBase {
         orderService.complete(completed.getId());
         loginAsAdmin();
 
-        navigateTo("/dashboard");
-        waitForPageLoad();
-        assertThat(page.locator("#nav-production")).hasAttribute("href", "/inventory/production");
-        page.locator("#nav-group-inventori").click();
-        page.locator("#nav-production").click();
+        navigateTo("/inventory/production");
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/inventory/production");
-        assertThat(page.locator("#page-title")).hasText("Production Orders");
-        assertThat(page.locator("a[href='/inventory/production/create']")).hasText("Buat Order Produksi");
+        assertThat(page.locator("#page-title")).hasText("Production orders");
+        assertThat(page.locator("a[href='/inventory/production/create']")).hasText("New order");
 
         Locator draftCells = orderRow(draft).locator("td");
         assertThat(draftCells.nth(0)).hasText(draft.getOrderNumber());
         assertThat(draftCells.nth(1)).hasText("16 Mar 2026");
         assertThat(draftCells.nth(2).locator("div")).hasText(new String[]{f.bom.getCode(), f.finished.getName()});
-        assertThat(draftCells.nth(3)).hasText("8.00 pcs");
+        assertThat(draftCells.nth(3)).hasText("8,00 pcs");
         assertThat(draftCells.nth(4)).hasText("Draft");
         assertThat(draftCells.nth(5)).hasText("-");
         assertThat(page.locator("[data-testid='order-detail-link-" + draft.getOrderNumber() + "']"))
                 .hasAttribute("href", "/inventory/production/" + draft.getId());
 
         Locator completedCells = orderRow(completed).locator("td");
-        assertThat(completedCells.nth(3)).hasText("4.00 pcs");
-        assertThat(completedCells.nth(4)).hasText("Selesai");
-        assertThat(completedCells.nth(5)).hasText("Rp 37,000");
+        assertThat(completedCells.nth(3)).hasText("4,00 pcs");
+        assertThat(completedCells.nth(4)).hasText("Done");
+        assertThat(completedCells.nth(5)).hasText("Rp 37.000");
     }
 
     @Test
-    @DisplayName("Should filter orders by each status through the dropdown and show all with 'Semua Status'")
+    @DisplayName("Should filter orders by each status through the dropdown and show all with 'All statuses'")
     void shouldFilterOrdersByStatus() {
         Fixture f = fixture();
         ProductionOrder draft = createOrder(f.bom, "4", null);
@@ -161,13 +158,12 @@ class ProductionOrderControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/inventory/production");
         waitForPageLoad();
         assertThat(page.locator("#production-status-filter option")).hasText(new String[]{
-                "Semua Status", "Draft", "Sedang Diproses", "Selesai", "Dibatalkan"});
+                "All statuses", "Draft", "Started", "Done", "Cancelled"});
 
         Map<String, ProductionOrder> byStatus = Map.of(
                 "DRAFT", draft, "IN_PROGRESS", inProgress, "COMPLETED", completed, "CANCELLED", cancelled);
         for (var entry : byStatus.entrySet()) {
             page.locator("#production-status-filter").selectOption(entry.getKey());
-            page.locator("form[action='/inventory/production'] button[type='submit']").click();
             waitForPageLoad();
 
             assertThat(page).hasURL(baseUrl() + "/inventory/production?status=" + entry.getKey());
@@ -181,7 +177,6 @@ class ProductionOrderControllerFunctionalTest extends PlaywrightTestBase {
         }
 
         page.locator("#production-status-filter").selectOption("");
-        page.locator("form[action='/inventory/production'] button[type='submit']").click();
         waitForPageLoad();
         for (ProductionOrder order : mine) {
             assertThat(orderRow(order)).hasCount(1);
@@ -204,7 +199,7 @@ class ProductionOrderControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("a[href='/inventory/production/create']").click();
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Buat Production Order");
+        assertThat(page.locator("#page-title")).hasText("New production order");
         assertThat(page.locator("#bomId")).hasValue("");
         assertThat(page.locator("#quantity")).hasValue("");
         assertThat(page.locator("#orderDate")).hasValue("");
@@ -225,22 +220,22 @@ class ProductionOrderControllerFunctionalTest extends PlaywrightTestBase {
         ProductionOrder order = orders.getFirst();
         assertThat(page).hasURL(baseUrl() + "/inventory/production");
         assertThat(page.getByTestId("flash-success"))
-                .hasText("Production order " + order.getOrderNumber() + " berhasil dibuat");
+                .hasText("Production order " + order.getOrderNumber() + " created");
         assertSavedDraftOrder(order);
 
         page.locator("[data-testid='order-detail-link-" + order.getOrderNumber() + "']").click();
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Production Order: " + order.getOrderNumber());
+        assertThat(page.locator("#page-title")).hasText("Production order " + order.getOrderNumber());
         assertThat(page.getByTestId("order-number")).hasText(order.getOrderNumber());
         assertThat(page.getByTestId("order-status-draft")).hasText("Draft");
-        assertThat(page.getByTestId("order-date")).hasText("16 Maret 2026");
+        assertThat(page.getByTestId("order-date")).hasText("16 Mar 2026");
         assertThat(page.getByTestId("bom-name")).hasText(f.bom.getCode() + " - " + f.bom.getName());
         assertThat(page.getByTestId("product-name")).hasText(f.finished.getCode() + " - " + f.finished.getName());
-        assertThat(info("Jumlah Produksi")).hasText("8.00 pcs");
-        assertThat(info("Target Selesai")).hasText("23 Maret 2026");
-        assertThat(info("Catatan")).hasText("Batch pagi");
-        assertThat(info("Dibuat oleh")).hasText("admin");
-        assertThat(page.locator("dt:text-is('Tanggal Selesai')")).hasCount(0);
+        assertThat(info("Quantity to make")).hasText("8,00 pcs");
+        assertThat(info("Target date")).hasText("23 Mar 2026");
+        assertThat(info("Notes")).hasText("Batch pagi");
+        assertThat(info("Created by")).hasText("admin");
+        assertThat(page.locator("dt:text-is('Done date')")).hasCount(0);
         assertThat(page.getByTestId("order-total-cost")).hasCount(0);
         assertDraftRequirementsAndActions(f);
     }
@@ -260,13 +255,13 @@ class ProductionOrderControllerFunctionalTest extends PlaywrightTestBase {
 
     private void assertDraftRequirementsAndActions(Fixture f) {
         assertThat(requirementRows().nth(0).locator("td")).hasText(new String[]{
-                "1", f.flour.getCode(), f.flour.getName(), "2.50", "5.00", "kg"});
+                "1", f.flour.getCode(), f.flour.getName(), "2,50", "5,00", "kg"}, new LocatorAssertions.HasTextOptions().setUseInnerText(true));
         assertThat(requirementRows().nth(1).locator("td")).hasText(new String[]{
-                "2", f.butter.getCode(), f.butter.getName(), "1.00", "2.00", "kg"});
+                "2", f.butter.getCode(), f.butter.getName(), "1,00", "2,00", "kg"}, new LocatorAssertions.HasTextOptions().setUseInnerText(true));
         assertThat(page.locator("a:text-is('Edit')")).isVisible();
-        assertThat(page.locator("#form-start button")).hasText("Mulai Produksi");
-        assertThat(page.locator("#form-cancel button")).hasText("Batalkan");
-        assertThat(page.locator("#form-delete button")).hasText("Hapus");
+        assertThat(page.locator("#form-start button")).hasText("Start production");
+        assertThat(page.locator("#form-cancel button")).hasText("Cancel order");
+        assertThat(page.locator("#form-delete button")).hasText("Delete");
         assertThat(page.locator("#form-complete")).hasCount(0);
     }
 
@@ -310,7 +305,7 @@ class ProductionOrderControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("a:text-is('Edit')").click();
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Edit Production Order");
+        assertThat(page.locator("#page-title")).hasText("Edit production order");
         assertThat(page.locator("input[name='id']")).hasValue(order.getId().toString());
         assertThat(page.locator("#bomId")).hasValue(f.bom.getId().toString());
         assertEquals(0, new BigDecimal("8").compareTo(new BigDecimal(page.locator("#quantity").inputValue())));
@@ -327,7 +322,7 @@ class ProductionOrderControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/inventory/production");
-        assertThat(page.getByTestId("flash-success")).hasText("Production order berhasil diperbarui");
+        assertThat(page.getByTestId("flash-success")).hasText("Production order saved");
         ProductionOrder updated = orderRepository.findByIdWithBom(order.getId()).orElseThrow();
         assertEquals(order.getOrderNumber(), updated.getOrderNumber());
         assertEquals(otherBom.getId(), updated.getBillOfMaterial().getId());
@@ -350,8 +345,8 @@ class ProductionOrderControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/inventory/production/" + tooBig.getId());
         waitForPageLoad();
-        page.onceDialog(dialog -> dialog.accept());
         page.locator("#form-start button").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
         assertThat(page).hasURL(baseUrl() + "/inventory/production/" + tooBig.getId());
         assertThat(page.getByTestId("flash-error")).hasText("Stok komponen " + f.flour.getCode()
@@ -361,23 +356,21 @@ class ProductionOrderControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/inventory/production/" + order.getId());
         waitForPageLoad();
-        page.onceDialog(dialog -> {
-            assertEquals("Mulai produksi? Pastikan semua komponen tersedia.", dialog.message());
-            dialog.dismiss();
-        });
         page.locator("#form-start button").click();
-        waitForPageLoad();
+        assertThat(page.locator("#n-confirm")).containsText("Start production?");
+        page.keyboard().press("Escape");
+        assertThat(page.locator("#n-confirm")).isHidden();
         assertEquals(ProductionOrderStatus.DRAFT, status(order));
 
-        page.onceDialog(dialog -> dialog.accept());
         page.locator("#form-start button").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/inventory/production/" + order.getId());
         assertThat(page.getByTestId("flash-success"))
-                .hasText("Production order " + order.getOrderNumber() + " sedang diproses");
-        assertThat(page.getByTestId("order-status-in-progress")).hasText("Sedang Diproses");
-        assertThat(page.locator("#form-complete button")).hasText("Selesaikan Produksi");
+                .hasText("Production order " + order.getOrderNumber() + " started");
+        assertThat(page.getByTestId("order-status-in-progress")).hasText("Started");
+        assertThat(page.locator("#form-complete button")).hasText("Finish production");
         assertThat(page.locator("#form-cancel")).isVisible();
         assertThat(page.locator("#form-start")).hasCount(0);
         assertThat(page.locator("#form-delete")).hasCount(0);
@@ -398,28 +391,25 @@ class ProductionOrderControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/inventory/production/" + order.getId());
         waitForPageLoad();
-        page.onceDialog(dialog -> {
-            assertEquals("Selesaikan produksi? Komponen akan dikurangi dari stok dan produk jadi akan ditambahkan.",
-                    dialog.message());
-            dialog.dismiss();
-        });
         page.locator("#form-complete button").click();
-        waitForPageLoad();
+        assertThat(page.locator("#n-confirm")).containsText("Finish production?");
+        page.keyboard().press("Escape");
+        assertThat(page.locator("#n-confirm")).isHidden();
         assertEquals(ProductionOrderStatus.IN_PROGRESS, status(order));
         assertInitialStock(f);
 
-        page.onceDialog(dialog -> dialog.accept());
         page.locator("#form-complete button").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/inventory/production/" + order.getId());
         assertThat(page.getByTestId("flash-success")).hasText("Production order " + order.getOrderNumber()
-                + " selesai. Total biaya: Rp 75,000, Harga pokok per unit: Rp 9,375.00");
-        assertThat(page.getByTestId("order-status-completed")).hasText("Selesai");
-        assertThat(page.getByTestId("order-total-cost")).hasText("Rp 75,000");
-        assertThat(page.getByTestId("order-quantity")).hasText("8.00 pcs");
-        assertThat(page.getByTestId("order-unit-cost")).hasText("Rp 9,375.00");
-        assertThat(info("Diselesaikan oleh")).hasText("admin");
+                + " finished. Total cost: Rp 75.000, cost per unit: Rp 9.375,00");
+        assertThat(page.getByTestId("order-status-completed")).hasText("Done");
+        assertThat(page.getByTestId("order-total-cost")).hasText("Rp 75.000");
+        assertThat(page.getByTestId("order-quantity")).hasText("8,00 pcs");
+        assertThat(page.getByTestId("order-unit-cost")).hasText("Rp 9.375,00");
+        assertThat(info("Done by")).hasText("admin");
         assertThat(page.locator("#form-start, #form-complete, #form-cancel, #form-delete")).hasCount(0);
         assertThat(page.locator("a:text-is('Edit')")).hasCount(0);
 
@@ -468,8 +458,8 @@ class ProductionOrderControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/inventory/production/" + order.getId());
         waitForPageLoad();
-        page.onceDialog(dialog -> dialog.accept());
         page.locator("#form-complete button").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
 
         assertThat(page.getByTestId("flash-error")).containsText("Not enough stock for " + f.butter.getCode());
@@ -495,7 +485,7 @@ class ProductionOrderControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/inventory/production/" + order.getId() + "/edit");
         waitForPageLoad();
         assertThat(page).hasURL(baseUrl() + "/inventory/production/" + order.getId());
-        assertThat(page.getByTestId("flash-error")).hasText("Hanya order dengan status DRAFT yang dapat diubah");
+        assertThat(page.getByTestId("flash-error")).hasText("You can edit only a draft order");
         String csrf = csrf();
 
         APIResponse save = postForm("/inventory/production/save", orderForm(csrf, order.getId(), f.bom.getId(), "99"));
@@ -541,25 +531,23 @@ class ProductionOrderControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/inventory/production/" + draft.getId());
         waitForPageLoad();
-        page.onceDialog(dialog -> {
-            assertEquals("Yakin ingin membatalkan order ini?", dialog.message());
-            dialog.dismiss();
-        });
         page.locator("#form-cancel button").click();
-        waitForPageLoad();
+        assertThat(page.locator("#n-confirm")).containsText("Cancel this order?");
+        page.keyboard().press("Escape");
+        assertThat(page.locator("#n-confirm")).isHidden();
         assertEquals(ProductionOrderStatus.DRAFT, status(draft));
 
         for (ProductionOrder order : List.of(draft, inProgress)) {
             navigateTo("/inventory/production/" + order.getId());
             waitForPageLoad();
-            page.onceDialog(dialog -> dialog.accept());
             page.locator("#form-cancel button").click();
+            page.locator("#n-confirm [data-confirm-ok]").click();
             waitForPageLoad();
 
             assertThat(page).hasURL(baseUrl() + "/inventory/production/" + order.getId());
             assertThat(page.getByTestId("flash-success"))
-                    .hasText("Production order " + order.getOrderNumber() + " dibatalkan");
-            assertThat(page.getByTestId("order-status-cancelled")).hasText("Dibatalkan");
+                    .hasText("Production order " + order.getOrderNumber() + " cancelled");
+            assertThat(page.getByTestId("order-status-cancelled")).hasText("Cancelled");
             assertThat(page.locator("#form-start, #form-complete, #form-cancel, #form-delete")).hasCount(0);
             assertThat(page.locator("a:text-is('Edit')")).hasCount(0);
             assertEquals(ProductionOrderStatus.CANCELLED, status(order));
@@ -578,20 +566,18 @@ class ProductionOrderControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/inventory/production/" + draft.getId());
         waitForPageLoad();
-        page.onceDialog(dialog -> {
-            assertEquals("Yakin ingin menghapus order ini?", dialog.message());
-            dialog.dismiss();
-        });
         page.locator("#form-delete button").click();
-        waitForPageLoad();
+        assertThat(page.locator("#n-confirm")).containsText("Delete this order?");
+        page.keyboard().press("Escape");
+        assertThat(page.locator("#n-confirm")).isHidden();
         assertTrue(orderRepository.findById(draft.getId()).isPresent());
 
-        page.onceDialog(dialog -> dialog.accept());
         page.locator("#form-delete button").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/inventory/production");
-        assertThat(page.getByTestId("flash-success")).hasText("Production order berhasil dihapus");
+        assertThat(page.getByTestId("flash-success")).hasText("Production order deleted");
         assertThat(orderRow(draft)).hasCount(0);
         assertTrue(orderRepository.findById(draft.getId()).isEmpty());
 
@@ -612,7 +598,7 @@ class ProductionOrderControllerFunctionalTest extends PlaywrightTestBase {
             navigateTo(path);
             waitForPageLoad();
             assertThat(page).hasURL(baseUrl() + "/inventory/production");
-            assertThat(page.getByTestId("flash-error")).hasText("Production order tidak ditemukan");
+            assertThat(page.getByTestId("flash-error")).hasText("Production order not found");
         }
     }
 
@@ -808,7 +794,7 @@ class ProductionOrderControllerFunctionalTest extends PlaywrightTestBase {
     }
 
     private Locator requirementRows() {
-        return page.locator("h2:text-is('Komponen yang Dibutuhkan') + div tbody tr");
+        return page.locator("h2:text-is('Components needed') + div tbody tr");
     }
 
     private FormData orderForm(String csrf, UUID id, UUID bomId, String quantity) {

@@ -1,280 +1,120 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/main :: layout(${asset.id != null} ? 'Edit Aset' : 'Aset Baru', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
+      th:replace="~{layouts/main :: layout(${asset.id != null} ? 'Edit equipment' : 'New equipment', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
 <head>
-    <title th:text="${asset.id != null} ? 'Edit Aset' : 'Aset Baru'">Aset</title>
+    <title>Equipment</title>
 </head>
 <body>
-    <h1 id="page-title" th:text="${asset.id != null} ? 'Edit Aset' : 'Aset Baru'">Aset</h1>
+    <div id="page-head" class="n-head">
+        <a data-back class="n-back" th:href="${asset.id != null} ? @{/assets/{id}(id=${asset.id})} : @{/stock/equipment}"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg>Back</a>
+        <h1 id="page-title" th:text="${asset.id != null} ? 'Edit equipment' : 'New equipment'">Equipment</h1>
+    </div>
 
-    <section class="max-w-4xl">
-        <div class="bg-white rounded-lg shadow p-6">
-            <form th:action="${asset.id != null} ? @{/assets/{id}(id=${asset.id})} : @{/assets/new}"
-                  th:object="${asset}"
-                  method="post" class="space-y-6">
+    <section class="n-narrow">
+        <form th:action="${asset.id != null} ? @{/assets/{id}(id=${asset.id})} : @{/assets/new}" th:object="${asset}" method="post" class="n-stack">
+            <div th:if="${#fields.hasErrors('*')}" class="n-notice n-bad" role="alert">
+                <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#warning-circle"/></svg>
+                <ul><li th:each="err : ${#fields.errors('*')}" th:text="${err}">Error</li></ul>
+            </div>
 
-                <!-- Validation Errors -->
-                <div th:if="${#fields.hasErrors('*')}" class="p-4 bg-red-50 border border-red-200 rounded-lg">
-                    <p class="text-sm text-red-600 font-medium">Terdapat kesalahan:</p>
-                    <ul class="mt-2 text-sm text-red-600 list-disc list-inside">
-                        <li th:each="err : ${#fields.errors('*')}" th:text="${err}">Error</li>
-                    </ul>
-                </div>
-
-                <!-- Basic Information Section -->
-                <div class="border-b pb-6">
-                    <h3 class="text-lg font-medium text-gray-900 mb-4">Informasi Dasar</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <!-- Asset Code -->
-                        <div>
-                            <label for="assetCode" class="block text-sm font-medium text-gray-700 mb-1">Kode Aset *</label>
-                            <input type="text" id="assetCode" th:field="*{assetCode}"
-                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                                   th:classappend="${#fields.hasErrors('assetCode')} ? 'border-red-500' : ''"
-                                   placeholder="AST-001" required>
-                            <p th:if="${#fields.hasErrors('assetCode')}" th:errors="*{assetCode}" class="mt-1 text-sm text-red-500"></p>
-                        </div>
-
-                        <!-- Name -->
-                        <div>
-                            <label for="name" class="block text-sm font-medium text-gray-700 mb-1">Nama Aset *</label>
-                            <input type="text" id="name" th:field="*{name}"
-                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                                   th:classappend="${#fields.hasErrors('name')} ? 'border-red-500' : ''"
-                                   placeholder="Laptop HP Pavilion" required>
-                            <p th:if="${#fields.hasErrors('name')}" th:errors="*{name}" class="mt-1 text-sm text-red-500"></p>
-                        </div>
-
-                        <!-- Category -->
-                        <div>
-                            <label for="category" class="block text-sm font-medium text-gray-700 mb-1">Kategori *</label>
-                            <select id="category" th:field="*{category}"
-                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                                    th:classappend="${#fields.hasErrors('category')} ? 'border-red-500' : ''"
-                                    required>
-                                <option value="">-- Pilih Kategori --</option>
-                                <option th:each="cat : ${categories}"
-                                        th:value="${cat.id}"
-                                        th:text="${cat.name + ' (' + cat.usefulLifeYears + ' tahun)'}">Kategori</option>
-                            </select>
-                            <p th:if="${#fields.hasErrors('category')}" th:errors="*{category}" class="mt-1 text-sm text-red-500"></p>
-                        </div>
-
-                        <!-- Funding Account (bank/AP credited on acquisition DRAFT) -->
-                        <div x-data="accountPicker"
-                             th:data-field-name="'fundingAccount'"
-                             th:data-initial-id="*{fundingAccount}"
-                             th:data-initial-label="*{fundingAccountLabel}">
-                            <label for="fundingAccount" class="block text-sm font-medium text-gray-700 mb-1">Sumber Dana Pembelian *</label>
-                            <div class="relative">
-                                <input type="text" id="fundingAccount" x-model="label"
-                                       @input.debounce.300ms="search()" @focus="focusPicker()" @click.away="open = false"
-                                       autocomplete="off"
-                                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                                       placeholder="Ketik kode atau nama akun..." required>
-                                <input type="hidden" name="fundingAccount" :value="selectedId">
-                                <div x-show="open &amp;&amp; results.length > 0"
-                                     class="absolute z-10 mt-1 w-full bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-auto">
-                                    <template x-for="a in results" :key="a.id">
-                                        <button type="button" @click="select(a)"
-                                                data-testid="account-picker-result"
-                                                class="block w-full text-left px-3 py-2 text-sm hover:bg-primary-50">
-                                            <span class="font-medium" x-text="a.code"></span>
-                                            <span class="text-gray-500"> — </span>
-                                            <span x-text="a.name"></span>
-                                        </button>
-                                    </template>
-                                </div>
+            <div class="n-section">
+                <h2>Basics</h2>
+                <div class="n-group n-form">
+                    <div class="n-form-grid">
+<label class="n-field"><span class="n-label">Code</span>
+                        <input type="text" id="assetCode" th:field="*{assetCode}" class="n-input" placeholder="AST-001" required><span class="n-error" th:if="${#fields.hasErrors('assetCode')}" th:errors="*{assetCode}"></span></label>
+<label class="n-field"><span class="n-label">Name</span>
+                        <input type="text" id="name" th:field="*{name}" class="n-input" placeholder="HP Pavilion laptop" required><span class="n-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span></label>
+<label class="n-field"><span class="n-label">Category</span>
+                        <select id="category" th:field="*{category}" class="n-select" required>
+                            <option value="">Choose a category</option>
+                            <option th:each="cat : ${categories}" th:value="${cat.id}" th:text="|${cat.name} (${cat.usefulLifeYears} years)|">Category</option>
+                        </select><span class="n-error" th:if="${#fields.hasErrors('category')}" th:errors="*{category}"></span></label>
+<label class="n-field"><span class="n-label">Location</span>
+                        <input type="text" id="location" th:field="*{location}" class="n-input" placeholder="Head office"></label>
+                    </div>
+                    <div class="n-field" x-data="accountPicker" th:data-field-name="'fundingAccount'" th:data-initial-id="*{fundingAccount}" th:data-initial-label="*{fundingAccountLabel}">
+                        <label for="fundingAccount" class="n-label">Paid from</label>
+                        <div class="relative">
+                            <input type="text" id="fundingAccount" x-model="label" @input.debounce.300ms="search()" @focus="focusPicker()" @click.away="open = false"
+                                   autocomplete="off" class="n-input" placeholder="Type a code or name" required>
+                            <input type="hidden" name="fundingAccount" :value="selectedId">
+                            <div x-show="open &amp;&amp; results.length > 0" class="absolute z-10 mt-1 w-full max-h-60 overflow-auto rounded-group border border-line bg-surface">
+                                <template x-for="a in results" :key="a.id">
+                                    <button type="button" @click="select(a)" data-testid="account-picker-result" class="block w-full px-3 py-2.5 text-left hover:bg-primary-soft">
+                                        <span class="font-medium num" x-text="a.code"></span>
+                                        <span x-text="a.name"></span>
+                                    </button>
+                                </template>
                             </div>
-                            <p class="mt-1 text-xs text-gray-500">Akun bank/hutang yang dikredit saat jurnal pembelian DRAFT diposting.</p>
                         </div>
+                        <span class="n-hint">The bank or debt account that is credited when you post the purchase draft.</span>
+                    </div>
+                    <label class="n-check"><input type="checkbox" id="autoPost" th:field="*{autoPost}"> Post depreciation automatically</label>
+                    <p class="n-hint">On: the monthly run posts the journal. Off: the line waits for your approval.</p>
+<label class="n-field"><span class="n-label">Description</span>
+                        <textarea id="description" th:field="*{description}" rows="2" class="n-textarea"></textarea></label>
+                </div>
+            </div>
 
-                        <!-- Auto-post depreciation -->
-                        <div class="flex items-start gap-2 pt-6">
-                            <input type="checkbox" id="autoPost" th:field="*{autoPost}"
-                                   class="mt-1 rounded border-gray-300 text-primary-600">
-                            <label for="autoPost" class="text-sm text-gray-700">
-                                Posting penyusutan otomatis
-                                <p class="text-xs text-gray-500">Jika dicentang, scheduler bulanan langsung memposting jurnal penyusutan; jika tidak, entri tetap PENDING untuk persetujuan.</p>
-                            </label>
-                        </div>
-
-                        <!-- Location -->
-                        <div>
-                            <label for="location" class="block text-sm font-medium text-gray-700 mb-1">Lokasi</label>
-                            <input type="text" id="location" th:field="*{location}"
-                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                                   placeholder="Kantor Pusat">
-                        </div>
-
-                        <!-- Description -->
-                        <div class="md:col-span-2">
-                            <label for="description" class="block text-sm font-medium text-gray-700 mb-1">Deskripsi</label>
-                            <textarea id="description" th:field="*{description}" rows="2"
-                                      class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                                      placeholder="Deskripsi aset"></textarea>
-                        </div>
+            <div class="n-section">
+                <h2>Purchase</h2>
+                <div class="n-group n-form">
+                    <div class="n-form-grid">
+<label class="n-field"><span class="n-label">Purchase date</span>
+                        <input type="date" id="purchaseDate" th:field="*{purchaseDate}" class="n-input" required><span class="n-error" th:if="${#fields.hasErrors('purchaseDate')}" th:errors="*{purchaseDate}"></span></label>
+<div class="n-field"><label class="n-label" for="purchaseCost">Purchase cost</label>
+                        <span class="n-money"><span>Rp</span><input type="number" id="purchaseCost" th:field="*{purchaseCost}" class="n-input" data-money min="0" step="1" placeholder="0" required></span><span class="n-error" th:if="${#fields.hasErrors('purchaseCost')}" th:errors="*{purchaseCost}"></span></div>
+<label class="n-field"><span class="n-label">Supplier</span>
+                        <input type="text" id="supplier" th:field="*{supplier}" class="n-input" ></label>
+<label class="n-field"><span class="n-label">Invoice number</span>
+                        <input type="text" id="invoiceNumber" th:field="*{invoiceNumber}" class="n-input" ></label>
+<label class="n-field"><span class="n-label">Serial number</span>
+                        <input type="text" id="serialNumber" th:field="*{serialNumber}" class="n-input" ></label>
+<label class="n-field"><span class="n-label">Brand</span>
+                        <input type="text" id="brand" th:field="*{brand}" class="n-input" ></label>
+<label class="n-field"><span class="n-label">Model</span>
+                        <input type="text" id="model" th:field="*{model}" class="n-input" ></label>
+<label class="n-field"><span class="n-label">Held by</span>
+                        <input type="text" id="custodian" th:field="*{custodian}" class="n-input" placeholder="Person or unit"></label>
+<label class="n-field"><span class="n-label">Condition</span>
+                        <select id="condition" th:field="*{condition}" class="n-select">
+                            <option value="">Not set</option>
+                            <option th:each="c : ${conditions}" th:value="${c.name()}" th:text="${@ui.label(c)}">Good</option>
+                        </select></label>
                     </div>
                 </div>
+            </div>
 
-                <!-- Purchase Information Section -->
-                <div class="border-b pb-6">
-                    <h3 class="text-lg font-medium text-gray-900 mb-4">Informasi Pembelian</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <!-- Purchase Date -->
-                        <div>
-                            <label for="purchaseDate" class="block text-sm font-medium text-gray-700 mb-1">Tanggal Pembelian *</label>
-                            <input type="date" id="purchaseDate" th:field="*{purchaseDate}"
-                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                                   th:classappend="${#fields.hasErrors('purchaseDate')} ? 'border-red-500' : ''"
-                                   required>
-                            <p th:if="${#fields.hasErrors('purchaseDate')}" th:errors="*{purchaseDate}" class="mt-1 text-sm text-red-500"></p>
-                        </div>
-
-                        <!-- Purchase Cost -->
-                        <div>
-                            <label for="purchaseCost" class="block text-sm font-medium text-gray-700 mb-1">Nilai Perolehan *</label>
-                            <input type="number" id="purchaseCost" th:field="*{purchaseCost}"
-                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                                   th:classappend="${#fields.hasErrors('purchaseCost')} ? 'border-red-500' : ''"
-                                   placeholder="10000000" min="0" step="1" required>
-                            <p th:if="${#fields.hasErrors('purchaseCost')}" th:errors="*{purchaseCost}" class="mt-1 text-sm text-red-500"></p>
-                        </div>
-
-                        <!-- Supplier -->
-                        <div>
-                            <label for="supplier" class="block text-sm font-medium text-gray-700 mb-1">Supplier</label>
-                            <input type="text" id="supplier" th:field="*{supplier}"
-                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                                   placeholder="PT Toko Komputer">
-                        </div>
-
-                        <!-- Invoice Number -->
-                        <div>
-                            <label for="invoiceNumber" class="block text-sm font-medium text-gray-700 mb-1">Nomor Faktur</label>
-                            <input type="text" id="invoiceNumber" th:field="*{invoiceNumber}"
-                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                                   placeholder="INV-2025-001">
-                        </div>
-
-                        <!-- Serial Number -->
-                        <div>
-                            <label for="serialNumber" class="block text-sm font-medium text-gray-700 mb-1">Nomor Seri</label>
-                            <input type="text" id="serialNumber" th:field="*{serialNumber}"
-                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                                   placeholder="SN123456789">
-                        </div>
-
-                        <div>
-                            <label for="brand" class="block text-sm font-medium text-gray-700 mb-1">Merek</label>
-                            <input type="text" id="brand" th:field="*{brand}"
-                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                                   placeholder="Lenovo">
-                        </div>
-
-                        <div>
-                            <label for="model" class="block text-sm font-medium text-gray-700 mb-1">Model</label>
-                            <input type="text" id="model" th:field="*{model}"
-                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                                   placeholder="ThinkPad T14">
-                        </div>
-
-                        <div>
-                            <label for="custodian" class="block text-sm font-medium text-gray-700 mb-1">Pemegang</label>
-                            <input type="text" id="custodian" th:field="*{custodian}"
-                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                                   placeholder="Nama orang atau unit">
-                        </div>
-
-                        <div>
-                            <label for="condition" class="block text-sm font-medium text-gray-700 mb-1">Kondisi</label>
-                            <select id="condition" th:field="*{condition}"
-                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500">
-                                <option value="">-- Belum diisi --</option>
-                                <option th:each="c : ${conditions}" th:value="${c.name()}" th:text="${c.indonesianName}">Baik</option>
-                            </select>
-                        </div>
+            <div class="n-section">
+                <h2>Depreciation</h2>
+                <div class="n-group n-form">
+                    <div class="n-form-grid">
+<label class="n-field"><span class="n-label">Start date</span>
+                        <input type="date" id="depreciationStartDate" th:field="*{depreciationStartDate}" class="n-input" required><span class="n-error" th:if="${#fields.hasErrors('depreciationStartDate')}" th:errors="*{depreciationStartDate}"></span></label>
+<label class="n-field"><span class="n-label">Method</span>
+                        <select id="depreciationMethod" th:field="*{depreciationMethod}" class="n-select" required>
+                            <option value="STRAIGHT_LINE">Straight line</option>
+                            <option value="DECLINING_BALANCE">Declining balance</option>
+                        </select></label>
+<label class="n-field"><span class="n-label">Useful life (months)</span>
+                        <input type="number" id="usefulLifeMonths" th:field="*{usefulLifeMonths}" class="n-input" min="1" max="600" required><span class="n-hint">48 months = 4 years</span><span class="n-error" th:if="${#fields.hasErrors('usefulLifeMonths')}" th:errors="*{usefulLifeMonths}"></span></label>
+<div class="n-field"><label class="n-label" for="residualValue">Residual value</label>
+                        <span class="n-money"><span>Rp</span><input type="number" id="residualValue" th:field="*{residualValue}" class="n-input" data-money min="0" step="1" placeholder="0" required></span><span class="n-hint">Value left after the last month</span><span class="n-error" th:if="${#fields.hasErrors('residualValue')}" th:errors="*{residualValue}"></span></div>
+<label class="n-field"><span class="n-label">Rate (%)</span>
+                        <input type="number" id="depreciationRate" th:field="*{depreciationRate}" class="n-input" min="0" max="100" step="0.01"><span class="n-hint">Needed for Declining balance</span></label>
                     </div>
+<label class="n-field"><span class="n-label">Notes</span>
+                        <textarea id="notes" th:field="*{notes}" rows="2" class="n-textarea"></textarea></label>
                 </div>
+            </div>
 
-                <!-- Depreciation Section -->
-                <div class="border-b pb-6">
-                    <h3 class="text-lg font-medium text-gray-900 mb-4">Pengaturan Penyusutan</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <!-- Depreciation Start Date -->
-                        <div>
-                            <label for="depreciationStartDate" class="block text-sm font-medium text-gray-700 mb-1">Tanggal Mulai Penyusutan *</label>
-                            <input type="date" id="depreciationStartDate" th:field="*{depreciationStartDate}"
-                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                                   th:classappend="${#fields.hasErrors('depreciationStartDate')} ? 'border-red-500' : ''"
-                                   required>
-                            <p th:if="${#fields.hasErrors('depreciationStartDate')}" th:errors="*{depreciationStartDate}" class="mt-1 text-sm text-red-500"></p>
-                        </div>
-
-                        <!-- Depreciation Method -->
-                        <div>
-                            <label for="depreciationMethod" class="block text-sm font-medium text-gray-700 mb-1">Metode Penyusutan *</label>
-                            <select id="depreciationMethod" th:field="*{depreciationMethod}"
-                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                                    required>
-                                <option value="STRAIGHT_LINE">Garis Lurus (Straight Line)</option>
-                                <option value="DECLINING_BALANCE">Saldo Menurun (Declining Balance)</option>
-                            </select>
-                        </div>
-
-                        <!-- Useful Life -->
-                        <div>
-                            <label for="usefulLifeMonths" class="block text-sm font-medium text-gray-700 mb-1">Umur Ekonomis (bulan) *</label>
-                            <input type="number" id="usefulLifeMonths" th:field="*{usefulLifeMonths}"
-                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                                   th:classappend="${#fields.hasErrors('usefulLifeMonths')} ? 'border-red-500' : ''"
-                                   min="1" max="600" required>
-                            <p th:if="${#fields.hasErrors('usefulLifeMonths')}" th:errors="*{usefulLifeMonths}" class="mt-1 text-sm text-red-500"></p>
-                            <p class="mt-1 text-xs text-gray-500">Contoh: 48 bulan = 4 tahun</p>
-                        </div>
-
-                        <!-- Residual Value -->
-                        <div>
-                            <label for="residualValue" class="block text-sm font-medium text-gray-700 mb-1">Nilai Residu *</label>
-                            <input type="number" id="residualValue" th:field="*{residualValue}"
-                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                                   th:classappend="${#fields.hasErrors('residualValue')} ? 'border-red-500' : ''"
-                                   placeholder="0" min="0" step="1" required>
-                            <p th:if="${#fields.hasErrors('residualValue')}" th:errors="*{residualValue}" class="mt-1 text-sm text-red-500"></p>
-                            <p class="mt-1 text-xs text-gray-500">Nilai sisa setelah habis masa penyusutan</p>
-                        </div>
-
-                        <!-- Depreciation Rate (for declining balance) -->
-                        <div>
-                            <label for="depreciationRate" class="block text-sm font-medium text-gray-700 mb-1">Tarif Penyusutan (%)</label>
-                            <input type="number" id="depreciationRate" th:field="*{depreciationRate}"
-                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                                   placeholder="25" min="0" max="100" step="0.01">
-                            <p class="mt-1 text-xs text-gray-500">Wajib diisi untuk metode Saldo Menurun</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Notes -->
-                <div>
-                    <label for="notes" class="block text-sm font-medium text-gray-700 mb-1">Catatan</label>
-                    <textarea id="notes" th:field="*{notes}" rows="2"
-                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                              placeholder="Catatan tambahan"></textarea>
-                </div>
-
-                <!-- Actions -->
-                <div class="flex items-center justify-end gap-3 pt-4 border-t">
-                    <a th:href="${asset.id != null} ? @{/assets/{id}(id=${asset.id})} : @{/assets}"
-                       class="px-4 py-2 text-gray-600 hover:text-gray-900">Batal</a>
-                    <button id="btn-simpan" type="submit"
-                            class="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
-                        Simpan
-                    </button>
-                </div>
-            </form>
-        </div>
+            <div class="n-form-foot">
+                <a th:href="${asset.id != null} ? @{/assets/{id}(id=${asset.id})} : @{/stock/equipment}" class="n-btn n-btn-ghost">Cancel</a>
+                <button id="btn-simpan" type="submit" class="n-btn n-btn-primary">Save equipment</button>
+            </div>
+        </form>
     </section>
 </body>
 </html>

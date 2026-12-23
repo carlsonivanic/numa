@@ -86,10 +86,10 @@ class AgingReportTest extends PlaywrightTestBase {
         navigateTo("/reports/aging/receivables?asOfDate=" + AS_OF);
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Umur Piutang");
+        assertThat(page.locator("#page-title")).hasText("Customers who pay late");
         assertThat(page.locator("#asOfDate")).hasValue(AS_OF.toString());
-        assertThat(page.locator("[data-testid='aging-receivables'] h2 + p")).hasText("Per tanggal 30 Juni 2088");
-        assertRow(client.getCode(), client.getName(), "1,110,000", "1,500,000", "3,000,000", "4,000,000", "5,000,000", "14,610,000");
+        assertThat(page.locator("#report-date")).hasText("As of 30 Jun 2088");
+        assertRow(client.getCode(), client.getName(), "1.110.000", "1.500.000", "3.000.000", "4.000.000", "5.000.000", "14.610.000");
         assertThat(row(settled.getCode())).hasCount(0);
         assertTotals(agingReportService.generateReceivablesAging(AS_OF));
     }
@@ -109,7 +109,7 @@ class AgingReportTest extends PlaywrightTestBase {
         navigateTo("/reports/aging/receivables?asOfDate=" + AS_OF);
         waitForPageLoad();
 
-        assertRow(client.getCode(), client.getName(), "100,000", "200,000", "700,000", "1,100,000", "700,000", "2,800,000");
+        assertRow(client.getCode(), client.getName(), "100.000", "200.000", "700.000", "1.100.000", "700.000", "2.800.000");
     }
 
     @Test
@@ -122,16 +122,17 @@ class AgingReportTest extends PlaywrightTestBase {
 
         navigateTo("/reports/aging/receivables?asOfDate=" + AS_OF);
         waitForPageLoad();
-        assertRow(client.getCode(), client.getName(), "1,000,000", "2,000,000", "0", "4,000,000", "0", "7,000,000");
+        assertRow(client.getCode(), client.getName(), "1.000.000", "2.000.000", "0", "4.000.000", "0", "7.000.000");
 
         LocalDate later = AS_OF.plusMonths(1);
+        page.locator("#period-select").selectOption("custom");
         page.locator("#asOfDate").fill(later.toString());
         page.locator("#btn-generate").click();
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/reports/aging/receivables?asOfDate=" + later);
         assertThat(page.locator("#asOfDate")).hasValue(later.toString());
-        assertRow(client.getCode(), client.getName(), "0", "1,000,000", "2,000,000", "0", "4,000,000", "7,000,000");
+        assertRow(client.getCode(), client.getName(), "0", "1.000.000", "2.000.000", "0", "4.000.000", "7.000.000");
         assertTotals(agingReportService.generateReceivablesAging(later));
     }
 
@@ -153,35 +154,29 @@ class AgingReportTest extends PlaywrightTestBase {
         navigateTo("/reports/aging/payables?asOfDate=" + AS_OF);
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Umur Hutang");
+        assertThat(page.locator("#page-title")).hasText("Bills you pay late");
         assertThat(page.locator("#asOfDate")).hasValue(AS_OF.toString());
-        assertRow(vendor.getCode(), vendor.getName(), "1,110,000", "1,500,000", "2,500,000", "0", "3,000,000", "8,110,000");
+        assertRow(vendor.getCode(), vendor.getName(), "1.110.000", "1.500.000", "2.500.000", "0", "3.000.000", "8.110.000");
         assertTotals(agingReportService.generatePayablesAging(AS_OF));
     }
 
     @Test
-    @DisplayName("Sidebar links open both aging reports as of today")
-    void shouldOpenAgingReportsFromSidebar() {
+    @DisplayName("Both aging reports open as of today")
+    void shouldOpenAgingReportsAsOfToday() {
         String today = LocalDate.now().toString();
-        String heading = "Per tanggal " + LocalDate.now().format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.of("id", "ID")));
+        String heading = "As of " + LocalDate.now().format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH));
 
-        navigateTo("/dashboard");
-        waitForPageLoad();
-        page.locator("#nav-group-laporan").click();
-        page.locator("#nav-aging-receivables").click();
+        navigateTo("/reports/aging/receivables");
         waitForPageLoad();
         assertThat(page).hasURL(baseUrl() + "/reports/aging/receivables");
-        assertThat(page.locator("#page-title")).hasText("Umur Piutang");
+        assertThat(page.locator("#page-title")).hasText("Customers who pay late");
         assertThat(page.locator("#asOfDate")).hasValue(today);
-        assertThat(page.locator("[data-testid='aging-receivables'] h2 + p")).hasText(heading);
+        assertThat(page.locator("#report-date")).hasText(heading);
 
-        navigateTo("/dashboard");
-        waitForPageLoad();
-        page.locator("#nav-group-laporan").click();
-        page.locator("#nav-aging-payables").click();
+        navigateTo("/reports/aging/payables");
         waitForPageLoad();
         assertThat(page).hasURL(baseUrl() + "/reports/aging/payables");
-        assertThat(page.locator("#page-title")).hasText("Umur Hutang");
+        assertThat(page.locator("#page-title")).hasText("Bills you pay late");
         assertThat(page.locator("#asOfDate")).hasValue(today);
     }
 
@@ -212,11 +207,11 @@ class AgingReportTest extends PlaywrightTestBase {
         AgingBucket totals = report.totals();
         String[] expected = {rp(totals.current()), rp(totals.days1to30()), rp(totals.days31to60()),
                 rp(totals.days61to90()), rp(totals.over90()), rp(totals.total())};
-        assertThat(page.locator("[data-testid='aging-summary'] p.font-mono")).hasText(expected);
+        assertThat(page.locator("[data-testid='aging-summary'] dd")).hasText(expected);
         assertThat(page.locator("[data-testid='aging-table'] tfoot td:not(:first-child)")).hasText(expected);
     }
 
     private static String rp(BigDecimal amount) {
-        return "Rp " + new DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(Locale.US)).format(amount);
+        return "Rp " + new DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(Locale.of("id", "ID"))).format(amount);
     }
 }

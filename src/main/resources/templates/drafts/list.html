@@ -1,55 +1,30 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/main :: layout('Draft Transaksi', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
-<head>
-    <title>Draft Transaksi</title>
-</head>
+      th:replace="~{layouts/main :: layout('Receipt drafts', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
+<head><title>Receipt drafts</title></head>
 <body>
-    <h1 id="page-title">Draft Transaksi</h1>
+    <div id="page-head" class="n-head">
+        <h1 id="page-title">Receipt drafts</h1>
+    </div>
 
-    <section id="drafts-list-content" class="h-full flex flex-col">
-        <!-- Header Actions -->
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4 flex-shrink-0">
-            <!-- Filters Row -->
-            <form id="filter-form" th:action="@{/drafts}" method="get"
-                  hx-get="/drafts"
-                  hx-target="#draft-table"
-                  hx-swap="outerHTML"
-                  hx-push-url="true"
-                  class="flex flex-wrap items-center gap-2">
-                <!-- Status Filter -->
-                <label for="filter-status" class="sr-only">Filter status</label>
-                <select id="filter-status" name="status"
-                        hx-get="/drafts"
-                        hx-target="#draft-table"
-                        hx-swap="outerHTML"
-                        hx-push-url="true"
-                        hx-include="#filter-form"
-                        class="px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
-                    <option value="">Semua Status</option>
-                    <option th:each="s : ${statuses}" th:value="${s.name()}"
-                            th:text="${s.name() == 'PENDING' ? 'Menunggu Review' : (s.name() == 'APPROVED' ? 'Disetujui' : (s.name() == 'REJECTED' ? 'Ditolak' : 'Auto-Approved'))}"
+    <section id="drafts-list-content" class="n-stack">
+        <th:block th:replace="~{fragments/kit :: flash}"></th:block>
+        <div class="flex flex-wrap items-center gap-3">
+            <form id="filter-form" th:action="@{/drafts}" method="get" class="w-full md:w-60"
+                  hx-get="/drafts" hx-target="#draft-table" hx-swap="outerHTML" hx-push-url="true">
+                <label class="sr-only" for="filter-status">Status</label>
+                <select id="filter-status" name="status" class="n-select"
+                        hx-get="/drafts" hx-target="#draft-table" hx-swap="outerHTML" hx-push-url="true" hx-include="#filter-form">
+                    <option value="">All statuses</option>
+                    <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${@ui.label('DraftStatus.' + s.name())}"
                             th:selected="${selectedStatus == s.name()}">Status</option>
                 </select>
-
-                <button type="submit" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
-                    Filter
-                </button>
+                <noscript><button type="submit" class="n-btn">Show</button></noscript>
             </form>
-
-            <!-- Pending Badge -->
-            <div th:if="${pendingCount > 0}" class="flex items-center">
-                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-yellow-100 text-yellow-800">
-                    <svg aria-hidden="true" class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
-                    <span th:text="${pendingCount}">0</span> menunggu review
-                </span>
-            </div>
+            <span th:if="${pendingCount > 0}" class="n-status n-warn" th:text="|${pendingCount} waiting for review|">1 waiting for review</span>
         </div>
 
-        <!-- Draft Table -->
         <th:block th:insert="~{fragments/draft-table :: table}"/>
     </section>
 </body>

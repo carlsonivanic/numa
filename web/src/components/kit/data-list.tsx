@@ -134,7 +134,7 @@ export function DataList<T>({
                     key={c.key}
                     scope="col"
                     className={cn(
-                      'sticky top-14 z-10 h-10 border-b border-line bg-surface px-4 text-caption font-medium whitespace-nowrap text-muted first:rounded-tl-lg last:rounded-tr-lg',
+                      'sticky top-0 z-10 h-10 border-b border-line bg-surface px-4 text-caption font-medium whitespace-nowrap text-muted first:rounded-tl-lg last:rounded-tr-lg',
                       c.align === 'right' && 'text-right',
                       tight(c),
                       c.className,

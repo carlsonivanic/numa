@@ -1,101 +1,94 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/main :: layout('Rantai Pajak Penjualan', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout('Sales tax chain', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
 <head>
-    <title>Rantai Pajak Penjualan</title>
+    <title>Sales tax chain</title>
 </head>
 <body>
-    <h1 id="page-title">Rantai Pajak Penjualan</h1>
-
-    <section class="space-y-6" data-testid="sales-tax-chain-report">
-        <form th:action="@{/sales-tax-chain}" method="get" class="flex items-center gap-2">
-            <label for="masa" class="text-sm font-medium text-gray-700">Masa</label>
-            <input type="month" id="masa" name="masa" th:value="${masa}" class="px-3 py-2 border border-gray-300 rounded-lg text-sm">
-            <button type="submit" id="btn-filter-masa" class="px-3 py-2 border border-gray-300 rounded-lg text-sm">Tampilkan</button>
+    <div id="page-head" class="n-head">
+        <h1 id="page-title">Sales tax chain</h1>
+    </div>
+    <section class="n-stack" data-testid="sales-tax-chain-report">
+        <p class="text-caption text-muted">Checks that each sale has its Faktur (tax invoice) and Bupot (proof of tax the customer withheld).</p>
+        <form th:action="@{/sales-tax-chain}" method="get">
+            <div th:replace="~{fragments/kit :: month('masa', ${masa})}"></div>
         </form>
 
-        <div class="bg-white rounded-lg shadow p-4 overflow-x-auto">
-            <h2 class="text-sm font-semibold text-gray-900 mb-3">Rekonsiliasi Pendapatan ke DPP SPT Masa PPN</h2>
-            <table class="min-w-full text-sm" id="table-recon">
-                <thead><tr><th class="pb-2 pr-4 text-left text-xs font-medium text-gray-500">Uraian</th><th class="pb-2 text-right text-xs font-medium text-gray-500">Jumlah (Rp)</th></tr></thead>
-                <tbody>
-                <tr class="font-medium">
-                    <td class="py-2 pr-4">Pendapatan terposting pada masa ini</td>
-                    <td class="py-2 text-right" id="recon-revenue" th:text="${#numbers.formatDecimal(recon.bookedRevenue(), 1, 'POINT', 0, 'COMMA')}">0</td>
-                </tr>
-                <th:block th:each="line : ${recon.lines()}">
-                    <tr class="border-t" th:id="|recon-line-${line.type().name()}|">
-                        <td class="py-2 pr-4" th:text="${line.type().indonesianName}">Baris</td>
-                        <td class="py-2 text-right" data-col="amount" th:text="${#numbers.formatDecimal(line.amount(), 1, 'POINT', 0, 'COMMA')}">0</td>
+        <div class="n-section" th:with="fx=${recon.taxEffects()}">
+            <h2>Exceptions up to the end of this month</h2>
+            <div class="n-group">
+                <p th:if="${#lists.isEmpty(exceptions)}" id="exceptions-empty" class="n-pad text-muted">No exceptions.</p>
+                <table th:unless="${#lists.isEmpty(exceptions)}" class="n-table" id="table-exceptions" aria-label="Exceptions">
+                    <thead><tr><th scope="col">Date</th><th scope="col">Problem</th><th scope="col">Invoice</th><th scope="col">Entry</th><th scope="col">Number</th><th scope="col" class="n-num">Amount</th></tr></thead>
+                    <tbody>
+                    <tr th:each="e : ${exceptions}" th:attr="data-type=${e.type().name()}">
+                        <td th:text="${@ui.date(e.date())}">1 Dec 2026</td>
+                        <td data-slot="title" th:text="${@ui.label(e.type())}">-</td>
+                        <td data-slot="sub"><span class="n-phone-only" th:text="|${@ui.date(e.date())} |"></span><a th:if="${e.invoiceNumber() != null}" class="text-primary" th:href="@{/sales/invoice/{n}(n=${e.invoiceId()})}" th:text="${e.invoiceNumber()}">INV</a></td>
+                        <td data-slot="meta"><a th:if="${e.transactionId() != null}" class="text-primary" th:href="@{/money(tx=${e.transactionId()})}" th:text="${e.transactionNumber()}">TRX</a></td>
+                        <td th:text="${e.reference()}">-</td>
+                        <td data-slot="value" class="n-num" data-col="amount" th:text="${@ui.money(e.amount())}">Rp 0</td>
                     </tr>
-                    <tr th:each="item : ${line.items()}" class="text-xs text-gray-500" th:attr="data-line=${line.type().name()}">
-                        <td class="py-1 pr-4 pl-4">
-                            <a th:if="${item.invoiceNumber() != null}" class="text-primary-600 hover:underline"
-                               th:href="@{/invoices/{n}(n=${item.invoiceNumber()})}" th:text="${item.invoiceNumber()}">INV</a>
-                            <a th:if="${item.invoiceNumber() == null}" class="text-primary-600 hover:underline"
-                               th:href="@{/transactions/{id}(id=${item.transactionId()})}" th:text="${item.transactionNumber()}">TRX</a>
-                            <span th:if="${item.fakturNumbers() != null}" th:text="|Faktur ${item.fakturNumbers()}|">Faktur</span>
-                            <span th:text="|Pendapatan ${#numbers.formatDecimal(item.revenue(), 1, 'POINT', 0, 'COMMA')}, DPP ${#numbers.formatDecimal(item.dpp(), 1, 'POINT', 0, 'COMMA')}|">Nilai</span>
-                        </td>
-                        <td class="py-1 text-right" th:text="${#numbers.formatDecimal(item.amount(), 1, 'POINT', 0, 'COMMA')}">0</td>
-                    </tr>
-                </th:block>
-                <tr class="border-t font-medium">
-                    <td class="py-2 pr-4">DPP SPT Masa PPN (faktur bernomor, tanggal faktur pada masa ini, transaksi terposting)</td>
-                    <td class="py-2 text-right" id="recon-dpp" th:text="${#numbers.formatDecimal(recon.sptDpp(), 1, 'POINT', 0, 'COMMA')}">0</td>
-                </tr>
-                </tbody>
-            </table>
-            <p th:if="${recon.exportDifference().signum() != 0}" id="recon-export-warning" class="mt-3 text-sm text-amber-700"
-               th:text="|Ekspor e-Faktur memuat DPP ${#numbers.formatDecimal(recon.exportedDpp(), 1, 'POINT', 0, 'COMMA')}, selisih ${#numbers.formatDecimal(recon.exportDifference(), 1, 'POINT', 0, 'COMMA')}. Ekspor memilih baris berdasarkan tanggal transaksi dan memuat baris tanpa nomor faktur.|">Peringatan</p>
-        </div>
-
-        <div class="bg-white rounded-lg shadow p-4 overflow-x-auto">
-            <h2 class="text-sm font-semibold text-gray-900 mb-3">Efek PPN dan PPh 23</h2>
-            <table class="min-w-full text-sm" id="table-effects">
-                <thead><tr><th class="pb-2 pr-4 text-left text-xs font-medium text-gray-500">Uraian</th><th class="pb-2 text-right text-xs font-medium text-gray-500">Jumlah (Rp)</th></tr></thead>
-                <tbody>
-                <tr><td class="py-2 pr-4">DPP SPT Masa PPN</td><td class="py-2 text-right" th:text="${#numbers.formatDecimal(recon.sptDpp(), 1, 'POINT', 0, 'COMMA')}">0</td></tr>
-                <tr class="border-t"><td class="py-2 pr-4">PPN per faktur</td><td class="py-2 text-right" id="effect-ppn" th:text="${#numbers.formatDecimal(recon.taxEffects().ppnPerFaktur(), 1, 'POINT', 0, 'COMMA')}">0</td></tr>
-                <tr class="border-t font-medium"><td class="py-2 pr-4">Nilai faktur (DPP + PPN)</td><td class="py-2 text-right" id="effect-invoice-value" th:text="${#numbers.formatDecimal(recon.taxEffects().invoiceValue(), 1, 'POINT', 0, 'COMMA')}">0</td></tr>
-                <tr class="border-t"><td class="py-2 pr-4">PPh 23 per bukti potong</td><td class="py-2 text-right" id="effect-pph23" th:text="${#numbers.formatDecimal(recon.taxEffects().pph23PerBupot(), 1, 'POINT', 0, 'COMMA')}">0</td></tr>
-                <tr class="border-t font-medium"><td class="py-2 pr-4">Nilai setelah PPh 23</td><td class="py-2 text-right" id="effect-net" th:text="${#numbers.formatDecimal(recon.taxEffects().netOfPph23(), 1, 'POINT', 0, 'COMMA')}">0</td></tr>
-                <tr class="border-t"><td class="py-2 pr-4">PPN Keluaran di buku besar</td><td class="py-2 text-right" id="effect-ppn-ledger" th:text="${#numbers.formatDecimal(recon.taxEffects().ppnPerLedger(), 1, 'POINT', 0, 'COMMA')}">0</td></tr>
-                <tr class="border-t"><td class="py-2 pr-4">Selisih PPN faktur dan buku besar</td><td class="py-2 text-right" id="effect-ppn-diff" th:text="${#numbers.formatDecimal(recon.taxEffects().ppnDifference(), 1, 'POINT', 0, 'COMMA')}">0</td></tr>
-                <tr class="border-t"><td class="py-2 pr-4">PPh 23 dipotong menurut penerimaan</td><td class="py-2 text-right" id="effect-pph23-receipts" th:text="${#numbers.formatDecimal(recon.taxEffects().pph23PerReceipts(), 1, 'POINT', 0, 'COMMA')}">0</td></tr>
-                <tr class="border-t"><td class="py-2 pr-4">Kredit Pajak PPh 23 di buku besar</td><td class="py-2 text-right" id="effect-pph23-ledger" th:text="${#numbers.formatDecimal(recon.taxEffects().pph23PerLedger(), 1, 'POINT', 0, 'COMMA')}">0</td></tr>
-                <tr class="border-t"><td class="py-2 pr-4">Selisih PPh 23 bukti potong dan buku besar</td><td class="py-2 text-right" id="effect-pph23-diff" th:text="${#numbers.formatDecimal(recon.taxEffects().pph23Difference(), 1, 'POINT', 0, 'COMMA')}">0</td></tr>
-                </tbody>
-            </table>
-            <div class="mt-3 text-sm text-gray-600" id="recon-filings">
-                <p th:if="${#lists.isEmpty(recon.filings())}">SPT Masa PPN masa ini belum tercatat di Register Pelaporan Pajak.</p>
-                <p th:each="f : ${recon.filings()}"
-                   th:text="|SPT Masa PPN pembetulan ${f.pembetulanNo()}: ${f.status().indonesianName}${f.bpeNumber() != null ? ', BPE ' + f.bpeNumber() : ''}|">Status</p>
+                    </tbody>
+                </table>
             </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow p-4 overflow-x-auto">
-            <h2 class="text-sm font-semibold text-gray-900 mb-3">Pengecualian sampai Akhir Masa Ini</h2>
-            <p th:if="${#lists.isEmpty(exceptions)}" id="exceptions-empty" class="text-sm text-gray-500">Tidak ada pengecualian.</p>
-            <table th:unless="${#lists.isEmpty(exceptions)}" class="min-w-full text-sm" id="table-exceptions">
-                <thead><tr class="text-left text-gray-500">
-                    <th class="py-2 pr-4">Tanggal</th><th class="py-2 pr-4">Jenis</th><th class="py-2 pr-4">Invoice</th>
-                    <th class="py-2 pr-4">Transaksi</th><th class="py-2 pr-4">Nomor</th><th class="py-2 text-right">Nilai</th>
-                </tr></thead>
-                <tbody>
-                <tr th:each="e : ${exceptions}" class="border-t" th:attr="data-type=${e.type().name()}">
-                    <td class="py-2 pr-4" th:text="${#temporals.format(e.date(), 'dd/MM/yyyy')}">-</td>
-                    <td class="py-2 pr-4" th:text="${e.type().indonesianName}">-</td>
-                    <td class="py-2 pr-4"><a th:if="${e.invoiceNumber() != null}" class="text-primary-600 hover:underline"
-                           th:href="@{/invoices/{n}(n=${e.invoiceNumber()})}" th:text="${e.invoiceNumber()}">INV</a></td>
-                    <td class="py-2 pr-4"><a th:if="${e.transactionId() != null}" class="text-primary-600 hover:underline"
-                           th:href="@{/transactions/{id}(id=${e.transactionId()})}" th:text="${e.transactionNumber()}">TRX</a></td>
-                    <td class="py-2 pr-4" th:text="${e.reference()}">-</td>
-                    <td class="py-2 text-right" data-col="amount" th:text="${#numbers.formatDecimal(e.amount(), 1, 'POINT', 0, 'COMMA')}">0</td>
-                </tr>
-                </tbody>
-            </table>
+        <div class="n-section">
+            <h2>Revenue to DPP in the monthly PPN return</h2>
+            <div class="n-group divide-y divide-line" id="table-recon">
+                <dl class="n-kv"><div><dt>Revenue posted this month</dt><dd id="recon-revenue" th:text="${@ui.money(recon.bookedRevenue())}">Rp 0</dd></div></dl>
+                <div th:each="line : ${recon.lines()}">
+                    <div th:id="|recon-line-${line.type().name()}|" class="flex justify-between gap-3 px-4 py-2.5"
+                         th:classappend="${line.amount().signum() == 0} ? 'text-muted'">
+                        <span th:text="${@ui.label(line.type())}">Line</span>
+                        <span class="num shrink-0" data-col="amount" th:text="${@ui.money(line.amount())}">Rp 0</span>
+                    </div>
+                    <details th:unless="${#lists.isEmpty(line.items())}" class="px-4 pb-2">
+                        <summary class="n-btn n-btn-link n-sm" th:text="|Show ${#lists.size(line.items())} ${#lists.size(line.items()) == 1 ? 'entry' : 'entries'}|">Show 2 entries</summary>
+                        <ul class="divide-y divide-line text-caption">
+                            <li th:each="item : ${line.items()}" class="flex justify-between gap-3 py-2" th:attr="data-line=${line.type().name()}">
+                                <span class="min-w-0">
+                                    <a th:if="${item.invoiceNumber() != null}" class="text-primary" th:href="@{/sales/invoice/{n}(n=${item.invoiceId()})}" th:text="${item.invoiceNumber()}">INV</a>
+                                    <a th:if="${item.invoiceNumber() == null}" class="text-primary" th:href="@{/money(tx=${item.transactionId()})}" th:text="${item.transactionNumber()}">TRX</a>
+                                    <span class="block text-muted" th:if="${item.fakturNumbers() != null}" th:text="|Faktur ${item.fakturNumbers()}|">Faktur</span>
+                                    <span class="block text-muted" th:text="|Revenue ${@ui.money(item.revenue())}, DPP ${@ui.money(item.dpp())}|">Values</span>
+                                </span>
+                                <span class="num shrink-0" th:text="${@ui.money(item.amount())}">Rp 0</span>
+                            </li>
+                        </ul>
+                    </details>
+                </div>
+                <dl class="n-kv"><div class="n-total"><dt>DPP in the PPN return</dt><dd id="recon-dpp" th:text="${@ui.money(recon.sptDpp())}">Rp 0</dd></div></dl>
+            </div>
+            <p class="mt-2 px-1 text-caption text-muted">DPP is the price that PPN is counted on. Counted: numbered Faktur dated in this month with a posted entry.</p>
+            <div th:if="${recon.exportDifference().signum() != 0}" id="recon-export-warning" class="n-notice n-warn mt-2">
+                <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#warning-circle"/></svg><span th:text="|The e-Faktur export holds DPP ${@ui.money(recon.exportedDpp())}, a difference of ${@ui.money(recon.exportDifference())}. The export picks lines by entry date and includes lines without a Faktur number.|">Warning</span>
+            </div>
+        </div>
+
+        <div class="n-section" th:with="fx=${recon.taxEffects()}">
+            <h2>PPN and PPh 23 effect</h2>
+            <div class="n-group" id="table-effects">
+                <dl class="n-kv">
+                    <div><dt>DPP in the PPN return</dt><dd th:text="${@ui.money(recon.sptDpp())}">Rp 0</dd></div>
+                    <div><dt>PPN on Faktur</dt><dd id="effect-ppn" th:text="${@ui.money(fx.ppnPerFaktur())}">Rp 0</dd></div>
+                    <div><dt>Invoice value (DPP + PPN)</dt><dd id="effect-invoice-value" th:text="${@ui.money(fx.invoiceValue())}">Rp 0</dd></div>
+                    <div><dt>PPh 23 on Bupot</dt><dd id="effect-pph23" th:text="${@ui.money(fx.pph23PerBupot())}">Rp 0</dd></div>
+                    <div><dt>Value after PPh 23</dt><dd id="effect-net" th:text="${@ui.money(fx.netOfPph23())}">Rp 0</dd></div>
+                    <div><dt>PPN out in the books</dt><dd id="effect-ppn-ledger" th:text="${@ui.money(fx.ppnPerLedger())}">Rp 0</dd></div>
+                    <div><dt>PPN difference, Faktur and books</dt><dd id="effect-ppn-diff" th:classappend="${fx.ppnDifference().signum() != 0} ? 'text-bad'" th:text="${@ui.money(fx.ppnDifference())}">Rp 0</dd></div>
+                    <div><dt>PPh 23 withheld on receipts</dt><dd id="effect-pph23-receipts" th:text="${@ui.money(fx.pph23PerReceipts())}">Rp 0</dd></div>
+                    <div><dt>PPh 23 tax credit in the books</dt><dd id="effect-pph23-ledger" th:text="${@ui.money(fx.pph23PerLedger())}">Rp 0</dd></div>
+                    <div><dt>PPh 23 difference, Bupot and books</dt><dd id="effect-pph23-diff" th:classappend="${fx.pph23Difference().signum() != 0} ? 'text-bad'" th:text="${@ui.money(fx.pph23Difference())}">Rp 0</dd></div>
+                </dl>
+            </div>
+            <div class="mt-2 px-1 text-caption text-muted" id="recon-filings">
+                <p th:if="${#lists.isEmpty(recon.filings())}">The PPN return of this month is not in the filing register yet.</p>
+                <p th:each="f : ${recon.filings()}" th:text="|PPN return, correction ${f.pembetulanNo()}: ${@ui.label(f.status())}${f.bpeNumber() != null ? ', BPE ' + f.bpeNumber() : ''}|">Status</p>
+            </div>
         </div>
     </section>
 </body>

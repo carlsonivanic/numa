@@ -47,7 +47,7 @@ public class ContractService {
 
     private Contract loadContract(UUID id) {
         return contractRepository.findWithParties(id)
-                .orElseThrow(() -> new EntityNotFoundException("Kontrak tidak ditemukan: " + id));
+                .orElseThrow(() -> new EntityNotFoundException("Contract not found: " + id));
     }
 
     @Transactional(readOnly = true)
@@ -61,9 +61,9 @@ public class ContractService {
     }
 
     public Contract create(ContractData data, String username) {
-        String number = requireText(data.contractNumber(), "Nomor kontrak wajib diisi");
+        String number = requireText(data.contractNumber(), "Enter the contract number");
         if (contractRepository.existsByContractNumber(number)) {
-            throw new IllegalStateException("Nomor kontrak " + number + " sudah terdaftar");
+            throw new IllegalStateException("Contract number " + number + " is already used");
         }
         Contract contract = new Contract();
         contract.setCreatedBy(username);
@@ -75,14 +75,14 @@ public class ContractService {
 
     public Contract update(UUID id, ContractData data) {
         Contract contract = loadContract(id);
-        String number = requireText(data.contractNumber(), "Nomor kontrak wajib diisi");
+        String number = requireText(data.contractNumber(), "Enter the contract number");
         if (contractRepository.existsByContractNumberAndIdNot(number, id)) {
-            throw new IllegalStateException("Nomor kontrak " + number + " sudah terdaftar");
+            throw new IllegalStateException("Contract number " + number + " is already used");
         }
         boolean counterpartyChanged = !java.util.Objects.equals(data.clientId(), contract.getClient() != null ? contract.getClient().getId() : null)
                 || !java.util.Objects.equals(data.vendorId(), contract.getVendor() != null ? contract.getVendor().getId() : null);
         if (counterpartyChanged && !invoiceRepository.findByContractId(id).isEmpty()) {
-            throw new IllegalStateException("Pihak kontrak tidak dapat diubah selama ada invoice yang tertaut");
+            throw new IllegalStateException("Remove the linked invoices before you change the customer or vendor");
         }
         apply(contract, data, number);
         return contractRepository.save(contract);
@@ -100,15 +100,15 @@ public class ContractService {
     public void linkInvoice(UUID contractId, String invoiceNumber) {
         Contract contract = loadContract(contractId);
         if (contract.getClient() == null) {
-            throw new IllegalStateException("Invoice hanya dapat ditautkan ke kontrak klien");
+            throw new IllegalStateException("You can link invoices to customer contracts only");
         }
-        Invoice invoice = invoiceRepository.findByInvoiceNumber(requireText(invoiceNumber, "Nomor invoice wajib diisi"))
-                .orElseThrow(() -> new EntityNotFoundException("Invoice " + invoiceNumber.trim() + " tidak ditemukan"));
+        Invoice invoice = invoiceRepository.findByInvoiceNumber(requireText(invoiceNumber, "Enter the invoice number"))
+                .orElseThrow(() -> new EntityNotFoundException("Invoice " + invoiceNumber.trim() + " not found"));
         if (!invoice.getClient().getId().equals(contract.getClient().getId())) {
-            throw new IllegalStateException("Invoice " + invoice.getInvoiceNumber() + " milik klien lain");
+            throw new IllegalStateException("Invoice " + invoice.getInvoiceNumber() + " belongs to another customer");
         }
         if (invoice.getContract() != null && !invoice.getContract().getId().equals(contractId)) {
-            throw new IllegalStateException("Invoice " + invoice.getInvoiceNumber() + " sudah tertaut ke kontrak "
+            throw new IllegalStateException("Invoice " + invoice.getInvoiceNumber() + " is already linked to contract "
                     + invoice.getContract().getContractNumber());
         }
         invoice.setContract(contract);
@@ -117,9 +117,9 @@ public class ContractService {
 
     public void unlinkInvoice(UUID contractId, UUID invoiceId) {
         Invoice invoice = invoiceRepository.findById(invoiceId)
-                .orElseThrow(() -> new EntityNotFoundException("Invoice tidak ditemukan: " + invoiceId));
+                .orElseThrow(() -> new EntityNotFoundException("Invoice not found: " + invoiceId));
         if (invoice.getContract() == null || !invoice.getContract().getId().equals(contractId)) {
-            throw new IllegalStateException("Invoice " + invoice.getInvoiceNumber() + " tidak tertaut ke kontrak ini");
+            throw new IllegalStateException("Invoice " + invoice.getInvoiceNumber() + " is not linked to this contract");
         }
         invoice.setContract(null);
         invoiceRepository.save(invoice);
@@ -128,10 +128,10 @@ public class ContractService {
     public void linkTransaction(UUID contractId, String transactionNumber) {
         Contract contract = loadContract(contractId);
         Transaction transaction = transactionRepository.findByTransactionNumber(
-                        requireText(transactionNumber, "Nomor transaksi wajib diisi"))
-                .orElseThrow(() -> new EntityNotFoundException("Transaksi " + transactionNumber.trim() + " tidak ditemukan"));
+                        requireText(transactionNumber, "Enter the entry number"))
+                .orElseThrow(() -> new EntityNotFoundException("Entry " + transactionNumber.trim() + " not found"));
         if (transaction.getContract() != null && !transaction.getContract().getId().equals(contractId)) {
-            throw new IllegalStateException("Transaksi " + transaction.getTransactionNumber() + " sudah tertaut ke kontrak "
+            throw new IllegalStateException("Entry " + transaction.getTransactionNumber() + " is already linked to contract "
                     + transaction.getContract().getContractNumber());
         }
         transaction.setContract(contract);
@@ -140,9 +140,9 @@ public class ContractService {
 
     public void unlinkTransaction(UUID contractId, UUID transactionId) {
         Transaction transaction = transactionRepository.findById(transactionId)
-                .orElseThrow(() -> new EntityNotFoundException("Transaksi tidak ditemukan: " + transactionId));
+                .orElseThrow(() -> new EntityNotFoundException("Entry not found: " + transactionId));
         if (transaction.getContract() == null || !transaction.getContract().getId().equals(contractId)) {
-            throw new IllegalStateException("Transaksi " + transaction.getTransactionNumber() + " tidak tertaut ke kontrak ini");
+            throw new IllegalStateException("Entry " + transaction.getTransactionNumber() + " is not linked to this contract");
         }
         transaction.setContract(null);
         transactionRepository.save(transaction);
@@ -150,23 +150,23 @@ public class ContractService {
 
     private void apply(Contract contract, ContractData data, String number) {
         if ((data.clientId() == null) == (data.vendorId() == null)) {
-            throw new IllegalArgumentException("Pilih tepat satu pihak: klien atau vendor");
+            throw new IllegalArgumentException("Choose a customer or a vendor, not both");
         }
         if (data.startDate() == null) {
-            throw new IllegalArgumentException("Tanggal mulai wajib diisi");
+            throw new IllegalArgumentException("Enter the start date");
         }
         if (data.endDate() != null && data.endDate().isBefore(data.startDate())) {
-            throw new IllegalArgumentException("Tanggal berakhir sebelum tanggal mulai");
+            throw new IllegalArgumentException("The end date is before the start date");
         }
         if (data.contractValue() != null && data.contractValue().signum() < 0) {
-            throw new IllegalArgumentException("Nilai kontrak tidak boleh negatif");
+            throw new IllegalArgumentException("The contract value cannot be negative");
         }
         contract.setContractNumber(number);
-        contract.setTitle(requireText(data.title(), "Judul kontrak wajib diisi"));
+        contract.setTitle(requireText(data.title(), "Enter the title"));
         contract.setClient(data.clientId() == null ? null : clientRepository.findById(data.clientId())
-                .orElseThrow(() -> new EntityNotFoundException("Klien tidak ditemukan: " + data.clientId())));
+                .orElseThrow(() -> new EntityNotFoundException("Customer not found: " + data.clientId())));
         contract.setVendor(data.vendorId() == null ? null : vendorRepository.findById(data.vendorId())
-                .orElseThrow(() -> new EntityNotFoundException("Vendor tidak ditemukan: " + data.vendorId())));
+                .orElseThrow(() -> new EntityNotFoundException("Vendor not found: " + data.vendorId())));
         contract.setStartDate(data.startDate());
         contract.setEndDate(data.endDate());
         contract.setContractValue(data.contractValue());

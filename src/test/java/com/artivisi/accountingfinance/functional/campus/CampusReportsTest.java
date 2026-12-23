@@ -35,8 +35,7 @@ class CampusReportsTest extends CampusTestBase {
     void shouldShowTuitionRevenue() {
         loginAsAdmin();
         new IncomeStatementPage(page, baseUrl()).navigate("2024-07-01", "2024-07-31")
-                .verifyPageTitle()
-                .verifyReportTitle();
+                .verifyPageTitle();
 
         assertThat(page.locator(".revenue-row")).hasCount(2);
         assertThat(reportRow("revenue-row", "Pendapatan SPP").locator(".revenue-balance")).hasText("540.000.000");
@@ -69,7 +68,6 @@ class CampusReportsTest extends CampusTestBase {
         loginAsAdmin();
         new BalanceSheetPage(page, baseUrl()).navigate("2024-07-31")
                 .verifyPageTitle()
-                .verifyReportTitle()
                 .verifyBalanced();
 
         assertThat(page.locator(".asset-row")).hasCount(1);
@@ -146,6 +144,6 @@ class CampusReportsTest extends CampusTestBase {
     }
 
     private Locator cashFlowItem(String templateName) {
-        return page.locator("span.text-gray-700:text-is('" + templateName + "') + span");
+        return page.locator("dt:text-is('" + templateName + "') + dd");
     }
 }

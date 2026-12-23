@@ -295,10 +295,11 @@ class ServiceSettingsComprehensiveTest extends PlaywrightTestBase {
 
         navigateTo("/settings/bank-accounts");
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Rekening Bank");
-        Locator row = page.locator("#bank-table tr:has(td:text-is('" + account.getAccountNumber() + "'))");
-        assertThat(row.locator("td").nth(0)).containsText("Bank Daftar");
-        assertThat(row.locator("td").nth(2)).hasText("PT Rekening Uji");
+        assertThat(page.locator("#page-title")).hasText("Bank accounts");
+        Locator row = page.locator("#bank-table .n-row").filter(
+                new Locator.FilterOptions().setHasText(account.getAccountNumber()));
+        assertThat(row.locator(".n-row-title")).hasText("Bank Daftar");
+        assertThat(row.locator(".n-row-sub").first()).hasText(account.getAccountNumber() + " · PT Rekening Uji");
         assertThat(row.locator("a[href='/settings/bank-accounts/" + account.getId() + "/edit']")).hasText("Edit");
 
         APIResponse fragment = page.request().get(baseUrl() + "/settings/bank-accounts",
@@ -319,16 +320,18 @@ class ServiceSettingsComprehensiveTest extends PlaywrightTestBase {
 
         navigateTo("/settings/audit-logs");
         waitForPageLoad();
-        page.locator("#event-type-filter").selectOption("SETTINGS_CHANGE");
         page.locator("#username-filter").fill(actor.username());
+        page.locator("#filter-form summary").click();
+        page.locator("#event-type-filter").selectOption("SETTINGS_CHANGE");
         page.locator("#btn-apply").click();
         waitForPageLoad();
 
         Locator rows = page.locator("[data-testid='audit-log-row']");
         assertThat(rows).hasCount(1);
-        assertTrue(page.url().startsWith(baseUrl() + "/settings/audit-logs?eventType=SETTINGS_CHANGE&username="
-                + actor.username()), page.url());
-        assertThat(rows.first()).containsText("SETTINGS CHANGE");
+        assertTrue(page.url().startsWith(baseUrl() + "/settings/audit-logs?"), page.url());
+        assertTrue(page.url().contains("eventType=SETTINGS_CHANGE") && page.url().contains("username=" + actor.username()),
+                page.url());
+        assertThat(rows.first()).containsText("Settings changed");
         assertThat(rows.first()).containsText(actor.username());
         assertThat(rows.first()).containsText("Bank account created: " + actor.bankName() + " - ****"
                 + actor.accountNumber().substring(actor.accountNumber().length() - 4));
@@ -346,8 +349,8 @@ class ServiceSettingsComprehensiveTest extends PlaywrightTestBase {
 
         Locator rows = page.locator("[data-testid='audit-log-row']");
         assertThat(rows).hasCount(2);
-        assertThat(rows.nth(0)).containsText("SETTINGS CHANGE");
-        assertThat(rows.nth(1)).containsText("LOGIN SUCCESS");
+        assertThat(rows.nth(0)).containsText("Settings changed");
+        assertThat(rows.nth(1)).containsText("Signed in");
         assertThat(page.locator("#username-filter")).hasValue(actor.username());
     }
 
@@ -368,7 +371,7 @@ class ServiceSettingsComprehensiveTest extends PlaywrightTestBase {
                 + "&startDate=" + lastWeek + "&endDate=" + today.minusDays(1));
         waitForPageLoad();
         assertThat(page.locator("[data-testid='audit-log-row']")).hasCount(0);
-        assertThat(page.locator("[data-testid='audit-log-empty']")).containsText("Tidak ada audit log yang ditemukan");
+        assertThat(page.locator("[data-testid='audit-log-empty']")).containsText("No entries found");
     }
 
     @Test
@@ -379,16 +382,16 @@ class ServiceSettingsComprehensiveTest extends PlaywrightTestBase {
         navigateTo("/settings/audit-logs?username=" + actor.username() + "&size=1");
         waitForPageLoad();
         assertThat(page.locator("#total-entries")).hasText("2");
-        assertThat(page.locator("#audit-log-table")).containsText("Halaman 1 dari 2");
+        assertThat(page.locator("#audit-log-table")).containsText("Page 1 of 2");
         assertThat(page.locator("[data-testid='audit-log-row']")).hasCount(1);
-        assertThat(page.locator("[data-testid='audit-log-row']")).containsText("SETTINGS CHANGE");
+        assertThat(page.locator("[data-testid='audit-log-row']")).containsText("Settings changed");
 
         page.locator("#btn-next-page").click();
         waitForPageLoad();
 
-        assertThat(page.locator("#audit-log-table")).containsText("Halaman 2 dari 2");
+        assertThat(page.locator("#audit-log-table")).containsText("Page 2 of 2");
         assertThat(page.locator("[data-testid='audit-log-row']")).hasCount(1);
-        assertThat(page.locator("[data-testid='audit-log-row']")).containsText("LOGIN SUCCESS");
+        assertThat(page.locator("[data-testid='audit-log-row']")).containsText("Signed in");
         assertThat(page.locator("#btn-prev-page")).isVisible();
     }
 

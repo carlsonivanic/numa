@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<!-- The evidence texts that the service builds in Indonesian, shown in English. The API keeps them as they are. -->
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head><title>Evidence words</title></head>
+<body>
+<th:block th:fragment="note(n)"><th:block
+    th:text="${#strings.startsWith(n, 'Ada dokumen')} ? 'Some files have no proof type. Choose a type so that they count as proof.'
+        : (${#strings.endsWith(n, ' belum memiliki dokumen')} ? |Contract ${#strings.replace(#strings.replace(n, 'Kontrak ', ''), ' belum memiliki dokumen', '')} has no file| : ${n})"></th:block></th:block>
+<!-- "Akun 5.1 Name" or "Template Name" -->
+<th:block th:fragment="rule(r)"><th:block th:text="${#strings.startsWith(r, 'Akun ')} ? |Account ${#strings.substring(r, 5)}| : ${r}"></th:block></th:block>
+</body>
+</html>

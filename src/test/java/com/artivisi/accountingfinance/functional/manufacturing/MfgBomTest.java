@@ -21,11 +21,11 @@ class MfgBomTest extends PlaywrightTestBase {
         navigateTo("/inventory/bom");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Bill of Materials");
+        assertThat(page.locator("#page-title")).hasText("Recipes");
         assertThat(page.locator("[data-testid='bom-row-BOM-CRS'] td")).hasText(new String[]{
-                "BOM-CRS", "BOM Croissant", "Croissant", "24.00 pcs", "Aktif", "Detail Edit"});
+                "BOM-CRS", "BOM Croissant", "Croissant", "24,00 pcs", "Active", "View Edit"});
         assertThat(page.locator("[data-testid='bom-row-BOM-RBC'] td")).hasText(new String[]{
-                "BOM-RBC", "BOM Roti Bakar Coklat", "Roti Bakar Coklat", "20.00 pcs", "Aktif", "Detail Edit"});
+                "BOM-RBC", "BOM Roti Bakar Coklat", "Roti Bakar Coklat", "20,00 pcs", "Active", "View Edit"});
 
         takeManualScreenshot("coffee/bom-list");
     }
@@ -41,16 +41,16 @@ class MfgBomTest extends PlaywrightTestBase {
 
         assertThat(page.locator("[data-testid='bom-code']")).hasText("BOM-RBC");
         assertThat(page.locator("[data-testid='bom-product']")).hasText("ROTI-COKLAT - Roti Bakar Coklat");
-        assertThat(page.locator("[data-testid='bom-output-quantity']")).hasText("20.00 pcs");
-        assertThat(page.locator("dt:text-is('Deskripsi') + dd"))
+        assertThat(page.locator("[data-testid='bom-output-quantity']")).hasText("20,00 pcs");
+        assertThat(page.locator("dt:text-is('Description') + dd"))
                 .hasText("Resep produksi roti bakar coklat batch 20 pcs");
         assertThat(page.locator("tr[data-testid^='bom-component-row-']")).hasCount(6);
-        assertComponent(1, "TEPUNG-TERIGU", "Tepung Terigu", "2.50", "kg");
-        assertComponent(2, "BUTTER", "Butter", "1.00", "kg");
-        assertComponent(3, "TELUR", "Telur Ayam", "10.00", "butir");
-        assertComponent(4, "RAGI", "Ragi Instan", "8.00", "gram");
-        assertComponent(5, "GARAM", "Garam", "5.00", "gram");
-        assertComponent(6, "COKLAT", "Coklat Blok", "0.40", "kg");
+        assertComponent(1, "TEPUNG-TERIGU", "Tepung Terigu", "2,50", "kg");
+        assertComponent(2, "BUTTER", "Butter", "1,00", "kg");
+        assertComponent(3, "TELUR", "Telur Ayam", "10,00", "butir");
+        assertComponent(4, "RAGI", "Ragi Instan", "8,00", "gram");
+        assertComponent(5, "GARAM", "Garam", "5,00", "gram");
+        assertComponent(6, "COKLAT", "Coklat Blok", "0,40", "kg");
     }
 
     @Test
@@ -64,16 +64,16 @@ class MfgBomTest extends PlaywrightTestBase {
 
         assertThat(page.locator("[data-testid='bom-code']")).hasText("BOM-CRS");
         assertThat(page.locator("[data-testid='bom-product']")).hasText("CROISSANT - Croissant");
-        assertThat(page.locator("[data-testid='bom-output-quantity']")).hasText("24.00 pcs");
-        assertThat(page.locator("dt:text-is('Deskripsi') + dd"))
+        assertThat(page.locator("[data-testid='bom-output-quantity']")).hasText("24,00 pcs");
+        assertThat(page.locator("dt:text-is('Description') + dd"))
                 .hasText("Resep produksi croissant batch 24 pcs");
         assertThat(page.locator("tr[data-testid^='bom-component-row-']")).hasCount(6);
-        assertComponent(1, "TEPUNG-TERIGU", "Tepung Terigu", "3.00", "kg");
-        assertComponent(2, "BUTTER", "Butter", "1.50", "kg");
-        assertComponent(3, "TELUR", "Telur Ayam", "12.00", "butir");
-        assertComponent(4, "RAGI", "Ragi Instan", "10.00", "gram");
-        assertComponent(5, "GARAM", "Garam", "6.00", "gram");
-        assertComponent(6, "SUSU-SEGAR", "Susu Segar", "0.60", "liter");
+        assertComponent(1, "TEPUNG-TERIGU", "Tepung Terigu", "3,00", "kg");
+        assertComponent(2, "BUTTER", "Butter", "1,50", "kg");
+        assertComponent(3, "TELUR", "Telur Ayam", "12,00", "butir");
+        assertComponent(4, "RAGI", "Ragi Instan", "10,00", "gram");
+        assertComponent(5, "GARAM", "Garam", "6,00", "gram");
+        assertComponent(6, "SUSU-SEGAR", "Susu Segar", "0,60", "liter");
 
         takeManualScreenshot("coffee/bom-detail-croissant");
     }

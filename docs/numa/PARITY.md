@@ -3,7 +3,7 @@
 Every destination of the old sidebar (`git show 4f430a54:src/main/resources/templates/layouts/main.html`) and where it is now.
 
 - **Numa** = a native screen.
-- **Tools** = Settings > Tools (`/preferences/tools`) opens the server page. These pages are in Indonesian. Search (Ctrl+K) also finds them.
+- **Tools** = the Tools page (`/preferences/tools`, its own sidebar item; in More on phones) opens the server page. Search (Ctrl+K) also finds them.
 
 | Old page | Now |
 |---|---|
@@ -29,7 +29,7 @@ Every destination of the old sidebar (`git show 4f430a54:src/main/resources/temp
 | /projects | Numa `/sales/projects` |
 | /vendors | Numa `/purchases/vendors` |
 | /bills | Numa `/purchases` |
-| /reports | Numa `/insights/reports`; Tools "All reports (old pages)" and the single report pages |
+| /reports | Numa `/insights/reports`; Tools "All reports" and the single report pages |
 | /reports/aging/receivables | Numa `/sales/owed`; Tools |
 | /reports/aging/payables | Numa `/purchases/owe`; Tools |
 | /reports/tax-export | Numa `/taxes` (PPN, PPh); Tools "Tax export" |
@@ -39,7 +39,7 @@ Every destination of the old sidebar (`git show 4f430a54:src/main/resources/temp
 | /transactions/tax-details/bulk | Tools "Bulk tax details" |
 | /withholding | Tools "Withholding" |
 | /sales-tax-chain | Tools "Sales tax chain" |
-| /tax-audit, /tax-audit/archive | Tools "Tax audit workspace", "Tax document archive" |
+| /tax-audit, /tax-audit/cases, /tax-audit/archive | Tools "Tax audit workspace", "Tax audit cases", "Tax document archive" |
 | /tax-profile | Tools "Tax profile" |
 | /statements/shareholder | Tools "Shareholder statement" |
 | /analysis-reports | Tools "Analysis reports" |
@@ -57,8 +57,8 @@ Every destination of the old sidebar (`git show 4f430a54:src/main/resources/temp
 | /tags/types | Numa `/preferences/tags` (read); Tools "Tag types" (change) |
 | /fiscal-periods | Numa `/preferences/months`; Tools "Close checks" |
 | /settings | Numa `/preferences/company`, `/preferences/bank-accounts`; Tools "Export data", "Telegram", "About" |
-| /users | Numa `/preferences/users`; Tools "Users (old page)" |
-| /settings/mfa, /settings/devices, /settings/api-clients, /settings/import, /settings/data-subjects, /settings/audit-logs | Tools, group "System" |
+| /users | Numa `/preferences/users`; Tools "User details and passwords" |
+| /settings/mfa, /settings/devices, /settings/api-clients, /settings/import, /settings/data-subjects, /settings/audit-logs | Tools, groups "Security and access" and "Data and setup" |
 | /account/password | Account menu; Tools "Password" |
 | /roles | No page (the server returns 404). Roles are in `/preferences/users`. |
 | /settings/security | No page (the server returns 404). See "Two-step login" and "Devices". |

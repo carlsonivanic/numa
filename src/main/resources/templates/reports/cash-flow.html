@@ -1,236 +1,68 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/main :: layout('Laporan Arus Kas', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
-<head>
-    <title>Laporan Arus Kas</title>
-</head>
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout('Cash flow', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
+<head><title>Cash flow</title></head>
 <body>
-    <h1 id="page-title">Laporan Arus Kas</h1>
+    <div id="page-head" class="n-head">
+        <a data-back class="n-back" th:href="@{/reports}"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg>All reports</a>
+        <h1 id="page-title">Cash flow</h1>
+        <div class="n-actions">
+            <th:block th:replace="~{fragments/kit :: export(@{/reports/cash-flow/export/pdf(startDate=${startDate}, endDate=${endDate})}, @{/reports/cash-flow/export/excel(startDate=${startDate}, endDate=${endDate})}, @{/reports/cash-flow/print(startDate=${startDate}, endDate=${endDate})})}"></th:block>
+        </div>
+    </div>
 
-    <section id="cash-flow-content" class="h-full flex flex-col overflow-y-auto">
-        <div class="max-w-4xl">
-            <!-- Breadcrumb -->
-            <nav class="flex items-center space-x-2 text-sm text-gray-500 mb-6">
-                <a th:href="@{/reports}" class="hover:text-primary-600 transition-colors">Laporan</a>
-                <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-                <span class="text-gray-900">Laporan Arus Kas</span>
-            </nav>
+    <section id="cash-flow-content" class="n-stack n-narrow">
+        <form th:action="@{/reports/cash-flow}" method="get" class="n-stack">
+            <th:block th:replace="~{fragments/kit :: period('range')}"></th:block>
+        </form>
 
-            <!-- Filter Section -->
-            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6">
-                <form th:action="@{/reports/cash-flow}" method="get" class="space-y-3">
-                    <div th:replace="~{reports/fragments/period-selector :: period-selector('range')}"></div>
-                </form>
-            </div>
+        <h2 id="report-period" class="text-section font-semibold" th:text="|${@ui.date(startDate)} to ${@ui.date(endDate)}|">Period</h2>
+        <div class="n-group n-stats max-sm:!grid-flow-row max-sm:divide-y max-sm:divide-line max-sm:[&>.n-stat]:!border-l-0 max-sm:[&>.n-stat]:flex max-sm:[&>.n-stat]:items-baseline max-sm:[&>.n-stat]:justify-between max-sm:[&>.n-stat]:gap-3">
+            <div class="n-stat"><span>Cash at start</span><span th:text="${@ui.money(report.beginningCashBalance)}">0</span></div>
+            <div class="n-stat"><span>Net change</span><span th:text="${@ui.money(report.netCashChange)}">0</span></div>
+            <div class="n-stat"><span>Cash at end</span><span th:text="${@ui.money(report.endingCashBalance)}">0</span></div>
+        </div>
+        <div class="n-section">
+            <h2>Operating activities</h2>
+            <div class="n-group"><dl class="n-kv">
+                <div th:each="item : ${report.operatingItems}"><dt th:text="${item.description}">Description</dt>
+                    <dd th:classappend="${item.amount.signum() < 0} ? 'text-bad'" th:text="${item.amount.signum() >= 0} ? ${@ui.number(item.amount)} : |(${@ui.number(item.amount.abs())})|">0</dd></div>
+                <div th:if="${report.operatingItems.isEmpty()}"><dt>No transactions</dt></div>
+                <div class="n-total"><dt>Net cash from operations</dt><dd id="operating-total" th:classappend="${report.operatingTotal.signum() < 0} ? 'text-bad'" th:text="${report.operatingTotal.signum() >= 0} ? ${@ui.number(report.operatingTotal)} : |(${@ui.number(report.operatingTotal.abs())})|">0</dd></div>
+            </dl></div>
+        </div>
+        <div class="n-section">
+            <h2>Investing activities</h2>
+            <div class="n-group"><dl class="n-kv">
+                <div th:each="item : ${report.investingItems}"><dt th:text="${item.description}">Description</dt>
+                    <dd th:classappend="${item.amount.signum() < 0} ? 'text-bad'" th:text="${item.amount.signum() >= 0} ? ${@ui.number(item.amount)} : |(${@ui.number(item.amount.abs())})|">0</dd></div>
+                <div th:if="${report.investingItems.isEmpty()}"><dt>No transactions</dt></div>
+                <div class="n-total"><dt>Net cash from investing</dt><dd id="investing-total" th:classappend="${report.investingTotal.signum() < 0} ? 'text-bad'" th:text="${report.investingTotal.signum() >= 0} ? ${@ui.number(report.investingTotal)} : |(${@ui.number(report.investingTotal.abs())})|">0</dd></div>
+            </dl></div>
+        </div>
+        <div class="n-section">
+            <h2>Financing activities</h2>
+            <div class="n-group"><dl class="n-kv">
+                <div th:each="item : ${report.financingItems}"><dt th:text="${item.description}">Description</dt>
+                    <dd th:classappend="${item.amount.signum() < 0} ? 'text-bad'" th:text="${item.amount.signum() >= 0} ? ${@ui.number(item.amount)} : |(${@ui.number(item.amount.abs())})|">0</dd></div>
+                <div th:if="${report.financingItems.isEmpty()}"><dt>No transactions</dt></div>
+                <div class="n-total"><dt>Net cash from financing</dt><dd id="financing-total" th:classappend="${report.financingTotal.signum() < 0} ? 'text-bad'" th:text="${report.financingTotal.signum() >= 0} ? ${@ui.number(report.financingTotal)} : |(${@ui.number(report.financingTotal.abs())})|">0</dd></div>
+            </dl></div>
+        </div>
 
-            <!-- Report -->
-            <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-                <!-- Report Header -->
-                <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <h2 id="report-title" class="text-lg font-bold text-gray-900">LAPORAN ARUS KAS</h2>
-                            <p class="text-sm text-gray-600">Cash Flow Statement</p>
-                            <p id="report-period" class="text-sm text-gray-500 mt-1"
-                               th:text="'Periode: ' + ${#temporals.format(startDate, 'd MMMM yyyy')} + ' - ' + ${#temporals.format(endDate, 'd MMMM yyyy')}">
-                                Periode: 1 - 30 November 2025
-                            </p>
-                        </div>
-                        <div class="flex items-center space-x-2">
-                            <a id="btn-export-pdf" th:href="@{/reports/cash-flow/export/pdf(startDate=${startDate}, endDate=${endDate})}"
-                               class="px-3 py-1.5 text-xs font-medium text-red-700 bg-white border border-red-300 rounded-lg hover:bg-red-50 transition-colors">
-                                <span class="flex items-center">
-                                    <svg aria-hidden="true" class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
-                                    </svg>
-                                    PDF
-                                </span>
-                            </a>
-                            <a id="btn-export-excel" th:href="@{/reports/cash-flow/export/excel(startDate=${startDate}, endDate=${endDate})}"
-                               class="px-3 py-1.5 text-xs font-medium text-green-700 bg-white border border-green-300 rounded-lg hover:bg-green-50 transition-colors">
-                                <span class="flex items-center">
-                                    <svg aria-hidden="true" class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                                    </svg>
-                                    Excel
-                                </span>
-                            </a>
-                            <a id="btn-print" th:href="@{/reports/cash-flow/print(startDate=${startDate}, endDate=${endDate})}"
-                               target="_blank"
-                               class="px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
-                                <span class="flex items-center">
-                                    <svg aria-hidden="true" class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
-                                    </svg>
-                                    Cetak
-                                </span>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Report Content -->
-                <div class="p-6">
-                    <!-- Arus Kas dari Aktivitas Operasi -->
-                    <div class="mb-6">
-                        <h3 class="text-sm font-bold text-green-800 uppercase tracking-wider mb-3 pb-2 border-b-2 border-green-200 flex items-center">
-                            <svg aria-hidden="true" class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                            </svg>
-                            Arus Kas dari Aktivitas Operasi
-                        </h3>
-                        <div class="space-y-2">
-                            <th:block th:if="${#lists.isEmpty(report.operatingItems)}">
-                                <div class="flex justify-between items-center py-2 px-2 text-gray-500 italic">
-                                    <span class="text-sm">Tidak ada transaksi</span>
-                                    <span class="text-sm font-mono">-</span>
-                                </div>
-                            </th:block>
-                            <th:block th:each="item : ${report.operatingItems}">
-                                <div class="flex justify-between items-center py-2 hover:bg-gray-50 px-2 rounded">
-                                    <span class="text-sm text-gray-700" th:text="${item.description}">Deskripsi</span>
-                                    <span class="text-sm font-mono"
-                                          th:classappend="${item.amount >= 0} ? 'text-green-600' : 'text-red-600'"
-                                          th:text="${item.amount >= 0} ? ${#numbers.formatDecimal(item.amount, 1, 'POINT', 0, 'COMMA')} : '(' + ${#numbers.formatDecimal(item.amount.abs(), 1, 'POINT', 0, 'COMMA')} + ')'">
-                                        0
-                                    </span>
-                                </div>
-                            </th:block>
-                        </div>
-                        <div class="flex justify-between items-center py-3 mt-2 border-t border-gray-200 bg-green-50 px-3 rounded">
-                            <span class="text-sm font-semibold text-green-800">Arus Kas Bersih dari Operasi</span>
-                            <span id="operating-total" class="text-sm font-mono font-semibold"
-                                  th:classappend="${report.operatingTotal >= 0} ? 'text-green-800' : 'text-red-600'"
-                                  th:text="${report.operatingTotal >= 0} ? ${#numbers.formatDecimal(report.operatingTotal, 1, 'POINT', 0, 'COMMA')} : '(' + ${#numbers.formatDecimal(report.operatingTotal.abs(), 1, 'POINT', 0, 'COMMA')} + ')'">
-                                0
-                            </span>
-                        </div>
-                    </div>
-
-                    <!-- Arus Kas dari Aktivitas Investasi -->
-                    <div class="mb-6">
-                        <h3 class="text-sm font-bold text-blue-800 uppercase tracking-wider mb-3 pb-2 border-b-2 border-blue-200 flex items-center">
-                            <svg aria-hidden="true" class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
-                            </svg>
-                            Arus Kas dari Aktivitas Investasi
-                        </h3>
-                        <div class="space-y-2">
-                            <th:block th:if="${#lists.isEmpty(report.investingItems)}">
-                                <div class="flex justify-between items-center py-2 px-2 text-gray-500 italic">
-                                    <span class="text-sm">Tidak ada transaksi</span>
-                                    <span class="text-sm font-mono">-</span>
-                                </div>
-                            </th:block>
-                            <th:block th:each="item : ${report.investingItems}">
-                                <div class="flex justify-between items-center py-2 hover:bg-gray-50 px-2 rounded">
-                                    <span class="text-sm text-gray-700" th:text="${item.description}">Deskripsi</span>
-                                    <span class="text-sm font-mono"
-                                          th:classappend="${item.amount >= 0} ? 'text-green-600' : 'text-red-600'"
-                                          th:text="${item.amount >= 0} ? ${#numbers.formatDecimal(item.amount, 1, 'POINT', 0, 'COMMA')} : '(' + ${#numbers.formatDecimal(item.amount.abs(), 1, 'POINT', 0, 'COMMA')} + ')'">
-                                        0
-                                    </span>
-                                </div>
-                            </th:block>
-                        </div>
-                        <div class="flex justify-between items-center py-3 mt-2 border-t border-gray-200 bg-blue-50 px-3 rounded">
-                            <span class="text-sm font-semibold text-blue-800">Arus Kas Bersih dari Investasi</span>
-                            <span id="investing-total" class="text-sm font-mono font-semibold"
-                                  th:classappend="${report.investingTotal >= 0} ? 'text-blue-800' : 'text-red-600'"
-                                  th:text="${report.investingTotal >= 0} ? ${#numbers.formatDecimal(report.investingTotal, 1, 'POINT', 0, 'COMMA')} : '(' + ${#numbers.formatDecimal(report.investingTotal.abs(), 1, 'POINT', 0, 'COMMA')} + ')'">
-                                0
-                            </span>
-                        </div>
-                    </div>
-
-                    <!-- Arus Kas dari Aktivitas Pendanaan -->
-                    <div class="mb-6">
-                        <h3 class="text-sm font-bold text-purple-800 uppercase tracking-wider mb-3 pb-2 border-b-2 border-purple-200 flex items-center">
-                            <svg aria-hidden="true" class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
-                            </svg>
-                            Arus Kas dari Aktivitas Pendanaan
-                        </h3>
-                        <div class="space-y-2">
-                            <th:block th:if="${#lists.isEmpty(report.financingItems)}">
-                                <div class="flex justify-between items-center py-2 px-2 text-gray-500 italic">
-                                    <span class="text-sm">Tidak ada transaksi</span>
-                                    <span class="text-sm font-mono">-</span>
-                                </div>
-                            </th:block>
-                            <th:block th:each="item : ${report.financingItems}">
-                                <div class="flex justify-between items-center py-2 hover:bg-gray-50 px-2 rounded">
-                                    <span class="text-sm text-gray-700" th:text="${item.description}">Deskripsi</span>
-                                    <span class="text-sm font-mono"
-                                          th:classappend="${item.amount >= 0} ? 'text-green-600' : 'text-red-600'"
-                                          th:text="${item.amount >= 0} ? ${#numbers.formatDecimal(item.amount, 1, 'POINT', 0, 'COMMA')} : '(' + ${#numbers.formatDecimal(item.amount.abs(), 1, 'POINT', 0, 'COMMA')} + ')'">
-                                        0
-                                    </span>
-                                </div>
-                            </th:block>
-                        </div>
-                        <div class="flex justify-between items-center py-3 mt-2 border-t border-gray-200 bg-purple-50 px-3 rounded">
-                            <span class="text-sm font-semibold text-purple-800">Arus Kas Bersih dari Pendanaan</span>
-                            <span id="financing-total" class="text-sm font-mono font-semibold"
-                                  th:classappend="${report.financingTotal >= 0} ? 'text-purple-800' : 'text-red-600'"
-                                  th:text="${report.financingTotal >= 0} ? ${#numbers.formatDecimal(report.financingTotal, 1, 'POINT', 0, 'COMMA')} : '(' + ${#numbers.formatDecimal(report.financingTotal.abs(), 1, 'POINT', 0, 'COMMA')} + ')'">
-                                0
-                            </span>
-                        </div>
-                    </div>
-
-                    <!-- Summary -->
-                    <div class="border-t-2 border-gray-300 pt-4 space-y-3">
-                        <div class="flex justify-between items-center py-2 px-3 bg-gray-50 rounded">
-                            <span class="text-sm font-medium text-gray-700">Kenaikan/(Penurunan) Bersih Kas</span>
-                            <span id="net-cash-change" class="text-sm font-mono font-medium"
-                                  th:classappend="${report.netCashChange >= 0} ? 'text-green-600' : 'text-red-600'"
-                                  th:text="${report.netCashChange >= 0} ? ${#numbers.formatDecimal(report.netCashChange, 1, 'POINT', 0, 'COMMA')} : '(' + ${#numbers.formatDecimal(report.netCashChange.abs(), 1, 'POINT', 0, 'COMMA')} + ')'">
-                                0
-                            </span>
-                        </div>
-                        <div class="flex justify-between items-center py-2 px-3 bg-gray-50 rounded">
-                            <span class="text-sm font-medium text-gray-700">Saldo Kas Awal Periode</span>
-                            <span id="beginning-balance" class="text-sm font-mono font-medium"
-                                  th:text="${#numbers.formatDecimal(report.beginningCashBalance, 1, 'POINT', 0, 'COMMA')}">
-                                0
-                            </span>
-                        </div>
-                        <div class="flex justify-between items-center py-4 px-4 bg-accent-100 rounded-lg border-2 border-accent-300">
-                            <div>
-                                <span class="text-base font-bold text-accent-900">SALDO KAS AKHIR PERIODE</span>
-                                <p class="text-xs text-accent-700 mt-0.5">Ending Cash Balance</p>
-                            </div>
-                            <span id="ending-balance" class="text-xl font-mono font-bold text-accent-900"
-                                  th:text="'Rp ' + ${#numbers.formatDecimal(report.endingCashBalance, 1, 'POINT', 0, 'COMMA')}">
-                                Rp 0
-                            </span>
-                        </div>
-                    </div>
-
-                    <!-- Reconciliation Note -->
-                    <div th:if="${not #lists.isEmpty(report.cashAccountBalances)}" class="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
-                        <div class="flex items-start">
-                            <svg aria-hidden="true" class="w-4 h-4 text-blue-600 mt-0.5 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                            </svg>
-                            <div class="text-xs text-blue-800">
-                                <p class="font-medium">Rekonsiliasi dengan Neraca:</p>
-                                <p class="mt-1">
-                                    <th:block th:each="acc, iterStat : ${report.cashAccountBalances}">
-                                        <span th:text="${acc.accountName}">Kas</span>: Rp <span th:text="${#numbers.formatDecimal(acc.balance, 1, 'POINT', 0, 'COMMA')}">0</span>
-                                        <span th:if="${!iterStat.last}"> + </span>
-                                    </th:block>
-                                    = <strong>Rp <span th:text="${#numbers.formatDecimal(report.endingCashBalance, 1, 'POINT', 0, 'COMMA')}">0</span></strong>
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <div class="n-group"><dl class="n-kv">
+            <div><dt>Net change in cash</dt><dd id="net-cash-change" th:classappend="${report.netCashChange.signum() < 0} ? 'text-bad'" th:text="${report.netCashChange.signum() >= 0} ? ${@ui.number(report.netCashChange)} : |(${@ui.number(report.netCashChange.abs())})|">0</dd></div>
+            <div><dt>Cash at start of period</dt><dd id="beginning-balance" th:text="${@ui.number(report.beginningCashBalance)}">0</dd></div>
+            <div class="n-total"><dt>Cash at end of period</dt><dd id="ending-balance" th:text="${@ui.money(report.endingCashBalance)}">Rp 0</dd></div>
+        </dl></div>
+        <div class="n-section" th:if="${not #lists.isEmpty(report.cashAccountBalances)}">
+            <h2>Cash accounts at end of period</h2>
+            <div class="n-group"><dl class="n-kv">
+                <div th:each="acc : ${report.cashAccountBalances}"><dt th:text="${acc.accountName}">Cash</dt><dd th:text="${@ui.money(acc.balance)}">Rp 0</dd></div>
+                <div class="n-total"><dt>Total</dt><dd th:text="${@ui.money(report.endingCashBalance)}">Rp 0</dd></div>
+            </dl></div>
         </div>
     </section>
 </body>

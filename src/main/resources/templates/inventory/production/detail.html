@@ -1,183 +1,101 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/main :: layout('Production Order - ' + ${order.orderNumber}, ~{::#page-title}, ~{::section}, ~{::script})}"
-      lang="id">
-<head>
-    <title th:text="'Production Order - ' + ${order.orderNumber}">Detail Production Order</title>
-</head>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout(${order.orderNumber}, ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
+<head><title>Numa</title></head>
 <body>
-    <h1 id="page-title" th:text="'Production Order: ' + ${order.orderNumber}">Detail Production Order</h1>
+    <div id="page-head" class="n-head">
+        <a data-back class="n-back" th:href="@{/inventory/production}"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg>Production orders</a>
+        <h1 id="page-title" th:text="|Production order ${order.orderNumber}|">Order</h1>
+        <div class="n-actions" sec:authorize="hasAuthority('INVENTORY_ADJUST')">
+            <a th:if="${order.status.name() == 'DRAFT'}" th:href="@{/inventory/production/{id}/edit(id=${order.id})}" class="n-btn"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#pencil-simple"/></svg>Edit</a>
+        </div>
+    </div>
 
-    <section class="h-full flex flex-col overflow-y-auto">
-        <div class="max-w-4xl">
-            <!-- Alerts -->
-            <div th:if="${success}" data-testid="flash-success" class="mb-4 p-4 bg-green-100 border border-green-400 text-green-700 rounded">
-                <span th:text="${success}"></span>
-            </div>
-            <div th:if="${error}" data-testid="flash-error" class="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded">
-                <span th:text="${error}"></span>
-            </div>
-
-            <!-- Basic Info -->
-            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
-                <div class="flex items-center justify-between mb-4">
-                    <h2 class="text-lg font-medium text-gray-900">Informasi Order</h2>
-                    <span th:switch="${order.status.name()}" data-testid="order-status">
-                        <span th:case="'DRAFT'" class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-800" data-testid="order-status-draft">Draft</span>
-                        <span th:case="'IN_PROGRESS'" class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800" data-testid="order-status-in-progress">Sedang Diproses</span>
-                        <span th:case="'COMPLETED'" class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800" data-testid="order-status-completed">Selesai</span>
-                        <span th:case="'CANCELLED'" class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-800" data-testid="order-status-cancelled">Dibatalkan</span>
-                    </span>
-                </div>
-                <dl class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">No. Order</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${order.orderNumber}" data-testid="order-number">PO-2025-0001</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">Tanggal Order</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${#temporals.format(order.orderDate, 'dd MMMM yyyy')}" data-testid="order-date">01 Januari 2025</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">BOM</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${order.billOfMaterial.code + ' - ' + order.billOfMaterial.name}" data-testid="bom-name">BOM-001</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">Produk Jadi</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${order.billOfMaterial.product.code + ' - ' + order.billOfMaterial.product.name}" data-testid="product-name">Produk A</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">Jumlah Produksi</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${#numbers.formatDecimal(order.quantity, 1, 'COMMA', 2, 'POINT')} + ' ' + ${order.billOfMaterial.product.unit}">10 pcs</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">Target Selesai</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${order.plannedCompletionDate != null ? #temporals.format(order.plannedCompletionDate, 'dd MMMM yyyy') : '-'}">-</dd>
-                    </div>
-                    <div th:if="${order.actualCompletionDate != null}">
-                        <dt class="text-sm font-medium text-gray-500">Tanggal Selesai</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${#temporals.format(order.actualCompletionDate, 'dd MMMM yyyy')}">01 Januari 2025</dd>
-                    </div>
-                    <div th:if="${order.notes}" class="md:col-span-2">
-                        <dt class="text-sm font-medium text-gray-500">Catatan</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${order.notes}">-</dd>
-                    </div>
+    <section class="n-stack n-narrow">
+        <div th:if="${success}" data-testid="flash-success" role="status" class="n-notice n-good"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#check-circle"/></svg><span th:text="${success}">Message</span></div>
+        <div th:if="${error}" data-testid="flash-error" role="alert" class="n-notice n-bad"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#warning-circle"/></svg><span th:text="${error}">Message</span></div>
+        <ol class="n-steps" th:if="${order.status.name() != 'CANCELLED'}">
+            <li class="n-done">Draft</li>
+            <li th:classappend="${order.status.name() != 'DRAFT'} ? 'n-done'">Started</li>
+            <li th:classappend="${order.status.name() == 'COMPLETED'} ? 'n-done'">Done</li>
+        </ol>
+        <div class="n-group">
+            <dl class="n-kv">
+                <div><dt>Status</dt><dd data-testid="order-status">
+                    <span th:switch="${order.status.name()}">
+                        <span th:case="'DRAFT'" class="n-status" data-testid="order-status-draft">Draft</span>
+                        <span th:case="'IN_PROGRESS'" class="n-status n-warn" data-testid="order-status-in-progress">Started</span>
+                        <span th:case="'COMPLETED'" class="n-status n-good" data-testid="order-status-completed">Done</span>
+                        <span th:case="'CANCELLED'" class="n-status n-bad" data-testid="order-status-cancelled">Cancelled</span>
+                    </span></dd></div>
+                <div><dt>Order number</dt><dd th:text="${order.orderNumber}" data-testid="order-number">PO</dd></div>
+                <div><dt>Order date</dt><dd th:text="${@ui.date(order.orderDate)}" data-testid="order-date">1 Jan 2026</dd></div>
+                <div><dt>Recipe</dt><dd th:text="${order.billOfMaterial.code + ' - ' + order.billOfMaterial.name}" data-testid="bom-name">BOM</dd></div>
+                <div><dt>Product made</dt><dd th:text="${order.billOfMaterial.product.code + ' - ' + order.billOfMaterial.product.name}" data-testid="product-name">Product</dd></div>
+                <div><dt>Quantity to make</dt><dd th:text="${#numbers.formatDecimal(order.quantity, 1, 'POINT', 2, 'COMMA')} + ' ' + ${order.billOfMaterial.product.unit}">10 pcs</dd></div>
+                <div><dt>Target date</dt><dd th:text="${order.plannedCompletionDate != null} ? ${@ui.date(order.plannedCompletionDate)} : '-'">-</dd></div>
+                <div th:if="${order.actualCompletionDate != null}"><dt>Done date</dt><dd th:text="${@ui.date(order.actualCompletionDate)}">1 Jan 2026</dd></div>
+                <div th:if="${order.notes}"><dt>Notes</dt><dd th:text="${order.notes}">-</dd></div>
+            </dl>
+        </div>
+        <div class="n-section" th:if="${order.status.name() == 'COMPLETED'}">
+            <h2>Costs</h2>
+            <div class="n-group">
+                <dl class="n-kv">
+                    <div><dt>Total component cost</dt><dd th:text="${@ui.money(order.totalComponentCost)}" data-testid="order-total-cost">Rp 0</dd></div>
+                    <div><dt>Quantity made</dt><dd th:text="${#numbers.formatDecimal(order.quantity, 1, 'POINT', 2, 'COMMA')} + ' ' + ${order.billOfMaterial.product.unit}" data-testid="order-quantity">10 pcs</dd></div>
+                    <div class="n-total"><dt>Cost per unit</dt><dd th:text="|Rp ${#numbers.formatDecimal(order.unitCost, 1, 'POINT', 2, 'COMMA')}|" data-testid="order-unit-cost">Rp 0</dd></div>
                 </dl>
-            </div>
-
-            <!-- Cost Summary (shown only for completed orders) -->
-            <div th:if="${order.status.name() == 'COMPLETED'}" class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
-                <h2 class="text-lg font-medium text-gray-900 mb-4">Ringkasan Biaya</h2>
-                <dl class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div class="bg-gray-50 rounded-lg p-4">
-                        <dt class="text-sm font-medium text-gray-500">Total Biaya Komponen</dt>
-                        <dd class="mt-1 text-2xl font-semibold text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(order.totalComponentCost, 1, 'COMMA', 0, 'POINT')}" data-testid="order-total-cost">Rp 1.000.000</dd>
-                    </div>
-                    <div class="bg-gray-50 rounded-lg p-4">
-                        <dt class="text-sm font-medium text-gray-500">Jumlah Produksi</dt>
-                        <dd class="mt-1 text-2xl font-semibold text-gray-900" th:text="${#numbers.formatDecimal(order.quantity, 1, 'COMMA', 2, 'POINT')} + ' ' + ${order.billOfMaterial.product.unit}" data-testid="order-quantity">10 pcs</dd>
-                    </div>
-                    <div class="bg-primary-50 rounded-lg p-4">
-                        <dt class="text-sm font-medium text-primary-700">Harga Pokok per Unit</dt>
-                        <dd class="mt-1 text-2xl font-semibold text-primary-900" th:text="'Rp ' + ${#numbers.formatDecimal(order.unitCost, 1, 'COMMA', 2, 'POINT')}" data-testid="order-unit-cost">Rp 100.000</dd>
-                    </div>
-                </dl>
-            </div>
-
-            <!-- Components Required -->
-            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
-                <h2 class="text-lg font-medium text-gray-900 mb-4">Komponen yang Dibutuhkan</h2>
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">No</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Kode</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Nama Komponen</th>
-                                <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Kebutuhan per BOM</th>
-                                <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Total Kebutuhan</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Satuan</th>
-                            </tr>
-                        </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
-                            <tr th:each="line, stat : ${order.billOfMaterial.lines}"
-                                th:with="multiplier=${order.quantity.divide(order.billOfMaterial.outputQuantity, 4, T(java.math.RoundingMode).HALF_UP)}">
-                                <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-500" th:text="${stat.index + 1}">1</td>
-                                <td class="px-4 py-2 whitespace-nowrap text-sm font-medium text-gray-900" th:text="${line.component.code}">CMP-001</td>
-                                <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-900" th:text="${line.component.name}">Komponen A</td>
-                                <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-900 text-right" th:text="${#numbers.formatDecimal(line.quantity, 1, 'COMMA', 2, 'POINT')}">10</td>
-                                <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-900 text-right font-medium" th:text="${#numbers.formatDecimal(line.quantity.multiply(multiplier), 1, 'COMMA', 2, 'POINT')}">100</td>
-                                <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-500" th:text="${line.component.unit}">pcs</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- Audit Info -->
-            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
-                <h2 class="text-lg font-medium text-gray-900 mb-4">Informasi Audit</h2>
-                <dl class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                    <div>
-                        <dt class="font-medium text-gray-500">Dibuat oleh</dt>
-                        <dd class="mt-1 text-gray-900" th:text="${order.createdBy ?: '-'}">admin</dd>
-                    </div>
-                    <div>
-                        <dt class="font-medium text-gray-500">Tanggal dibuat</dt>
-                        <dd class="mt-1 text-gray-900" th:text="${#temporals.format(order.createdAt, 'dd MMM yyyy HH:mm')}">01 Jan 2025 10:00</dd>
-                    </div>
-                    <div th:if="${order.completedBy != null}">
-                        <dt class="font-medium text-gray-500">Diselesaikan oleh</dt>
-                        <dd class="mt-1 text-gray-900" th:text="${order.completedBy}">admin</dd>
-                    </div>
-                </dl>
-            </div>
-
-            <!-- Actions -->
-            <div class="flex justify-between">
-                <a th:href="@{/inventory/production}" class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">Kembali</a>
-                <div class="flex gap-3" sec:authorize="hasAuthority('INVENTORY_ADJUST')">
-                    <!-- Edit (only for DRAFT) -->
-                    <a th:if="${order.status.name() == 'DRAFT'}" th:href="@{/inventory/production/{id}/edit(id=${order.id})}"
-                       class="px-4 py-2 bg-yellow-600 text-white rounded-md hover:bg-yellow-700">Edit</a>
-
-                    <!-- Start Production (only for DRAFT) -->
-                    <form th:if="${order.status.name() == 'DRAFT'}" id="form-start" th:action="@{/inventory/production/{id}/start(id=${order.id})}" method="post" class="inline">
-                        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">Mulai Produksi</button>
-                    </form>
-
-                    <!-- Complete Production (only for IN_PROGRESS) -->
-                    <form th:if="${order.status.name() == 'IN_PROGRESS'}" id="form-complete" th:action="@{/inventory/production/{id}/complete(id=${order.id})}" method="post" class="inline">
-                        <button type="submit" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700">Selesaikan Produksi</button>
-                    </form>
-
-                    <!-- Cancel (for DRAFT or IN_PROGRESS) -->
-                    <form th:if="${order.status.name() == 'DRAFT' || order.status.name() == 'IN_PROGRESS'}" id="form-cancel"
-                          th:action="@{/inventory/production/{id}/cancel(id=${order.id})}" method="post" class="inline">
-                        <button type="submit" class="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700">Batalkan</button>
-                    </form>
-
-                    <!-- Delete (only for DRAFT) -->
-                    <form th:if="${order.status.name() == 'DRAFT'}" id="form-delete" th:action="@{/inventory/production/{id}/delete(id=${order.id})}" method="post" class="inline">
-                        <button type="submit" class="px-4 py-2 border border-red-300 text-red-600 rounded-md hover:bg-red-50">Hapus</button>
-                    </form>
-                </div>
             </div>
         </div>
+        <div class="n-section">
+            <h2>Components needed</h2>
+            <div class="n-group">
+                <table class="n-table" aria-label="Components needed">
+                    <thead><tr><th scope="col">No</th><th scope="col">Code</th><th scope="col">Component</th><th scope="col" class="n-num">Per recipe</th><th scope="col" class="n-num">Total needed</th><th scope="col">Unit</th></tr></thead>
+                    <tbody>
+                        <tr th:each="line, stat : ${order.billOfMaterial.lines}"
+                            th:with="multiplier=${order.quantity.divide(order.billOfMaterial.outputQuantity, 4, T(java.math.RoundingMode).HALF_UP)}">
+                            <td th:text="${stat.index + 1}">1</td>
+                            <td data-slot="sub"><span th:text="${line.component.code}">CMP</span><span class="n-phone-only" th:text="| · ${#numbers.formatDecimal(line.quantity, 1, 'POINT', 2, 'COMMA')} per recipe|"></span></td>
+                            <td data-slot="title" th:text="${line.component.name}">Component</td>
+                            <td class="n-num" th:text="${#numbers.formatDecimal(line.quantity, 1, 'POINT', 2, 'COMMA')}">10</td>
+                            <td data-slot="value" class="n-num" th:text="${#numbers.formatDecimal(line.quantity.multiply(multiplier), 1, 'POINT', 2, 'COMMA')}">100</td>
+                            <td data-slot="meta" th:text="${line.component.unit}">pcs</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="n-section">
+            <h2>History</h2>
+            <div class="n-group">
+                <dl class="n-kv">
+                    <div><dt>Created by</dt><dd th:text="${order.createdBy ?: '-'}">admin</dd></div>
+                    <div><dt>Created</dt><dd th:text="${@ui.date(order.createdAt)}">1 Jan 2026</dd></div>
+                    <div th:if="${order.completedBy != null}"><dt>Done by</dt><dd th:text="${order.completedBy}">admin</dd></div>
+                </dl>
+            </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-3" sec:authorize="hasAuthority('INVENTORY_ADJUST')">
+            <form th:if="${order.status.name() == 'DRAFT'}" id="form-start" th:action="@{/inventory/production/{id}/start(id=${order.id})}" method="post"
+                  data-confirm="Start production?" data-confirm-text="Check that all components are in stock." data-confirm-label="Start" data-confirm-tone="primary">
+                <button type="submit" class="n-btn n-btn-primary">Start production</button>
+            </form>
+            <form th:if="${order.status.name() == 'IN_PROGRESS'}" id="form-complete" th:action="@{/inventory/production/{id}/complete(id=${order.id})}" method="post"
+                  data-confirm="Finish production?" data-confirm-text="Components leave stock and the product is added to stock." data-confirm-label="Finish" data-confirm-tone="primary">
+                <button type="submit" class="n-btn n-btn-primary">Finish production</button>
+            </form>
+            <form th:if="${order.status.name() == 'DRAFT' || order.status.name() == 'IN_PROGRESS'}" id="form-cancel" th:action="@{/inventory/production/{id}/cancel(id=${order.id})}" method="post"
+                  data-confirm="Cancel this order?" data-confirm-text="The order cannot be started again." data-confirm-label="Cancel order">
+                <button type="submit" class="n-btn ">Cancel order</button>
+            </form>
+            <form th:if="${order.status.name() == 'DRAFT'}" id="form-delete" th:action="@{/inventory/production/{id}/delete(id=${order.id})}" method="post"
+                  data-confirm="Delete this order?" data-confirm-text="The order is removed." data-confirm-label="Delete">
+                <button type="submit" class="n-btn n-btn-ghost n-bad-text">Delete</button>
+            </form>
+        </div>
     </section>
-        <script th:inline="javascript" th:attr="nonce=${cspNonce}">
-            document.getElementById('form-start')?.addEventListener('submit', function(e) {
-                if (!confirm('Mulai produksi? Pastikan semua komponen tersedia.')) e.preventDefault();
-            });
-            document.getElementById('form-complete')?.addEventListener('submit', function(e) {
-                if (!confirm('Selesaikan produksi? Komponen akan dikurangi dari stok dan produk jadi akan ditambahkan.')) e.preventDefault();
-            });
-            document.getElementById('form-cancel')?.addEventListener('submit', function(e) {
-                if (!confirm('Yakin ingin membatalkan order ini?')) e.preventDefault();
-            });
-            document.getElementById('form-delete')?.addEventListener('submit', function(e) {
-                if (!confirm('Yakin ingin menghapus order ini?')) e.preventDefault();
-            });
-        </script>
 </body>
 </html>

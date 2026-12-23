@@ -1,44 +1,43 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{layouts/main :: layout('Kasus Pemeriksaan Pajak', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
-<head>
-    <title>Kasus Pemeriksaan Pajak</title>
-</head>
+      th:replace="~{layouts/main :: layout('Tax cases', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
+<head><title>Tax cases</title></head>
 <body>
-    <h1 id="page-title">Kasus Pemeriksaan Pajak</h1>
-
-    <section class="h-full flex flex-col overflow-y-auto space-y-6" data-testid="tax-inquiry-list-page">
-        <div class="flex flex-wrap items-end justify-between gap-4">
-            <form th:action="@{/tax-audit/cases}" method="get" class="flex items-end gap-2">
-                <div>
-                    <label for="year" class="block text-sm text-gray-700 mb-1">Tahun pajak</label>
-                    <input type="number" id="year" name="year" th:value="${year}" min="1983" max="2999"
-                           class="px-3 py-2 border border-gray-300 rounded-lg text-sm">
-                </div>
-                <button type="submit" class="px-4 py-2 text-sm text-white bg-primary-600 rounded-lg hover:bg-primary-700">Saring</button>
-            </form>
-            <a sec:authorize="hasAuthority('TAX_AUDIT_MANAGE')" th:href="@{/tax-audit/cases/new(year=${year})}" id="btn-new-case"
-               class="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700">Kasus Baru</a>
+    <div id="page-head" class="n-head">
+        <h1 id="page-title">Tax cases</h1>
+        <div class="n-actions">
+            <a sec:authorize="hasAuthority('TAX_AUDIT_MANAGE')" th:href="@{/tax-audit/cases/new(year=${year})}" id="btn-new-case" class="n-btn n-btn-soft">
+                <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#plus"/></svg>New case</a>
         </div>
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200">
-            <p th:if="${cases.isEmpty()}" class="p-4 text-sm text-gray-500">Belum ada kasus.</p>
-            <table th:unless="${cases.isEmpty()}" class="w-full text-sm">
-                <thead>
-                <tr class="text-left text-xs text-gray-500 border-b border-gray-200">
-                    <th class="p-3">Surat</th><th class="p-3">Tahun pajak</th><th class="p-3">Kantor</th>
-                    <th class="p-3">Diterima</th><th class="p-3">Tenggat</th><th class="p-3">Status</th>
-                </tr>
-                </thead>
+        <nav th:replace="~{fragments/tool-tabs :: tax-audit('cases')}"></nav>
+    </div>
+
+    <section class="n-stack" data-testid="tax-inquiry-list-page">
+        <form th:action="@{/tax-audit/cases}" method="get" th:with="now=${#temporals.createToday().getYear()}">
+            <select id="year" name="year" aria-label="Tax year" class="n-select max-w-48" data-autosubmit>
+                <option value="">All years</option>
+                <option th:each="y : ${#numbers.sequence(now, now - 10, -1)}" th:value="${y}" th:text="${y}" th:selected="${y == year}">2026</option>
+                <option th:if="${year != null and (year > now or year < now - 10)}" th:value="${year}" th:text="${year}" selected></option>
+            </select>
+            <noscript><button type="submit" class="n-btn">Show</button></noscript>
+        </form>
+        <div class="n-group">
+            <th:block th:if="${cases.isEmpty()}"><div th:replace="~{fragments/kit :: empty('No cases', 'Record a letter from the tax office here: its due date, what they ask and what you send.', null, null)}"></div></th:block>
+            <table th:unless="${cases.isEmpty()}" class="n-table" aria-label="Tax cases">
+                <thead><tr><th scope="col">Letter</th><th scope="col">Tax year</th><th scope="col">Tax office</th>
+                    <th scope="col">Received</th><th scope="col">Due</th><th scope="col">Status</th></tr></thead>
                 <tbody>
-                <tr th:each="c : ${cases}" class="border-b border-gray-100" data-testid="case-row" th:attr="data-letter=${c.letterNumber}">
-                    <td class="p-3"><a th:href="@{/tax-audit/cases/{id}(id=${c.id})}" class="text-primary-700 hover:underline" th:text="${c.title}">SP2DK</a></td>
-                    <td class="p-3" th:text="${c.taxYear}">2021</td>
-                    <td class="p-3" th:text="${c.taxOffice}">KPP</td>
-                    <td class="p-3" th:text="${c.receivedDate}">2022-01-01</td>
-                    <td class="p-3" th:text="${c.deadline}">2022-01-15</td>
-                    <td class="p-3" data-testid="case-status" th:text="${c.status.indonesianName}">Terbuka</td>
+                <tr th:each="c : ${cases}" data-testid="case-row" th:attr="data-letter=${c.letterNumber}">
+                    <td data-slot="title"><a data-row-link th:href="@{/tax-audit/cases/{id}(id=${c.id})}" th:text="|${@ui.label(c.inquiryType)} ${c.letterNumber}|">SP2DK</a></td>
+                    <td class="n-desktop-only" th:text="${c.taxYear}">2021</td>
+                    <td data-slot="sub" th:text="${c.taxOffice}">KPP</td>
+                    <td class="n-desktop-only" th:text="${@ui.date(c.receivedDate)}">1 Jan 2022</td>
+                    <td data-slot="meta" data-label="Due" th:text="${@ui.date(c.deadline)}">15 Jan 2022</td>
+                    <td data-slot="value"><span class="n-status" data-testid="case-status"
+                            th:classappend="${c.status.name() == 'CLOSED'} ? '' : (${c.status.name() == 'OPEN'} ? 'n-warn' : 'n-good')"
+                            th:text="${@ui.label(c.status)}">Open</span></td>
                 </tr>
                 </tbody>
             </table>

@@ -47,15 +47,15 @@ public class TagTypeController {
     static class TagTypeForm {
         private UUID id;
 
-        @NotBlank(message = "Kode tipe label wajib diisi")
-        @Size(max = 20, message = "Kode tipe label maksimal 20 karakter")
+        @NotBlank(message = "Enter a code")
+        @Size(max = 20, message = "Code: at most 20 characters")
         private String code;
 
-        @NotBlank(message = "Nama tipe label wajib diisi")
-        @Size(max = 100, message = "Nama tipe label maksimal 100 karakter")
+        @NotBlank(message = "Enter a name")
+        @Size(max = 100, message = "Name: at most 100 characters")
         private String name;
 
-        @Size(max = 255, message = "Deskripsi maksimal 255 karakter")
+        @Size(max = 255, message = "Description: at most 255 characters")
         private String description;
 
         private boolean active;
@@ -109,10 +109,10 @@ public class TagTypeController {
             TagType tagType = new TagType();
             BeanUtils.copyProperties(form, tagType, "id");
             tagTypeService.create(tagType);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Tipe label berhasil ditambahkan");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Tag type added");
             return REDIRECT_TAG_TYPES;
         } catch (IllegalArgumentException e) {
-            if (e.getMessage().contains("Kode")) {
+            if (e.getMessage().contains("code")) {
                 bindingResult.rejectValue("code", "duplicate", e.getMessage());
             } else {
                 bindingResult.reject("error", e.getMessage());
@@ -126,7 +126,7 @@ public class TagTypeController {
     @PreAuthorize("hasAuthority('" + Permission.TAG_EDIT + "')")
     public String editForm(@PathVariable UUID id, Model model) {
         TagType tagType = tagTypeService.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Tipe label tidak ditemukan: " + id));
+                .orElseThrow(() -> new IllegalArgumentException("Tag type not found: " + id));
 
         TagTypeForm form = new TagTypeForm();
         BeanUtils.copyProperties(tagType, form);
@@ -155,10 +155,10 @@ public class TagTypeController {
             TagType tagType = new TagType();
             BeanUtils.copyProperties(form, tagType, "id");
             tagTypeService.update(id, tagType);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Tipe label berhasil diubah");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Tag type saved");
             return REDIRECT_TAG_TYPES;
         } catch (IllegalArgumentException e) {
-            if (e.getMessage().contains("Kode")) {
+            if (e.getMessage().contains("code")) {
                 bindingResult.rejectValue("code", "duplicate", e.getMessage());
             } else {
                 bindingResult.reject("error", e.getMessage());
@@ -174,7 +174,7 @@ public class TagTypeController {
     public String delete(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
         try {
             tagTypeService.delete(id);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Tipe label berhasil dihapus");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Tag type deleted");
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         }

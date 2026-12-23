@@ -1,5 +1,6 @@
 package com.artivisi.accountingfinance.functional.manufacturing;
 
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.artivisi.accountingfinance.ui.PlaywrightTestBase;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -44,7 +45,7 @@ class MfgMaterialsTest extends PlaywrightTestBase {
         navigateTo("/products/categories");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Kategori Produk");
+        assertThat(page.locator("#page-title")).hasText("Product categories");
         takeManualScreenshot("coffee/product-category-list");
 
         assertCategoryRow("CAT-BAHAN-KOPI", "Bahan Baku Kopi", "-");
@@ -70,15 +71,15 @@ class MfgMaterialsTest extends PlaywrightTestBase {
         navigateTo("/inventory/stock");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Stok Barang");
+        assertThat(page.locator("#page-title")).hasText("Stock");
         takeManualScreenshot("coffee/inventory-stock-list");
 
-        assertStockRow("KOPI-ARABICA", "Biji Kopi Arabica", "Bahan Baku Kopi", "15.00 kg", "180,000.00", "2,700,000", "Normal");
-        assertStockRow("SUSU-SEGAR", "Susu Segar", "Bahan Baku Kopi", "59.40 liter", "18,000.00", "1,069,200", "Normal");
-        assertStockRow("TELUR", "Telur Ayam", "Bahan Baku Roti", "98.00 butir", "2,500.00", "245,000", "Stok Rendah");
-        assertStockRow("RAGI", "Ragi Instan", "Bahan Baku Roti", "42.00 gram", "3,000.00", "126,000", "Stok Rendah");
-        assertStockRow("GARAM", "Garam", "Bahan Baku Roti", "19.00 gram", "8,000.00", "152,000", "Stok Rendah");
-        assertStockRow("COKLAT", "Coklat Blok", "Bahan Baku Roti", "9.60 kg", "85,000.00", "816,000", "Normal");
+        assertStockRow("KOPI-ARABICA", "Biji Kopi Arabica", "Bahan Baku Kopi", "15,00 kg", "180.000,00", "2.700.000", "Normal");
+        assertStockRow("SUSU-SEGAR", "Susu Segar", "Bahan Baku Kopi", "59,40 liter", "18.000,00", "1.069.200", "Normal");
+        assertStockRow("TELUR", "Telur Ayam", "Bahan Baku Roti", "98,00 butir", "2.500,00", "245.000", "Low stock");
+        assertStockRow("RAGI", "Ragi Instan", "Bahan Baku Roti", "42,00 gram", "3.000,00", "126.000", "Low stock");
+        assertStockRow("GARAM", "Garam", "Bahan Baku Roti", "19,00 gram", "8.000,00", "152.000", "Low stock");
+        assertStockRow("COKLAT", "Coklat Blok", "Bahan Baku Roti", "9,60 kg", "85.000,00", "816.000", "Normal");
     }
 
     @Test
@@ -115,7 +116,7 @@ class MfgMaterialsTest extends PlaywrightTestBase {
         waitForPageLoad();
         assertThat(page.locator("[data-testid='category-name-" + code + "']")).hasText(name);
         assertThat(page.locator("[data-testid='category-parent-" + code + "']")).hasText(parent);
-        assertThat(page.locator("[data-testid='category-status-" + code + "']")).hasText("Aktif");
+        assertThat(page.locator("[data-testid='category-status-" + code + "']")).hasText("Active");
     }
 
     private void assertStockRow(String code, String name, String category, String quantity,
@@ -123,6 +124,7 @@ class MfgMaterialsTest extends PlaywrightTestBase {
         navigateTo("/inventory/stock?search=" + code);
         waitForPageLoad();
         assertThat(page.locator("[data-testid='stock-row-" + code + "'] td")).hasText(new String[]{
-                code, name, category, quantity, averageCost, totalCost, status, ""});
+                code, name, category, quantity, averageCost, totalCost, status, ""},
+                new LocatorAssertions.HasTextOptions().setUseInnerText(true));
     }
 }

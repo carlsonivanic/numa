@@ -1,166 +1,72 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/main :: layout('Laporan Periode', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
-<head>
-    <title>Laporan Periode</title>
-</head>
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout('Period report', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
+<head><title>Period report</title></head>
 <body>
-    <h1 id="page-title">Laporan Periode</h1>
+    <div id="page-head" class="n-head">
+        <a data-back class="n-back" th:href="@{/reports}"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg>All reports</a>
+        <h1 id="page-title">Period report</h1>
+    </div>
 
-    <section id="period-report-content" class="h-full flex flex-col overflow-y-auto">
-        <div class="max-w-4xl">
-            <!-- Breadcrumb -->
-            <nav class="flex items-center space-x-2 text-sm text-gray-500 mb-6">
-                <a th:href="@{/reports}" class="hover:text-primary-600 transition-colors">Laporan</a>
-                <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-                <span class="text-gray-900">Laporan Periode</span>
-            </nav>
-
-            <!-- No fiscal periods warning -->
-            <div th:if="${periodYears.isEmpty()}" id="no-periods" class="bg-yellow-50 rounded-lg border border-yellow-200 p-6 text-center">
-                <svg aria-hidden="true" class="w-12 h-12 text-yellow-500 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/>
-                </svg>
-                <p class="text-yellow-800 font-medium">Belum ada periode fiskal</p>
-                <p class="text-yellow-600 text-sm mt-1">Buat periode fiskal terlebih dahulu di menu
-                    <a th:href="@{/fiscal-periods}" class="underline hover:text-yellow-800">Master Data &rarr; Periode Fiskal</a>
-                </p>
-            </div>
-
-            <!-- Period Selector -->
-            <div th:if="${!periodYears.isEmpty()}" class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6">
-                <form th:action="@{/reports/period}" method="get">
-                    <div th:replace="~{reports/fragments/period-selector :: period-selector('range')}"></div>
-                </form>
-            </div>
-
-            <!-- Reports (shown when period is selected) -->
-            <th:block th:if="${incomeStatement != null}">
-
-                <!-- Income Statement -->
-                <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden mb-6">
-                    <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
-                        <h2 class="text-lg font-bold text-gray-900">LAPORAN LABA RUGI</h2>
-                        <p class="text-sm text-gray-600">Income Statement</p>
-                        <p class="text-sm text-gray-500 mt-1"
-                           th:text="'Periode: ' + ${#temporals.format(startDate, 'd MMMM yyyy')} + ' - ' + ${#temporals.format(endDate, 'd MMMM yyyy')}">
-                            Periode
-                        </p>
-                    </div>
-                    <div class="p-6">
-                        <!-- Revenue -->
-                        <div class="mb-6">
-                            <h3 class="text-sm font-bold text-green-800 uppercase tracking-wider mb-3 pb-2 border-b-2 border-green-200">Pendapatan</h3>
-                            <div class="space-y-2">
-                                <th:block th:if="${!incomeStatement.revenueItems.isEmpty()}">
-                                    <div th:each="item : ${incomeStatement.revenueItems}" th:data-testid="|revenue-${item.account.accountCode}|" class="flex justify-between items-center py-2 hover:bg-gray-50 px-2 rounded">
-                                        <span class="text-sm text-gray-700" th:text="${item.account.accountName}">Account</span>
-                                        <span class="text-sm font-mono" th:text="${#numbers.formatDecimal(item.balance, 1, 'POINT', 0, 'COMMA')}">0</span>
-                                    </div>
-                                </th:block>
-                                <div th:if="${incomeStatement.revenueItems.isEmpty()}" class="text-sm text-gray-500 py-2">Tidak ada pendapatan</div>
-                            </div>
-                            <div class="flex justify-between items-center py-3 mt-2 border-t border-gray-200 bg-green-50 px-3 rounded">
-                                <span class="text-sm font-semibold text-green-800">Total Pendapatan</span>
-                                <span class="text-sm font-mono font-semibold text-green-800" data-testid="total-revenue" th:text="${#numbers.formatDecimal(incomeStatement.totalRevenue, 1, 'POINT', 0, 'COMMA')}">0</span>
-                            </div>
-                        </div>
-
-                        <!-- Expenses -->
-                        <div class="mb-6">
-                            <h3 class="text-sm font-bold text-red-800 uppercase tracking-wider mb-3 pb-2 border-b-2 border-red-200">Beban Operasional</h3>
-                            <div class="space-y-2">
-                                <th:block th:if="${!incomeStatement.expenseItems.isEmpty()}">
-                                    <div th:each="item : ${incomeStatement.expenseItems}" th:data-testid="|expense-${item.account.accountCode}|" class="flex justify-between items-center py-2 hover:bg-gray-50 px-2 rounded">
-                                        <span class="text-sm text-gray-700" th:text="${item.account.accountName}">Account</span>
-                                        <span class="text-sm font-mono" th:text="'(' + ${#numbers.formatDecimal(item.balance, 1, 'POINT', 0, 'COMMA')} + ')'">0</span>
-                                    </div>
-                                </th:block>
-                                <div th:if="${incomeStatement.expenseItems.isEmpty()}" class="text-sm text-gray-500 py-2">Tidak ada beban</div>
-                            </div>
-                            <div class="flex justify-between items-center py-3 mt-2 border-t border-gray-200 bg-red-50 px-3 rounded">
-                                <span class="text-sm font-semibold text-red-800">Total Beban Operasional</span>
-                                <span class="text-sm font-mono font-semibold text-red-800" data-testid="total-expense" th:text="'(' + ${#numbers.formatDecimal(incomeStatement.totalExpense, 1, 'POINT', 0, 'COMMA')} + ')'">0</span>
-                            </div>
-                        </div>
-
-                        <!-- Net Income -->
-                        <div class="flex justify-between items-center py-4 px-4 rounded-lg border-2"
-                             th:classappend="${incomeStatement.netIncome.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'bg-accent-100 border-accent-300' : 'bg-red-100 border-red-300'">
-                            <span class="text-base font-bold" data-testid="net-income-label"
-                                  th:classappend="${incomeStatement.netIncome.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'text-accent-900' : 'text-red-900'"
-                                  th:text="${incomeStatement.netIncome.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'LABA BERSIH' : 'RUGI BERSIH'">LABA BERSIH</span>
-                            <span class="text-xl font-mono font-bold" data-testid="net-income"
-                                  th:classappend="${incomeStatement.netIncome.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'text-accent-900' : 'text-red-900'"
-                                  th:text="${#numbers.formatDecimal(incomeStatement.netIncome, 1, 'POINT', 0, 'COMMA')}">0</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Balance Sheet -->
-                <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden mb-6">
-                    <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
-                        <h2 class="text-lg font-bold text-gray-900">LAPORAN POSISI KEUANGAN</h2>
-                        <p class="text-sm text-gray-600">Balance Sheet / Neraca</p>
-                        <p class="text-sm text-gray-500 mt-1" th:text="'Per ' + ${#temporals.format(endDate, 'd MMMM yyyy')}">Per 31 Desember 2025</p>
-                    </div>
-                    <div class="p-6">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <!-- Assets -->
-                            <div>
-                                <h3 class="text-sm font-bold text-blue-800 uppercase tracking-wider mb-3 pb-2 border-b-2 border-blue-200">Aset</h3>
-                                <div class="space-y-2">
-                                    <div th:each="item : ${balanceSheet.assetItems}" class="flex justify-between items-center py-1.5 px-2 hover:bg-gray-50 rounded">
-                                        <span class="text-sm text-gray-700" th:text="${item.account.accountName}">Account</span>
-                                        <span class="text-sm font-mono" th:text="${#numbers.formatDecimal(item.balance, 1, 'POINT', 0, 'COMMA')}">0</span>
-                                    </div>
-                                </div>
-                                <div class="flex justify-between items-center py-3 mt-2 border-t-2 border-blue-200 bg-blue-50 px-3 rounded">
-                                    <span class="text-sm font-bold text-blue-800">Total Aset</span>
-                                    <span class="text-sm font-mono font-bold text-blue-800" data-testid="total-assets" th:text="${#numbers.formatDecimal(balanceSheet.totalAssets, 1, 'POINT', 0, 'COMMA')}">0</span>
-                                </div>
-                            </div>
-
-                            <!-- Liabilities + Equity -->
-                            <div>
-                                <h3 class="text-sm font-bold text-purple-800 uppercase tracking-wider mb-3 pb-2 border-b-2 border-purple-200">Kewajiban &amp; Ekuitas</h3>
-                                <div class="space-y-2">
-                                    <div th:each="item : ${balanceSheet.liabilityItems}" class="flex justify-between items-center py-1.5 px-2 hover:bg-gray-50 rounded">
-                                        <span class="text-sm text-gray-700" th:text="${item.account.accountName}">Account</span>
-                                        <span class="text-sm font-mono" th:text="${#numbers.formatDecimal(item.balance, 1, 'POINT', 0, 'COMMA')}">0</span>
-                                    </div>
-                                    <div th:each="item : ${balanceSheet.equityItems}" class="flex justify-between items-center py-1.5 px-2 hover:bg-gray-50 rounded">
-                                        <span class="text-sm text-gray-700" th:text="${item.account.accountName}">Account</span>
-                                        <span class="text-sm font-mono" th:text="${#numbers.formatDecimal(item.balance, 1, 'POINT', 0, 'COMMA')}">0</span>
-                                    </div>
-                                    <!-- Current Year Earnings -->
-                                    <div class="flex justify-between items-center py-1.5 px-2 hover:bg-gray-50 rounded">
-                                        <span class="text-sm text-gray-700 italic">Laba Tahun Berjalan</span>
-                                        <span class="text-sm font-mono" th:text="${#numbers.formatDecimal(balanceSheet.currentYearEarnings, 1, 'POINT', 0, 'COMMA')}">0</span>
-                                    </div>
-                                </div>
-                                <div class="flex justify-between items-center py-3 mt-2 border-t-2 border-purple-200 bg-purple-50 px-3 rounded">
-                                    <span class="text-sm font-bold text-purple-800">Total Kewajiban &amp; Ekuitas</span>
-                                    <span class="text-sm font-mono font-bold text-purple-800" data-testid="total-liabilities-equity" th:text="${#numbers.formatDecimal(balanceSheet.totalLiabilities + balanceSheet.totalEquity, 1, 'POINT', 0, 'COMMA')}">0</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-            </th:block>
-
-            <!-- Empty state -->
-            <div th:if="${incomeStatement == null}" class="bg-white rounded-lg shadow-sm border border-gray-200 p-8 text-center">
-                <svg aria-hidden="true" class="w-12 h-12 text-gray-400 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                </svg>
-                <p class="text-gray-500">Pilih periode untuk menampilkan laporan keuangan</p>
-            </div>
+    <section id="period-report-content" class="n-stack n-narrow">
+        <div id="no-periods" class="n-notice n-warn" th:if="${periodYears.isEmpty()}">
+            <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#warning-circle"/></svg>
+            <span>No fiscal periods yet. <a class="underline" th:href="@{/preferences/months}">Create one</a> first.</span>
         </div>
+        <form th:if="${!periodYears.isEmpty()}" th:action="@{/reports/period}" method="get">
+            <th:block th:replace="~{fragments/kit :: period('range')}"></th:block>
+        </form>
+
+        <th:block th:if="${incomeStatement != null}">
+        <div class="n-group n-stats max-sm:!grid-flow-row max-sm:divide-y max-sm:divide-line max-sm:[&>.n-stat]:!border-l-0 max-sm:[&>.n-stat]:flex max-sm:[&>.n-stat]:items-baseline max-sm:[&>.n-stat]:justify-between max-sm:[&>.n-stat]:gap-3">
+            <div class="n-stat"><span>Revenue</span><span th:text="${@ui.money(incomeStatement.totalRevenue)}">0</span></div>
+            <div class="n-stat"><span>Expenses</span><span th:text="${@ui.money(incomeStatement.totalExpense)}">0</span></div>
+            <div class="n-stat"><span>Net result</span><span th:text="${@ui.money(incomeStatement.netIncome)}">0</span></div>
+        </div>
+
+        <h2 id="income-statement" class="text-section font-semibold" th:text="|Income statement, ${@ui.date(startDate)} to ${@ui.date(endDate)}|">Income statement</h2>
+        <div class="n-section">
+            <h2>Revenue</h2>
+            <div class="n-group"><dl class="n-kv">
+                <div th:each="item : ${incomeStatement.revenueItems}" th:data-testid="|revenue-${item.account.accountCode}|"><dt th:text="${item.account.accountName}">Account</dt><dd class="num" th:text="${@ui.number(item.balance)}">0</dd></div>
+                <div th:if="${incomeStatement.revenueItems.isEmpty()}"><dt>No revenue</dt></div>
+                <div class="n-total"><dt>Total revenue</dt><dd class="num" data-testid="total-revenue" th:text="${@ui.number(incomeStatement.totalRevenue)}">0</dd></div>
+            </dl></div>
+        </div>
+        <div class="n-section">
+            <h2>Operating expenses</h2>
+            <div class="n-group"><dl class="n-kv">
+                <div th:each="item : ${incomeStatement.expenseItems}" th:data-testid="|expense-${item.account.accountCode}|"><dt th:text="${item.account.accountName}">Account</dt><dd class="num" th:text="|(${@ui.number(item.balance)})|">0</dd></div>
+                <div th:if="${incomeStatement.expenseItems.isEmpty()}"><dt>No expenses</dt></div>
+                <div class="n-total"><dt>Total operating expenses</dt><dd data-testid="total-expense" th:text="|(${@ui.number(incomeStatement.totalExpense)})|">0</dd></div>
+            </dl></div>
+        </div>
+
+        <div class="n-group"><dl class="n-kv"><div class="n-total">
+            <dt data-testid="net-income-label" th:text="${incomeStatement.netIncome.signum() >= 0} ? 'Net profit' : 'Net loss'">Net profit</dt>
+            <dd data-testid="net-income" th:classappend="${incomeStatement.netIncome.signum() >= 0} ? '' : 'text-bad'" th:text="${@ui.number(incomeStatement.netIncome)}">0</dd>
+        </div></dl></div>
+
+        <h2 class="text-section font-semibold" th:text="|Balance sheet on ${@ui.date(endDate)}|">Balance sheet</h2>
+        <div class="n-section">
+            <h2>Assets</h2>
+            <div class="n-group"><dl class="n-kv">
+                <div th:each="item : ${balanceSheet.assetItems}"><dt th:text="${item.account.accountName}">Account</dt><dd th:text="${@ui.number(item.balance)}">0</dd></div>
+                <div class="n-total"><dt>Total assets</dt><dd data-testid="total-assets" th:text="${@ui.number(balanceSheet.totalAssets)}">0</dd></div>
+            </dl></div>
+        </div>
+        <div class="n-section">
+            <h2>Liabilities and equity</h2>
+            <div class="n-group"><dl class="n-kv">
+                <div th:each="item : ${balanceSheet.liabilityItems}"><dt th:text="${item.account.accountName}">Account</dt><dd th:text="${@ui.number(item.balance)}">0</dd></div>
+                <div th:each="item : ${balanceSheet.equityItems}"><dt th:text="${item.account.accountName}">Account</dt><dd th:text="${@ui.number(item.balance)}">0</dd></div>
+                <div><dt>Profit of the current year</dt><dd th:text="${@ui.number(balanceSheet.currentYearEarnings)}">0</dd></div>
+                <div class="n-total"><dt>Total liabilities and equity</dt><dd data-testid="total-liabilities-equity" th:text="${@ui.number(balanceSheet.totalLiabilities.add(balanceSheet.totalEquity))}">0</dd></div>
+            </dl></div>
+        </div>
+        </th:block>
     </section>
 </body>
 </html>

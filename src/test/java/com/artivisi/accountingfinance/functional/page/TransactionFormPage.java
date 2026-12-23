@@ -102,7 +102,7 @@ public class TransactionFormPage {
     /**
      * Fill inputs from a pipe-separated string.
      * Format: "field1:value1|field2:value2|..."
-     * Account hints: "BANK:1.1.02" selects account 1.1.02 in the picker whose label contains BANK.
+     * Account hints: "BANK:1.1.02" selects account 1.1.02 in the picker with the role hint BANK.
      */
     public TransactionFormPage fillInputs(String inputs) {
         Map<String, String> inputMap = parseInputs(inputs);
@@ -132,18 +132,17 @@ public class TransactionFormPage {
     }
 
     /**
-     * Select the account in the template-line picker whose label contains the hint.
+     * Select the account in the template-line picker with this role hint.
      */
     private void selectAccountByHint(String hint, String accountCode) {
         for (var input : page.locator("input[id^='accountMapping_']").all()) {
-            String inputId = input.getAttribute("id");
-            String labelText = page.locator("label[for='" + inputId + "']").textContent();
-            if (labelText.contains(hint)) {
+            String inputHint = input.getAttribute("data-hint");
+            if (inputHint != null && inputHint.contains(hint)) {
                 AccountPicker.select(page, input, accountCode);
                 return;
             }
         }
-        throw new IllegalStateException("No account picker labelled with hint '" + hint + "' on " + page.url());
+        throw new IllegalStateException("No account picker with hint '" + hint + "' on " + page.url());
     }
 
     /**

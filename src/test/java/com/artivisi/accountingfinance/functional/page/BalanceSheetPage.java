@@ -15,7 +15,6 @@ public class BalanceSheetPage {
 
     // Locators - using IDs only
     private static final String PAGE_TITLE = "#page-title";
-    private static final String REPORT_TITLE = "#report-title";
     private static final String REPORT_DATE = "#report-date";
     private static final String AS_OF_DATE = "#asOfDate";
     private static final String BTN_GENERATE = "#btn-generate";
@@ -69,6 +68,7 @@ public class BalanceSheetPage {
      * Fill date and generate report.
      */
     public BalanceSheetPage generateReport(String asOfDate) {
+        page.locator("#period-select").selectOption("custom");
         page.locator(AS_OF_DATE).fill(asOfDate);
         page.locator(BTN_GENERATE).click();
         page.waitForLoadState();
@@ -79,18 +79,13 @@ public class BalanceSheetPage {
      * Verify page title.
      */
     public BalanceSheetPage verifyPageTitle() {
-        assertThat(page.locator(PAGE_TITLE)).containsText("Neraca");
+        assertThat(page.locator(PAGE_TITLE)).containsText("Balance sheet");
         return this;
     }
 
     /**
      * Verify report title.
      */
-    public BalanceSheetPage verifyReportTitle() {
-        assertThat(page.locator(REPORT_TITLE)).containsText("LAPORAN POSISI KEUANGAN");
-        return this;
-    }
-
     /**
      * Verify asset section is visible.
      */
@@ -119,7 +114,7 @@ public class BalanceSheetPage {
      * Verify balance status shows "Neraca Balance".
      */
     public BalanceSheetPage verifyBalanced() {
-        assertThat(page.locator(BALANCE_STATUS)).containsText("Neraca Balance");
+        assertThat(page.locator(BALANCE_STATUS)).hasText("Balanced");
         return this;
     }
 

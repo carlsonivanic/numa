@@ -32,35 +32,35 @@ public class EvidenceRequirementService {
 
     public EvidenceRequirement create(NewRequirement request) {
         if ((request.accountId() == null) == (request.templateId() == null)) {
-            throw new IllegalArgumentException("Pilih tepat satu: akun atau template");
+            throw new IllegalArgumentException("Choose one only: account or template");
         }
         if (request.evidenceType() == null) {
-            throw new IllegalArgumentException("Jenis bukti wajib diisi");
+            throw new IllegalArgumentException("Choose a proof type");
         }
         if (!request.evidenceType().isRequirable()) {
-            throw new IllegalArgumentException("Jenis bukti " + request.evidenceType().getIndonesianName()
-                    + " tidak dapat diwajibkan");
+            throw new IllegalArgumentException("Proof type " + request.evidenceType().getIndonesianName()
+                    + " cannot be required");
         }
         if (request.minAmount() != null && request.minAmount().signum() <= 0) {
-            throw new IllegalArgumentException("Nilai minimum harus lebih dari nol, atau kosongkan untuk semua nilai");
+            throw new IllegalArgumentException("The minimum amount must be above zero, or empty for all amounts");
         }
         EvidenceRequirement rule = new EvidenceRequirement();
         if (request.accountId() != null) {
             ChartOfAccount account = accountRepository.findById(request.accountId())
-                    .orElseThrow(() -> new EntityNotFoundException("Akun tidak ditemukan: " + request.accountId()));
+                    .orElseThrow(() -> new EntityNotFoundException("Account not found: " + request.accountId()));
             if (requirementRepository.existsByAccountIdAndEvidenceType(account.getId(), request.evidenceType())) {
-                throw new IllegalStateException("Aturan " + request.evidenceType().getIndonesianName() + " untuk akun "
-                        + account.getAccountCode() + " sudah ada");
+                throw new IllegalStateException("Rule " + request.evidenceType().getIndonesianName() + " for account "
+                        + account.getAccountCode() + " already exists");
             }
             rule.setAccount(account);
         } else {
             JournalTemplate template = templateRepository.findById(request.templateId())
-                    .orElseThrow(() -> new EntityNotFoundException("Template tidak ditemukan: " + request.templateId()));
+                    .orElseThrow(() -> new EntityNotFoundException("Template not found: " + request.templateId()));
             // Rules attach to the family root, so a later template version cannot hold a second copy of the rule.
             JournalTemplate root = template.getOriginalTemplate() != null ? template.getOriginalTemplate() : template;
             if (requirementRepository.existsByJournalTemplateIdAndEvidenceType(root.getId(), request.evidenceType())) {
-                throw new IllegalStateException("Aturan " + request.evidenceType().getIndonesianName() + " untuk template "
-                        + root.getTemplateName() + " sudah ada");
+                throw new IllegalStateException("Rule " + request.evidenceType().getIndonesianName() + " for template "
+                        + root.getTemplateName() + " already exists");
             }
             rule.setJournalTemplate(root);
         }
@@ -76,7 +76,7 @@ public class EvidenceRequirementService {
 
     public void delete(UUID id) {
         EvidenceRequirement rule = requirementRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Aturan bukti tidak ditemukan: " + id));
+                .orElseThrow(() -> new EntityNotFoundException("Proof rule not found: " + id));
         requirementRepository.delete(rule);
     }
 }

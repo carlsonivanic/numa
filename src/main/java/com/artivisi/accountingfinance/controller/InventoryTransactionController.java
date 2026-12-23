@@ -214,7 +214,7 @@ public class InventoryTransactionController {
                     form.getNotes()
             );
 
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Pembelian berhasil dicatat");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Purchase saved");
             return REDIRECT_INVENTORY_TRANSACTIONS + transaction.getId();
         } catch (Exception e) {
             log.error("Error recording purchase", e);
@@ -263,7 +263,7 @@ public class InventoryTransactionController {
                     form.getNotes()
             );
 
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Penjualan berhasil dicatat");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Sale saved");
             return REDIRECT_INVENTORY_TRANSACTIONS + transaction.getId();
         } catch (Exception e) {
             log.error("Error recording sale", e);
@@ -300,7 +300,7 @@ public class InventoryTransactionController {
             rejectMissingUnitCost(form, bindingResult);
         }
         if (form.getNotes() == null || form.getNotes().isBlank()) {
-            bindingResult.rejectValue("notes", "required", "Alasan penyesuaian wajib diisi");
+            bindingResult.rejectValue("notes", "required", "Enter the reason");
         }
         if (bindingResult.hasErrors()) {
             model.addAttribute(ATTR_PRODUCTS, productRepository.findAllActiveOrderByCode());
@@ -329,7 +329,7 @@ public class InventoryTransactionController {
                 );
             }
 
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Penyesuaian berhasil dicatat");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Adjustment saved");
             return REDIRECT_INVENTORY_TRANSACTIONS + transaction.getId();
         } catch (Exception e) {
             log.error("Error recording adjustment", e);
@@ -367,7 +367,7 @@ public class InventoryTransactionController {
 
     private void rejectMissingUnitCost(InventoryTransactionForm form, BindingResult bindingResult) {
         if (form.getUnitCost() == null && !bindingResult.hasFieldErrors("unitCost")) {
-            bindingResult.rejectValue("unitCost", "required", "Harga satuan wajib diisi");
+            bindingResult.rejectValue("unitCost", "required", "Enter the unit cost");
         }
     }
 
@@ -376,21 +376,21 @@ public class InventoryTransactionController {
     // ============================================
 
     public static class InventoryTransactionForm {
-        @NotNull(message = "Produk wajib dipilih")
+        @NotNull(message = "Choose a product")
         private UUID productId;
 
-        @NotNull(message = "Tanggal transaksi wajib diisi")
+        @NotNull(message = "Enter a date")
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
         private LocalDate transactionDate = LocalDate.now(ZoneId.systemDefault());
 
-        @NotNull(message = "Kuantitas wajib diisi")
-        @Positive(message = "Kuantitas harus lebih dari 0")
+        @NotNull(message = "Enter a quantity")
+        @Positive(message = "Quantity must be more than 0")
         private BigDecimal quantity;
 
-        @PositiveOrZero(message = "Harga satuan tidak boleh negatif")
+        @PositiveOrZero(message = "Unit cost cannot be negative")
         private BigDecimal unitCost;
 
-        @PositiveOrZero(message = "Harga jual tidak boleh negatif")
+        @PositiveOrZero(message = "Selling price cannot be negative")
         private BigDecimal unitPrice;
         private String referenceNumber;
         private String notes;

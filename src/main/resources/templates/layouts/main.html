@@ -2,16 +2,21 @@
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:fragment="layout(title, pageTitle, content, scripts)"
-      lang="id">
+      lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="_csrf" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:content="${_csrf.headerName}">
     <title th:text="|${title} - Numa|">Numa</title>
     <link rel="icon" type="image/svg+xml" th:href="@{/img/numa.svg}">
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <link rel="stylesheet" th:href="@{${theme.themeCssPath}}">
+    <script th:attr="nonce=${cspNonce}">
+        // Before the first paint: script-only styles, and the sidebar as the app left it
+        document.documentElement.classList.add('js');
+        try { if (localStorage.getItem('numa-sidebar') === 'collapsed') document.documentElement.dataset.sidebar = 'collapsed'; } catch (e) { /* storage off */ }
+    </script>
     <script th:src="@{/js/htmx-2.0.10.min.js}"></script>
     <script th:attr="nonce=${cspNonce}">
         // Configure HTMX to include CSRF token in requests
@@ -45,100 +50,206 @@
          listener is attached before Alpine fires it and processes the DOM -->
     <script defer th:src="@{/js/alpine-persist-3.15.12.min.js}"></script>
     <script defer th:src="@{/js/submit-once.js}"></script>
+    <script defer th:src="@{/js/tools/kit.js}"></script>
     <script defer th:src="@{/js/searchable-select.js}"></script>
     <script defer th:src="@{/js/alpine-components.js}"></script>
     <script defer th:src="@{/js/alpine-csp-3.15.12.min.js}"></script>
 </head>
-<body class="bg-gray-50 min-h-screen">
+<body>
     <!-- Demo mode banner -->
-    <div th:if="${demoMode}" class="bg-amber-500 text-amber-900 text-center py-2 text-sm font-medium">
-        Data direset setiap hari pukul 00:00 WIB
-    </div>
-    <div class="min-h-screen flex flex-col">
-        <!-- Top bar: back to the Numa app, page title, user menu -->
-        <header class="sticky top-0 z-30 bg-white border-b border-gray-200 h-14 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 lg:px-6">
-            <a href="/preferences/tools" id="back-to-numa" class="flex items-center gap-1 h-11 text-sm font-medium text-primary-600 hover:text-primary-800">
-                <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                </svg>
-                <img th:src="@{/img/numa.svg}" alt="" class="hidden sm:block w-6 h-6">
-                <span class="hidden sm:inline">Back to Numa</span>
-                <span class="sm:hidden">Numa</span>
-            </a>
-            <div class="numa-title text-center">
+    <div th:if="${demoMode}" class="n-demo">Data resets every day at 00:00 WIB</div>
+    <a href="#content" class="n-skip">Skip to content</a>
+
+<!-- The same frame as web/src/components/shell/app-shell.tsx. Menu permissions are those of nav.ts. -->
+<div class="flex min-h-dvh" th:with="signedIn=${#authorization.expression('isAuthenticated()')},
+        canNew=${#authorization.expression('hasAnyAuthority(''TRANSACTION_CREATE'', ''INVOICE_CREATE'', ''BILL_CREATE'', ''CLIENT_CREATE'', ''VENDOR_CREATE'')')}">
+    <aside class="n-sidebar" th:if="${signedIn}">
+        <div class="n-brandrow">
+        <a href="/" aria-label="Numa home" class="n-brand">
+            <svg viewBox="-7 -7 296 74" class="n-wordmark" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <g class="stroke-primary"><path d="M0 0V60M0 22A22 22 0 0 1 44 22"/><path d="M66 0V38A22 22 0 0 0 110 38M110 0V60"/><path d="M132 0V60M132 17A17 17 0 0 1 166 17V60M166 17A17 17 0 0 1 200 17V60"/><circle cx="252" cy="30" r="30"/><path d="M282 0V60"/></g>
+                <path d="M37.500 22H50.500V60A6.500 6.500 0 0 1 37.500 60Z" class="fill-secondary" stroke="none"/>
+            </svg>
+            <svg viewBox="0 0 24 24" class="n-mark" aria-hidden="true"><path d="M3 5.5A2.5 2.5 0 0 1 8 5.5V18.5A2.5 2.5 0 0 1 3 18.5Z" class="fill-primary"/><path d="M7.9 6.4C9.3 4.3 11.5 3 14.1 3C18.3 3 21 5.9 21 10.3V12H16V11C16 9 14.8 7.8 13 7.8C10.2 7.8 8 9.9 8 13Z" class="fill-primary"/><path d="M16 12H21V18.5A2.5 2.5 0 0 1 16 18.5Z" class="fill-secondary"/></svg>
+        </a>
+        <button type="button" class="n-collapse" aria-label="Open or close the menu" title="Open or close the menu" data-sidebar-toggle>
+            <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#sidebar-simple"/></svg>
+        </button>
+        </div>
+        <div class="n-sidetop">
+            <button type="button" class="n-searchbtn" aria-label="Search" data-palette-trigger>
+                <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#magnifying-glass"/></svg>
+                <span class="flex-1 text-left">Search</span>
+                <kbd data-palette-hint>Ctrl K</kbd>
+            </button>
+                <details class="n-menu" th:if="${canNew}">
+                    <summary class="n-btn n-btn-primary n-new" aria-label="New"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#plus"/></svg><span>New</span></summary>
+                    <div class="n-menu-panel">
+                        <a href="/money?new=in" class="n-menu-item" sec:authorize="hasAuthority('TRANSACTION_CREATE')"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#arrow-down-left"/></svg>Money in</a>
+                        <a href="/money?new=out" class="n-menu-item" sec:authorize="hasAuthority('TRANSACTION_CREATE')"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#arrow-up-right"/></svg>Money out</a>
+                        <a href="/money?new=transfer" class="n-menu-item" sec:authorize="hasAuthority('TRANSACTION_CREATE')"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#arrows-left-right"/></svg>Move money</a>
+                        <a href="/money?new=journal" class="n-menu-item" sec:authorize="hasAuthority('TRANSACTION_CREATE')"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#note-pencil"/></svg>Manual journal</a>
+                        <div class="n-menu-sep"></div>
+                        <a href="/sales?new=quote" class="n-menu-item" sec:authorize="hasAuthority('INVOICE_CREATE')"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#scroll"/></svg>Quote</a>
+                        <a href="/sales?new=invoice" class="n-menu-item" sec:authorize="hasAuthority('INVOICE_CREATE')"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#file-text"/></svg>Invoice</a>
+                        <a href="/purchases?new=bill" class="n-menu-item" sec:authorize="hasAuthority('BILL_CREATE')"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#receipt"/></svg>Bill</a>
+                        <div class="n-menu-sep"></div>
+                        <a href="/sales/customers?new=customer" class="n-menu-item" sec:authorize="hasAuthority('CLIENT_CREATE')"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#users"/></svg>Customer</a>
+                        <a href="/purchases/vendors?new=vendor" class="n-menu-item" sec:authorize="hasAuthority('VENDOR_CREATE')"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#buildings"/></svg>Vendor</a>
+                    </div>
+                </details>
+        </div>
+        <nav aria-label="Main" class="n-sidenav">
+            <a href="/" class="n-navlink" sec:authorize="hasAnyAuthority('DASHBOARD_VIEW')" title="Home">
+                <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#house"/></svg><span>Home</span></a>
+            <a href="/money" class="n-navlink" sec:authorize="hasAnyAuthority('TRANSACTION_VIEW')" title="Transactions">
+                <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#wallet"/></svg><span>Transactions</span></a>
+            <a href="/sales" class="n-navlink" sec:authorize="hasAnyAuthority('INVOICE_VIEW')" title="Sales">
+                <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#receipt"/></svg><span>Sales</span></a>
+            <a href="/purchases" class="n-navlink" sec:authorize="hasAnyAuthority('BILL_VIEW')" title="Purchases">
+                <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#storefront"/></svg><span>Purchases</span></a>
+            <a href="/stock" class="n-navlink" sec:authorize="hasAnyAuthority('PRODUCT_VIEW', 'ASSET_VIEW')" title="Stock">
+                <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#package"/></svg><span>Stock</span></a>
+            <a href="/team" class="n-navlink" sec:authorize="hasAnyAuthority('EMPLOYEE_VIEW', 'PAYROLL_VIEW')" title="Team">
+                <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#users-three"/></svg><span>Team</span></a>
+            <a href="/taxes" class="n-navlink" sec:authorize="hasAnyAuthority('TAX_REPORT_VIEW', 'TAX_CALENDAR_VIEW')" title="Taxes">
+                <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#percent"/></svg><span>Taxes</span></a>
+            <a href="/insights" class="n-navlink" sec:authorize="hasAnyAuthority('REPORT_VIEW')" title="Insights">
+                <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#chart-bar"/></svg><span>Insights</span></a>
+            <a href="/me" class="n-navlink" sec:authorize="hasAuthority('OWN_PAYSLIP_VIEW') and !hasAuthority('DASHBOARD_VIEW')" title="My pay">
+                <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#wallet"/></svg><span>My pay</span></a>
+            <div class="mt-auto flex flex-col gap-0.5 pt-3">
+                <a href="/preferences/tools" class="n-navlink" aria-current="page" title="Tools">
+                    <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#toolbox-fill"/></svg><span>Tools</span></a>
+                <a href="/preferences" class="n-navlink" sec:authorize="hasAnyAuthority('SETTINGS_VIEW', 'ACCOUNT_VIEW', 'ALERT_VIEW')" title="Settings">
+                    <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#gear-six"/></svg><span>Settings</span></a>
+            </div>
+        </nav>
+        <div class="n-sidefoot">
+                <details class="n-menu" id="user-menu">
+                    <summary id="user-menu-button" aria-label="User menu" class="n-account">
+                        <span class="n-avatar" th:text="${shellUser != null ? #strings.substring(shellUser, 0, 1).toUpperCase() : 'U'}">U</span>
+                        <span class="n-account-text"><b th:text="${shellUser}">User</b><small th:text="${shellCompany}">Company</small></span>
+                        <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-up-down"/></svg>
+                    </summary>
+                    <div class="n-menu-panel">
+                        <a th:href="@{/account/password}" id="nav-account-password" class="n-menu-item"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#key"/></svg>Password</a>
+                        <a th:href="@{/settings/mfa}" id="nav-mfa" class="n-menu-item"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#shield-check"/></svg>Two-step login</a>
+                        <form th:action="@{/logout}" method="post">
+                            <button type="submit" id="btn-logout" class="n-menu-item"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#sign-out"/></svg>Sign out</button>
+                        </form>
+                    </div>
+                </details>
+            <a href="/settings/about" class="n-version num" sec:authorize="hasAuthority('SETTINGS_VIEW')" th:text="|Version ${shellVersion}|">Version</a>
+            <p class="n-version num" sec:authorize="!hasAuthority('SETTINGS_VIEW')" th:text="|Version ${shellVersion}|">Version</p>
+        </div>
+    </aside>
+
+    <div data-shell-content class="min-w-0 flex-1">
+        <!-- Phone: the back chevron is the [data-back] link of the page header, fixed into this bar by CSS -->
+        <div class="n-mobilebar" th:if="${signedIn}" data-mobilebar>
+            <p aria-hidden="true" th:text="${title}">Title</p>
+            <button type="button" id="palette-trigger-mobile" class="n-icon-btn n-mobile-search" aria-label="Search" data-palette-trigger>
+                <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#magnifying-glass"/></svg>
+            </button>
+        </div>
+
+        <main id="content" tabindex="-1" class="n-main">
+            <div class="n-header">
+                <a th:if="${signedIn}" href="/preferences/tools" id="back-to-numa" class="n-back n-back-default" data-back><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg>Tools</a>
                 <th:block th:replace="${pageTitle}"/>
             </div>
-            <details class="relative" id="user-menu">
-                <summary id="user-menu-button" aria-label="User menu" class="list-none flex items-center justify-center w-11 h-11 cursor-pointer">
-                    <span class="w-8 h-8 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center text-sm font-semibold"
-                          th:text="${#authentication != null ? #strings.substring(#authentication.name, 0, 1).toUpperCase() : 'U'}">U</span>
-                </summary>
-                <div class="absolute right-0 mt-1 w-56 bg-white rounded-xl shadow-lg border border-gray-200 py-1 text-sm">
-                    <p class="px-4 py-2 font-medium text-gray-900 truncate border-b border-gray-100" sec:authentication="name">User</p>
-                    <a th:href="@{/account/password}" id="nav-account-password" class="block px-4 py-2.5 text-gray-700 hover:bg-gray-100">Change password</a>
-                    <a th:href="@{/settings/mfa}" id="nav-mfa" class="block px-4 py-2.5 text-gray-700 hover:bg-gray-100">Two-step sign-in</a>
-                    <form th:action="@{/logout}" method="post">
-                        <button type="submit" id="btn-logout" class="w-full text-left px-4 py-2.5 text-gray-700 hover:bg-gray-100">Sign out</button>
-                    </form>
-                </div>
-            </details>
-        </header>
-
-            <!-- Page Content -->
-            <main class="flex-1 p-4 lg:p-6">
-                <th:block th:replace="${content}"/>
-            </main>
+            <th:block th:replace="${content}"/>
+        </main>
     </div>
+
+    <!-- Phone tab bar and New sheet -->
+    <nav aria-label="Tabs" class="n-tabbar" th:if="${signedIn}"
+         th:with="home=${#authorization.expression('hasAuthority(''DASHBOARD_VIEW'')')},
+                  money=${#authorization.expression('hasAuthority(''TRANSACTION_VIEW'')')},
+                  sales=${#authorization.expression('hasAuthority(''INVOICE_VIEW'')')},
+                  myPay=${#authorization.expression('hasAuthority(''OWN_PAYSLIP_VIEW'') and !hasAuthority(''DASHBOARD_VIEW'')')}">
+        <a th:if="${home}" href="/" class="n-tab order-1"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#house"/></svg>Home</a>
+        <a th:if="${money}" href="/money" class="n-tab order-3"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#wallet"/></svg>Transactions</a>
+        <a th:if="${sales}" href="/sales" class="n-tab order-5"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#receipt"/></svg>Sales</a>
+        <a th:if="${myPay}" href="/me" class="n-tab order-7"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#wallet"/></svg>My pay</a>
+        <div th:if="${canNew}" class="flex flex-1 justify-center"
+             th:with="count=${(home ? 1 : 0) + (money ? 1 : 0) + (sales ? 1 : 0) + (myPay ? 1 : 0)}"
+             th:classappend="${count > 2} ? 'order-4' : 'order-2'">
+            <button type="button" class="n-fab" aria-label="New" popovertarget="n-new-sheet">
+                <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#plus"/></svg>
+            </button>
+        </div>
+        <a href="/more" class="n-tab order-8" aria-current="page">
+            <svg class="n-icon" aria-hidden="true"><use th:attr="href=${canNew} ? '/img/icons.svg#dots-three-fill' : '/img/icons.svg#list-fill'" href="/img/icons.svg#dots-three-fill"/></svg>More</a>
+    </nav>
+    <div popover id="n-new-sheet" class="n-sheet" th:if="${canNew}">
+        <p class="pb-3 text-center text-section">New</p>
+        <div class="grid grid-cols-2 gap-2">
+                        <a href="/money?new=in" class="n-sheet-item" sec:authorize="hasAuthority('TRANSACTION_CREATE')"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#arrow-down-left"/></svg>Money in</a>
+                        <a href="/money?new=out" class="n-sheet-item" sec:authorize="hasAuthority('TRANSACTION_CREATE')"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#arrow-up-right"/></svg>Money out</a>
+                        <a href="/money?new=transfer" class="n-sheet-item" sec:authorize="hasAuthority('TRANSACTION_CREATE')"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#arrows-left-right"/></svg>Move money</a>
+                        <a href="/money?new=journal" class="n-sheet-item" sec:authorize="hasAuthority('TRANSACTION_CREATE')"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#note-pencil"/></svg>Manual journal</a>
+                        <a href="/sales?new=quote" class="n-sheet-item" sec:authorize="hasAuthority('INVOICE_CREATE')"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#scroll"/></svg>Quote</a>
+                        <a href="/sales?new=invoice" class="n-sheet-item" sec:authorize="hasAuthority('INVOICE_CREATE')"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#file-text"/></svg>Invoice</a>
+                        <a href="/purchases?new=bill" class="n-sheet-item" sec:authorize="hasAuthority('BILL_CREATE')"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#receipt"/></svg>Bill</a>
+                        <a href="/sales/customers?new=customer" class="n-sheet-item" sec:authorize="hasAuthority('CLIENT_CREATE')"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#users"/></svg>Customer</a>
+                        <a href="/purchases/vendors?new=vendor" class="n-sheet-item" sec:authorize="hasAuthority('VENDOR_CREATE')"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#buildings"/></svg>Vendor</a>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/kit :: confirm}"></th:block>
 
     <!-- Command palette (Cmd/Ctrl+K). Logic: commandPalette in alpine-components.js; data: GET /search/palette -->
     <div x-data="commandPalette" @keydown.window="onKey($event)">
         <div x-show="open" x-cloak class="fixed inset-0 z-[60]">
-            <div class="fixed inset-0 bg-gray-900/50" @click="close()"></div>
-            <div role="dialog" aria-modal="true" aria-label="Pencarian" id="palette-dialog"
-                 class="relative mx-auto mt-[8vh] sm:mt-[15vh] w-[calc(100%-1.5rem)] max-w-xl bg-white rounded-xl shadow-2xl overflow-hidden">
-                <div class="flex items-center gap-3 px-4 h-12 border-b border-gray-200">
-                    <svg aria-hidden="true" class="w-5 h-5 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+            <div class="fixed inset-0 bg-scrim" @click="close()"></div>
+            <div role="dialog" aria-modal="true" aria-label="Search" id="palette-dialog"
+                 class="relative mx-auto mt-[8vh] sm:mt-[15vh] w-[calc(100%-1.5rem)] max-w-xl bg-surface rounded-group shadow-float overflow-hidden">
+                <div class="flex items-center gap-3 px-4 h-12 border-b border-line">
+                    <svg aria-hidden="true" class="w-5 h-5 shrink-0 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
                     <input x-ref="input" x-model="query" @input="onInput()" type="text" id="palette-input"
                            role="combobox" aria-autocomplete="list" aria-controls="palette-list"
                            :aria-expanded="hasResults" :aria-activedescendant="activeId"
                            autocomplete="off" autocapitalize="off" spellcheck="false"
-                           placeholder="Cari halaman, transaksi, akun, klien…"
-                           class="flex-1 min-w-0 h-full bg-transparent text-sm text-gray-900 placeholder-gray-400 border-0 focus:outline-none focus:ring-0">
+                           placeholder="Search pages, entries, accounts, customers…"
+                           class="flex-1 min-w-0 h-full bg-transparent text-input md:text-body text-ink placeholder-muted border-0 focus:outline-none focus:ring-0">
                     <svg x-show="loading" x-cloak aria-hidden="true" class="w-4 h-4 shrink-0 animate-spin text-primary-600" viewBox="0 0 24 24" fill="none">
                         <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" class="opacity-25"/>
                         <path d="M21 12a9 9 0 00-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
                     </svg>
                 </div>
-                <div id="palette-list" role="listbox" aria-label="Hasil pencarian" class="max-h-[60vh] overflow-y-auto py-1">
+                <div id="palette-list" role="listbox" aria-label="Search results" class="max-h-[60vh] overflow-y-auto py-1">
                     <template x-for="section in sections" :key="section.key">
                         <div role="group" :aria-label="section.label">
-                            <div aria-hidden="true" class="px-4 pt-2 pb-1 text-xs font-medium text-gray-500" x-text="section.label"></div>
+                            <div aria-hidden="true" class="px-4 pt-2 pb-1 text-xs font-medium text-muted" x-text="section.label"></div>
                             <template x-for="item in section.items" :key="item.idx">
                                 <a :id="'palette-opt-' + item.idx" role="option" :href="item.url" :aria-selected="item.idx === active"
-                                   :class="item.idx === active ? 'bg-primary-50 text-primary-900' : 'text-gray-700'"
+                                   :class="item.idx === active ? 'bg-primary-soft text-primary' : 'text-ink'"
                                    @click="onItemClick($event, item)" @mousemove="setActive(item.idx)"
                                    class="flex items-center gap-3 h-10 px-4 text-sm">
-                                    <svg aria-hidden="true" class="w-5 h-5 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg aria-hidden="true" class="w-5 h-5 shrink-0 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" :d="iconPath(item.type)"/>
                                     </svg>
                                     <span class="shrink-0 max-w-[65%] truncate">
                                         <template x-for="seg in item.segments">
-                                            <span :class="seg.hit ? 'font-semibold text-gray-900' : ''" x-text="seg.text"></span>
+                                            <span :class="seg.hit ? 'font-semibold text-ink' : ''" x-text="seg.text"></span>
                                         </template>
                                     </span>
-                                    <span class="min-w-0 flex-1 truncate text-xs text-gray-400" x-text="item.subtitle"></span>
+                                    <span class="min-w-0 flex-1 truncate text-xs text-muted" x-text="item.subtitle"></span>
                                 </a>
                             </template>
                         </div>
                     </template>
                     <div x-show="showEmpty" x-cloak class="px-4 py-8 text-center">
-                        <p class="text-sm text-gray-700" x-text="emptyText"></p>
-                        <p class="mt-1 text-xs text-gray-400">Coba kata lain atau kode akun</p>
+                        <p class="text-sm text-ink" x-text="emptyText"></p>
+                        <p class="mt-1 text-xs text-muted">Try another word or an account code</p>
                     </div>
-                    <div x-show="failed" x-cloak class="px-4 py-8 text-center text-sm text-gray-500">Pencarian gagal. Coba lagi.</div>
+                    <div x-show="failed" x-cloak class="px-4 py-8 text-center text-sm text-muted">Search did not work. Try again.</div>
                 </div>
-                <div class="hidden sm:flex items-center h-9 px-4 border-t border-gray-100 text-xs text-gray-400">
-                    ↑↓ pilih · Enter buka · Esc tutup
+                <div class="hidden sm:flex items-center h-9 px-4 border-t border-line text-xs text-muted">
+                    ↑↓ choose · Enter open · Esc close
                 </div>
             </div>
         </div>

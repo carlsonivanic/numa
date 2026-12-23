@@ -46,7 +46,7 @@ class SellerCsvDrivenTest extends PlaywrightTestBase {
 
     private static final Path SEED_DIR = Path.of("industry-seed/online-seller/seed-data");
     private static final Path TEST_DATA_DIR = Path.of("src/test/resources/testdata/seller");
-    private static final DateTimeFormatter DETAIL_DATE = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.of("id", "ID"));
+    private static final DateTimeFormatter DETAIL_DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -69,7 +69,7 @@ class SellerCsvDrivenTest extends PlaywrightTestBase {
             waitForPageLoad();
             assertThat(page.getByTestId("category-name-" + code)).hasText(row.get("name"));
             assertThat(page.getByTestId("category-parent-" + code)).hasText("-");
-            assertThat(page.getByTestId("category-status-" + code)).hasText("Aktif");
+            assertThat(page.getByTestId("category-status-" + code)).hasText("Active");
         }));
     }
 
@@ -188,11 +188,11 @@ class SellerCsvDrivenTest extends PlaywrightTestBase {
             navigateTo("/transactions/" + id);
             waitForPageLoad();
             assertThat(page.locator("#transaction-number")).hasText(number);
-            assertThat(page.getByTestId("status-posted")).hasText("Transaksi Berhasil Diposting");
+            assertThat(page.getByTestId("status-posted")).hasText("Posted");
             assertThat(page.getByTestId("template-link")).hasText(row.get("template_name"));
-            assertThat(page.locator("p:text-is('Tanggal') + p"))
+            assertThat(page.locator("dt:text-is('Date') + dd"))
                     .hasText(LocalDate.parse(row.get("transaction_date")).format(DETAIL_DATE));
-            assertThat(page.locator("p:text-is('No. Referensi') + p")).hasText(row.get("reference_number"));
+            assertThat(page.locator("dt:text-is('Reference') + dd")).hasText(row.get("reference_number"));
             assertEquals(lines.stream().map(l -> l.get("account_code") + "|" + rupiah(l.get("debit_amount")) + "|"
                     + rupiah(l.get("credit_amount"))).sorted().toList(), journalRows());
             assertThat(page.locator("#total-debit")).hasText(rupiah(debit.toPlainString()));
@@ -206,7 +206,7 @@ class SellerCsvDrivenTest extends PlaywrightTestBase {
         for (int i = 0; i < rows.count(); i++) {
             Locator cells = rows.nth(i).locator("> div");
             result.add(page.locator("#entry-account-code-" + i).textContent().trim() + "|"
-                    + cells.nth(1).textContent().trim() + "|" + cells.nth(2).textContent().trim());
+                    + cells.nth(1).innerText().trim().replace('\u00a0', ' ') + "|" + cells.nth(2).innerText().trim().replace('\u00a0', ' '));
         }
         return result.stream().sorted().toList();
     }

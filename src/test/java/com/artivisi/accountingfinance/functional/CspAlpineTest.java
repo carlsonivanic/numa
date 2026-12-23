@@ -332,23 +332,17 @@ class CspAlpineTest extends PlaywrightTestBase {
     }
 
     @Test
-    @DisplayName("Collapsed sidebar groups expand on click without CSP violations")
-    void sidebarGroupsExpand() {
+    @DisplayName("Alpine starts under the CSP: a collapsed panel opens on click without violations")
+    void alpinePanelOpensOnClick() {
         loginAsAdmin();
+        page.navigate(baseUrl() + "/templates/new");
+        waitForPageLoad();
         violations.clear();
 
-        assertThat(page.locator("#nav-transaksi")).isVisible();
-        Map<String, String> groupToLink = Map.of(
-                "#nav-group-laporan", "#nav-laporan",
-                "#nav-group-proyek", "#nav-proyek",
-                "#nav-group-inventori", "#nav-products",
-                "#nav-group-payroll", "#nav-payroll",
-                "#nav-group-master", "#nav-coa");
-        groupToLink.forEach((group, link) -> {
-            assertThat(page.locator(link)).isHidden();
-            page.click(group);
-            assertThat(page.locator(link)).isVisible();
-        });
+        Locator content = page.locator("[data-testid='formula-help-content']");
+        assertThat(content).isHidden();
+        page.click("[data-testid='btn-formula-help-toggle']");
+        assertThat(content).isVisible();
 
         assertThat(violations).isEmpty();
     }
@@ -358,11 +352,11 @@ class CspAlpineTest extends PlaywrightTestBase {
     void quickTransactionFormInitialisesAfterHtmxSwap() {
         UUID templateId = seededTemplateId();
         loginAsAdmin();
+        page.navigate(baseUrl() + "/templates");
+        waitForPageLoad();
         violations.clear();
 
-        page.click("#quick-transaction-fab");
-        assertThat(page.locator("#quick-transaction-modal")).isVisible();
-        page.evaluate("id => htmx.ajax('GET', '/transactions/quick/form?templateId=' + id, '#quick-transaction-content')",
+        page.evaluate("id => htmx.ajax('GET', '/transactions/quick/form?templateId=' + id, '#template-grid')",
                 templateId.toString());
 
         Locator amountDisplay = page.locator("#quick-amount-display");
@@ -414,13 +408,14 @@ class CspAlpineTest extends PlaywrightTestBase {
         waitForPageLoad();
         violations.clear();
 
-        assertThat(clickAndAnswer(page.locator("[data-testid='btn-delete']"), false))
-                .isEqualTo("Hapus laporan analisis ini?");
+        page.locator("[data-testid='btn-delete']").click();
+        assertThat(page.locator("#n-confirm")).containsText("Delete this analysis report?");
+        page.locator("#n-confirm button:has-text('Cancel')").click();
         assertThat(page).hasURL(baseUrl() + "/analysis-reports/" + id);
         assertThat(analysisReportRepository.findById(id)).isPresent();
 
-        assertThat(clickAndAnswer(page.locator("[data-testid='btn-delete']"), true))
-                .isEqualTo("Hapus laporan analisis ini?");
+        page.locator("[data-testid='btn-delete']").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         page.waitForURL(baseUrl() + "/analysis-reports");
         assertThat(analysisReportRepository.findById(id)).isEmpty();
         assertThat(violations).isEmpty();
@@ -446,10 +441,21 @@ class CspAlpineTest extends PlaywrightTestBase {
         violations.clear();
 
         Locator deleteButton = page.locator("form[action$='/parser-configs/" + id + "/delete'] button");
-        assertThat(clickAndAnswer(deleteButton, false)).isEqualTo("Yakin hapus konfigurasi ini?");
+        Locator rowMenu = page.locator("tr:has(form[action$='/parser-configs/" + id + "/delete']) details.n-menu > summary");
+        rowMenu.click();
+        deleteButton.click();
+        assertThat(page.locator("#n-confirm")).containsText("Delete this format?");
+        page.locator("#n-confirm button:not([data-confirm-ok])").click();
+        assertThat(page.locator("#n-confirm")).isHidden();
         assertThat(parserConfigRepository.findById(id)).isPresent();
 
-        assertThat(clickAndAnswer(deleteButton, true)).isEqualTo("Yakin hapus konfigurasi ini?");
+        if (!deleteButton.isVisible()) {
+            rowMenu.click();
+        }
+        deleteButton.click();
+        assertThat(page.locator("#n-confirm")).containsText("Delete this format?");
+        page.locator("#n-confirm [data-confirm-ok]").click();
+        waitForPageLoad();
         assertThat(deleteButton).hasCount(0);
         assertThat(parserConfigRepository.findById(id)).isEmpty();
         assertThat(violations).isEmpty();
@@ -473,10 +479,13 @@ class CspAlpineTest extends PlaywrightTestBase {
         violations.clear();
 
         Locator deleteButton = page.locator("form[action$='/adjustments/" + id + "/delete'] button");
-        assertThat(clickAndAnswer(deleteButton, false)).isEqualTo("Hapus koreksi fiskal ini?");
+        deleteButton.click();
+        assertThat(page.locator("#n-confirm")).containsText("Delete this correction?");
+        page.locator("#n-confirm button:has-text('Cancel')").click();
         assertThat(fiscalAdjustmentRepository.findById(id)).isPresent();
 
-        assertThat(clickAndAnswer(deleteButton, true)).isEqualTo("Hapus koreksi fiskal ini?");
+        deleteButton.click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         assertThat(deleteButton).hasCount(0);
         assertThat(fiscalAdjustmentRepository.findById(id)).isEmpty();
         assertThat(violations).isEmpty();

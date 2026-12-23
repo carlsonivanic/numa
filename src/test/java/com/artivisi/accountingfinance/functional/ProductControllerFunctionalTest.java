@@ -31,7 +31,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -86,10 +85,6 @@ class ProductControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/products?search=" + u);
         waitForPageLoad();
         assertThat(page.locator("#page-title")).hasText("Daftar Produk");
-        page.locator("#nav-group-inventori").click();
-        assertThat(page.locator("#nav-products")).isVisible();
-        assertThat(page.locator("#nav-products")).hasAttribute("href", "/products");
-        assertThat(page.locator("#nav-products")).hasClass(Pattern.compile(".*\\bbg-primary-600\\b.*"));
         assertListedProductRows(coffee, drinks, tea);
 
         page.locator("#category-filter").selectOption(drinks.getId().toString());

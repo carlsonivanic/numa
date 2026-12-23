@@ -60,12 +60,12 @@ class ChartOfAccountsTest extends PlaywrightTestBase {
         navigateTo("/accounts");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Bagan Akun");
+        assertThat(page.locator("#page-title")).hasText("Chart of accounts");
         assertThat(page.locator("#account-name-1")).hasText("ASET");
-        assertThat(page.locator("#account-type-1")).hasText("Aset");
-        assertThat(page.locator("#account-row-1")).containsText("Debit");
+        assertThat(page.locator("#account-type-1")).hasText("Asset");
+        assertThat(page.locator("#account-row-1")).containsText("normal balance debit");
         assertThat(page.locator("#account-name-2")).hasText("LIABILITAS");
-        assertThat(page.locator("#account-row-2")).containsText("Credit");
+        assertThat(page.locator("#account-row-2")).containsText("normal balance credit");
         assertThat(page.locator("#account-row-5-9")).isHidden();
 
         page.locator("#btn-expand-5").click();
@@ -73,7 +73,7 @@ class ChartOfAccountsTest extends PlaywrightTestBase {
         assertThat(page.locator("#account-row-5-9-01")).isHidden();
         page.locator("#btn-expand-5-9").click();
         assertThat(page.locator("#account-name-5-9-01")).hasText("Beban PPh 21 Ditanggung Perusahaan");
-        assertThat(page.locator("#account-type-5-9-01")).hasText("Beban");
+        assertThat(page.locator("#account-type-5-9-01")).hasText("Expense");
         assertThat(page.locator("#btn-delete-5")).hasCount(0);
         takeManualScreenshot("accounts-list");
         takeManualScreenshot("service/accounts-list");
@@ -85,10 +85,10 @@ class ChartOfAccountsTest extends PlaywrightTestBase {
         navigateTo("/accounts/new");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Tambah Akun");
+        assertThat(page.locator("#page-title")).hasText("Add account");
         assertThat(page.locator("#accountType option")).hasText(new String[]{
-                "Pilih tipe akun", "Aset", "Liabilitas", "Ekuitas", "Pendapatan", "Beban"});
-        assertThat(page.locator("#parentId option").first()).hasText("Tanpa induk (akun utama)");
+                "Choose a type", "Asset", "Debt", "Equity", "Income", "Expense"});
+        assertThat(page.locator("#parentId option").first()).hasText("No parent (top level)");
         assertThat(page.locator("#parentId option", new com.microsoft.playwright.Page.LocatorOptions()
                 .setHasText("2.1 - Liabilitas Jangka Pendek"))).hasCount(1);
         assertThat(page.locator("input[name='active']")).hasCount(0);
@@ -118,7 +118,7 @@ class ChartOfAccountsTest extends PlaywrightTestBase {
         page.locator("#isHeader").check();
         page.locator("#btn-simpan").click();
         page.waitForURL(baseUrl() + "/accounts");
-        assertThat(page.locator("#success-message")).hasText("Akun berhasil ditambahkan");
+        assertThat(page.locator("#success-message")).hasText("Account added");
 
         ChartOfAccount root = account(rootCode);
         assertThat(root.getAccountType()).isEqualTo(AccountType.REVENUE);
@@ -147,7 +147,7 @@ class ChartOfAccountsTest extends PlaywrightTestBase {
 
         page.locator("#btn-expand-" + rowId(rootCode)).click();
         assertThat(page.locator("#account-name-" + rowId(childCode))).hasText("Pendapatan Anak " + childCode);
-        assertThat(page.locator("#account-type-" + rowId(childCode))).hasText("Pendapatan");
+        assertThat(page.locator("#account-type-" + rowId(childCode))).hasText("Income");
     }
 
     @Test
@@ -175,7 +175,7 @@ class ChartOfAccountsTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/accounts/new");
-        assertThat(page.getByTestId("validation-errors")).containsText("Tipe akun harus diisi untuk akun tanpa induk");
+        assertThat(page.getByTestId("validation-errors")).containsText("Choose a type for an account without a parent");
         assertThat(page.locator("#accountCode")).hasValue(untyped);
         assertThat(accountRepository.findByAccountCode(untyped)).isEmpty();
     }
@@ -189,17 +189,17 @@ class ChartOfAccountsTest extends PlaywrightTestBase {
 
         navigateTo("/accounts/" + child.getId() + "/edit");
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Edit Akun");
+        assertThat(page.locator("#page-title")).hasText("Edit account");
         assertThat(page.getByTestId("account-type")).isDisabled();
         assertThat(page.getByTestId("account-type")).hasValue("EXPENSE");
-        assertThat(page.locator("#account-form-content")).containsText("Tipe akun mengikuti akun induk");
+        assertThat(page.locator("#account-form-content")).containsText("The type follows the parent account");
         assertThat(page.locator("#permanent")).not().isChecked();
 
         page.getByTestId("description").fill("Beban uji operasional");
         page.locator("#permanent").check();
         page.getByTestId("btn-submit").click();
         page.waitForURL(baseUrl() + "/accounts");
-        assertThat(page.locator("#success-message")).hasText("Akun berhasil diperbarui");
+        assertThat(page.locator("#success-message")).hasText("Account saved");
 
         ChartOfAccount saved = account(child.getAccountCode());
         assertThat(saved.getDescription()).isEqualTo("Beban uji operasional");
@@ -220,11 +220,11 @@ class ChartOfAccountsTest extends PlaywrightTestBase {
         navigateTo("/accounts/" + root.getId() + "/edit");
         waitForPageLoad();
         assertThat(page.getByTestId("account-type")).isDisabled();
-        assertThat(page.locator("#account-form-content")).containsText("Tipe akun tidak dapat diubah karena memiliki akun anak");
+        assertThat(page.locator("#account-form-content")).containsText("You cannot change the type because the account has sub-accounts");
         page.locator("#accountName").fill("Aset Uji Revisi");
         page.getByTestId("btn-submit").click();
         page.waitForURL(baseUrl() + "/accounts");
-        assertThat(page.locator("#success-message")).hasText("Akun berhasil diperbarui");
+        assertThat(page.locator("#success-message")).hasText("Account saved");
 
         ChartOfAccount saved = account(rootCode);
         assertThat(saved.getAccountName()).isEqualTo("Aset Uji Revisi");
@@ -269,18 +269,20 @@ class ChartOfAccountsTest extends PlaywrightTestBase {
         navigateTo("/accounts");
         waitForPageLoad();
         page.locator("#btn-expand-" + rowId(rootCode)).click();
-        page.onceDialog(dialog -> dialog.accept());
+        page.locator("#btn-menu-" + rowId(leaf.getAccountCode())).click();
         page.locator("#btn-deactivate-" + rowId(leaf.getAccountCode())).click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         page.waitForURL(baseUrl() + "/accounts");
-        assertThat(page.locator("#success-message")).hasText("Akun berhasil dinonaktifkan");
+        assertThat(page.locator("#success-message")).hasText("Account deactivated");
         assertThat(accountRepository.findById(leaf.getId()).orElseThrow().getActive()).isFalse();
         assertThat(pickerCodes(leaf.getAccountCode())).isEmpty();
 
         page.locator("#btn-expand-" + rowId(rootCode)).click();
-        assertThat(page.locator("#account-row-" + rowId(leaf.getAccountCode()))).containsText("Non-aktif");
+        assertThat(page.locator("#account-row-" + rowId(leaf.getAccountCode()))).containsText("Not active");
+        page.locator("#btn-menu-" + rowId(leaf.getAccountCode())).click();
         page.locator("#btn-activate-" + rowId(leaf.getAccountCode())).click();
         page.waitForURL(baseUrl() + "/accounts");
-        assertThat(page.locator("#success-message")).hasText("Akun berhasil diaktifkan");
+        assertThat(page.locator("#success-message")).hasText("Account activated");
         assertThat(accountRepository.findById(leaf.getId()).orElseThrow().getActive()).isTrue();
         assertThat(pickerCodes(leaf.getAccountCode())).containsExactly(leaf.getAccountCode());
     }
@@ -298,15 +300,17 @@ class ChartOfAccountsTest extends PlaywrightTestBase {
         waitForPageLoad();
         assertThat(page.locator("#btn-delete-" + rowId(rootCode))).hasCount(0);
         page.locator("#btn-expand-" + rowId(rootCode)).click();
-        page.onceDialog(dialog -> dialog.accept());
+        page.locator("#btn-menu-" + rowId(unused.getAccountCode())).click();
         page.locator("#btn-delete-" + rowId(unused.getAccountCode())).click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         page.waitForURL(baseUrl() + "/accounts");
-        assertThat(page.locator("#success-message")).hasText("Akun berhasil dihapus");
+        assertThat(page.locator("#success-message")).hasText("Account deleted");
         assertThat(accountRepository.findByAccountCode(unused.getAccountCode())).isEmpty();
 
         page.locator("#btn-expand-" + rowId(rootCode)).click();
-        page.onceDialog(dialog -> dialog.accept());
+        page.locator("#btn-menu-" + rowId(used.getAccountCode())).click();
         page.locator("#btn-delete-" + rowId(used.getAccountCode())).click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         page.waitForURL(baseUrl() + "/accounts");
         assertThat(page.getByTestId("error-message")).hasText("Cannot delete account with journal entries");
         assertThat(accountRepository.findByAccountCode(used.getAccountCode())).isPresent();
@@ -366,7 +370,7 @@ class ChartOfAccountsTest extends PlaywrightTestBase {
         page.getByTestId("is-cash-bank").check();
         page.getByTestId("btn-submit").click();
         page.waitForURL(baseUrl() + "/accounts");
-        assertThat(page.locator("#success-message")).hasText("Akun berhasil ditambahkan");
+        assertThat(page.locator("#success-message")).hasText("Account added");
 
         ChartOfAccount flagged = account(code);
         assertThat(flagged.getIsCashBank()).isTrue();
@@ -421,7 +425,7 @@ class ChartOfAccountsTest extends PlaywrightTestBase {
                 RequestOptions.create().setForm(accountForm(code, name, type, parentId, header).set("_csrf", csrfToken)));
         assertThat(response.status()).as("create account " + code).isEqualTo(200);
         assertThat(response.url()).isEqualTo(baseUrl() + "/accounts");
-        assertThat(response.text()).contains("Akun berhasil ditambahkan");
+        assertThat(response.text()).contains("Account added");
         return account(code);
     }
 

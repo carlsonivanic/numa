@@ -5,7 +5,8 @@ import com.microsoft.playwright.Page;
 
 /**
  * Page Object for Quick Transaction Modal.
- * Provides methods to interact with the FAB and quick transaction flow.
+ * The app shell no longer has the button that opened it, so the test puts the dialog on the page
+ * and htmx loads the quick-transaction fragments into it.
  */
 public class QuickTransactionModal {
     private final Page page;
@@ -17,10 +18,13 @@ public class QuickTransactionModal {
     }
 
     /**
-     * Open the quick transaction modal by clicking the FAB.
+     * Open the quick transaction dialog and load the template picker.
      */
     public void openModal() {
-        page.getByTestId("quick-transaction-fab").click();
+        page.evaluate("() => { document.body.insertAdjacentHTML('beforeend', '<dialog id=\"quick-transaction-modal\" "
+                + "data-testid=\"quick-transaction-modal\"><div id=\"quick-transaction-content\"></div></dialog>');"
+                + " document.getElementById('quick-transaction-modal').showModal();"
+                + " htmx.ajax('GET', '/transactions/quick/templates', '#quick-transaction-content'); }");
         // Wait for modal to be visible
         page.getByTestId("quick-transaction-modal").waitFor();
         // Wait for templates to load (HTMX request completes)

@@ -1,6 +1,6 @@
 import {
   ArrowDownLeft, ArrowsLeftRight, ArrowUpRight, Buildings, ChartBar, FileText, GearSix, House, NotePencil, Package, Percent,
-  Receipt, Scroll, Storefront, Users, UsersThree, Wallet, type Icon,
+  Receipt, Scroll, Storefront, Toolbox, Users, UsersThree, Wallet, type Icon,
 } from '@phosphor-icons/react'
 
 export interface NavItem {
@@ -21,6 +21,7 @@ export const SECTIONS: NavItem[] = [
   { to: '/taxes', label: 'Taxes', icon: Percent, perm: ['TAX_REPORT_VIEW', 'TAX_CALENDAR_VIEW'] },
   { to: '/insights', label: 'Insights', icon: ChartBar, perm: ['REPORT_VIEW'] },
 ]
+export const TOOLS: NavItem = { to: '/preferences/tools', label: 'Tools', icon: Toolbox, perm: [] }
 export const SETTINGS: NavItem = { to: '/preferences', label: 'Settings', icon: GearSix, perm: ['SETTINGS_VIEW', 'ACCOUNT_VIEW', 'ALERT_VIEW'] }
 /** Only for people who have no company dashboard (role EMPLOYEE). */
 export const MY_PAY: NavItem = { to: '/me', label: 'My pay', icon: Wallet, perm: ['OWN_PAYSLIP_VIEW'] }

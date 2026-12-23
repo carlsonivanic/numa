@@ -79,52 +79,52 @@ public class BankReconciliationController {
     static class ParserConfigForm {
         private UUID id;
 
-        @NotNull(message = "Tipe bank wajib diisi")
+        @NotNull(message = "Choose the bank")
         private BankStatementParserType bankType;
 
-        @NotBlank(message = "Nama konfigurasi wajib diisi")
-        @Size(max = 100, message = "Nama konfigurasi maksimal 100 karakter")
+        @NotBlank(message = "Enter the format name")
+        @Size(max = 100, message = "The format name can have 100 characters at most")
         private String configName;
 
-        @Size(max = 500, message = "Deskripsi maksimal 500 karakter")
+        @Size(max = 500, message = "The description can have 500 characters at most")
         private String description;
 
-        @NotNull(message = "Kolom tanggal wajib diisi")
-        @Min(value = 0, message = "Kolom tanggal minimal 0")
+        @NotNull(message = "Enter the date column")
+        @Min(value = 0, message = "The date column must be 0 or more")
         private Integer dateColumn;
 
-        @NotNull(message = "Kolom deskripsi wajib diisi")
-        @Min(value = 0, message = "Kolom deskripsi minimal 0")
+        @NotNull(message = "Enter the description column")
+        @Min(value = 0, message = "The description column must be 0 or more")
         private Integer descriptionColumn;
 
-        @Min(value = 0, message = "Kolom debit minimal 0")
+        @Min(value = 0, message = "The debit column must be 0 or more")
         private Integer debitColumn;
 
-        @Min(value = 0, message = "Kolom kredit minimal 0")
+        @Min(value = 0, message = "The credit column must be 0 or more")
         private Integer creditColumn;
 
-        @Min(value = 0, message = "Kolom saldo minimal 0")
+        @Min(value = 0, message = "The balance column must be 0 or more")
         private Integer balanceColumn;
 
-        @NotBlank(message = "Format tanggal wajib diisi")
-        @Size(max = 50, message = "Format tanggal maksimal 50 karakter")
+        @NotBlank(message = "Enter the date format")
+        @Size(max = 50, message = "The date format can have 50 characters at most")
         private String dateFormat;
 
-        @NotBlank(message = "Delimiter wajib diisi")
-        @Size(max = 5, message = "Delimiter maksimal 5 karakter")
+        @NotBlank(message = "Enter the separator")
+        @Size(max = 5, message = "The separator can have 5 characters at most")
         private String delimiter = ",";
 
-        @NotNull(message = "Jumlah baris header wajib diisi")
-        @Min(value = 0, message = "Jumlah baris header minimal 0")
+        @NotNull(message = "Enter the number of header rows")
+        @Min(value = 0, message = "The number of header rows must be 0 or more")
         private Integer skipHeaderRows = 1;
 
-        @Size(max = 20, message = "Encoding maksimal 20 karakter")
+        @Size(max = 20, message = "The encoding can have 20 characters at most")
         private String encoding = "UTF-8";
 
-        @Size(max = 5, message = "Pemisah desimal maksimal 5 karakter")
+        @Size(max = 5, message = "The decimal separator can have 5 characters at most")
         private String decimalSeparator = ".";
 
-        @Size(max = 5, message = "Pemisah ribuan maksimal 5 karakter")
+        @Size(max = 5, message = "The thousands separator can have 5 characters at most")
         private String thousandSeparator = ",";
     }
 
@@ -189,7 +189,7 @@ public class BankReconciliationController {
             parserConfigService.create(config);
             securityAuditService.log(AuditEventType.SETTINGS_CHANGE,
                     "Bank parser config created: " + config.getConfigName());
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Konfigurasi parser berhasil dibuat");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "File format created");
             return REDIRECT_BANK_RECON_PARSER_CONFIGS;
         } catch (IllegalArgumentException e) {
             bindingResult.rejectValue("configName", "duplicate", e.getMessage());
@@ -232,7 +232,7 @@ public class BankReconciliationController {
             parserConfigService.update(id, config);
             securityAuditService.log(AuditEventType.SETTINGS_CHANGE,
                     "Bank parser config updated: " + config.getConfigName());
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Konfigurasi parser berhasil diperbarui");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "File format saved");
             return REDIRECT_BANK_RECON_PARSER_CONFIGS;
         } catch (IllegalArgumentException e) {
             bindingResult.rejectValue("configName", "duplicate", e.getMessage());
@@ -248,7 +248,7 @@ public class BankReconciliationController {
     @PreAuthorize("hasAuthority('" + Permission.BANK_RECONCILIATION_CONFIG + "')")
     public String deactivateParserConfig(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
         parserConfigService.deactivate(id);
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Konfigurasi parser berhasil dinonaktifkan");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "File format turned off");
         return REDIRECT_BANK_RECON_PARSER_CONFIGS;
     }
 
@@ -256,7 +256,7 @@ public class BankReconciliationController {
     @PreAuthorize("hasAuthority('" + Permission.BANK_RECONCILIATION_CONFIG + "')")
     public String activateParserConfig(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
         parserConfigService.activate(id);
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Konfigurasi parser berhasil diaktifkan");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "File format turned on");
         return REDIRECT_BANK_RECON_PARSER_CONFIGS;
     }
 
@@ -265,7 +265,7 @@ public class BankReconciliationController {
     public String deleteParserConfig(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
         try {
             parserConfigService.delete(id);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Konfigurasi parser berhasil dihapus");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "File format deleted");
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR, e.getMessage());
         }

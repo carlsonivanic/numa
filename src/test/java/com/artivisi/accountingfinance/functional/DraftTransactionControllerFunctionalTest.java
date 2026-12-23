@@ -66,13 +66,13 @@ class DraftTransactionControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/drafts");
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Draft Transaksi");
+        assertThat(page.locator("#page-title")).hasText("Receipt drafts");
         assertThat(row(pending)).containsText(marker + " pending");
-        assertThat(row(pending)).containsText("Menunggu Review");
-        assertThat(row(approved)).containsText("Disetujui");
-        assertThat(row(rejected)).containsText("Ditolak");
+        assertThat(row(pending)).containsText("Waiting for review");
+        assertThat(row(approved)).containsText("Approved");
+        assertThat(row(rejected)).containsText("Rejected");
         assertThat(page.locator("#drafts-list-content"))
-                .containsText(draftRepository.countByStatus(DraftTransaction.Status.PENDING) + " menunggu review");
+                .containsText(draftRepository.countByStatus(DraftTransaction.Status.PENDING) + " waiting for review");
 
         page.locator("#filter-status").selectOption("PENDING");
         assertThat(row(approved)).hasCount(0);
@@ -123,7 +123,7 @@ class DraftTransactionControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
         assertThat(page.locator("#status-badge-pending")).isVisible();
         assertThat(page.locator("#draft-detail-content")).containsText(draft.getMerchantName());
-        assertThat(page.locator("#draft-detail-content")).containsText(draft.getAmountFormatted());
+        assertThat(page.locator("#draft-detail-content")).containsText("Rp\u00a075.250");
         assertThat(page.locator("#draft-detail-content")).containsText(draft.getSourceReference());
         assertThat(page.locator("#description")).hasValue(draft.getMerchantName());
         assertThat(page.locator("#templateId option[value='" + template.getId() + "']")).hasText(TPL_TELEKOM);
@@ -151,7 +151,7 @@ class DraftTransactionControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/drafts/" + draft.getId());
         waitForPageLoad();
         assertThat(page.locator("#status-badge-approved")).isVisible();
-        assertThat(page.locator("a[href='/transactions/" + transactionId + "']")).isVisible();
+        assertThat(page.locator("a[href='/money?tx=" + transactionId + "']")).isVisible();
         assertThat(page.locator("#btn-approve")).hasCount(0);
 
         APIResponse again = page.request().post(baseUrl() + "/drafts/" + draft.getId() + "/approve",
@@ -168,6 +168,7 @@ class DraftTransactionControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/drafts/" + draft.getId());
         waitForPageLoad();
+        page.locator("#btn-show-reject").click();
         page.locator("#reason").fill("Bukan pengeluaran kantor");
         page.locator("#btn-reject").click();
         page.waitForURL(baseUrl() + "/drafts");
@@ -182,7 +183,7 @@ class DraftTransactionControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
         assertThat(page.locator("#status-badge-rejected")).isVisible();
         assertThat(page.locator("#draft-detail-content")).containsText("Bukan pengeluaran kantor");
-        assertThat(page.locator("#draft-detail-content")).containsText("Ditolak oleh admin");
+        assertThat(page.locator("#draft-detail-content")).containsText("Rejected by admin");
         assertThat(page.locator("#btn-reject")).hasCount(0);
 
         APIResponse again = page.request().post(baseUrl() + "/drafts/api/" + draft.getId() + "/reject",
@@ -200,9 +201,9 @@ class DraftTransactionControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/drafts");
         waitForPageLoad();
-        assertThat(row(rejected).locator("button[title='Hapus']")).hasCount(0);
-        page.onceDialog(dialog -> dialog.accept());
-        row(pending).locator("button[title='Hapus']").click();
+        assertThat(row(rejected).locator("button[title='Delete']")).hasCount(0);
+        row(pending).locator("button[title='Delete']").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         assertThat(row(pending)).hasCount(0);
         assertThat(draftRepository.findById(pending.getId())).isEmpty();
 

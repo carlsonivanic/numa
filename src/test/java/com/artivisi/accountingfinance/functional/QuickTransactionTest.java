@@ -67,15 +67,13 @@ class QuickTransactionTest extends PlaywrightTestBase {
 
         modal = new QuickTransactionModal(page, baseUrl());
         loginAsAdmin();
-        navigateTo("/dashboard");
+        navigateTo("/templates");
         waitForPageLoad();
     }
 
     @Test
-    @DisplayName("FAB opens the modal listing top templates by usage and by last use")
+    @DisplayName("The picker lists top templates by usage and by last use")
     void shouldListFrequentAndRecentTemplates() {
-        assertThat(page.getByTestId("quick-transaction-fab")).hasText("Transaksi Cepat");
-
         modal.openModal();
 
         assertThat(page.getByTestId("quick-transaction-modal")).isVisible();
@@ -180,7 +178,7 @@ class QuickTransactionTest extends PlaywrightTestBase {
         picker.click();
         picker.fill("1.1.03");
         picker.locator("xpath=..").locator("[data-testid='account-picker-result']")
-                .filter(new Locator.FilterOptions().setHasText("1.1.03 — ")).click();
+                .filter(new Locator.FilterOptions().setHasText("1.1.03 · ")).click();
         assertThat(picker).hasValue("1.1.03 - Bank Mandiri");
         assertThat(page.locator("input[name='accountMapping[" + bankLine + "]']")).hasValue(mandiri);
         page.locator("#quick-amount-display").pressSequentially("250000");
@@ -210,7 +208,7 @@ class QuickTransactionTest extends PlaywrightTestBase {
         modal.cancel();
 
         assertThat(page.getByTestId("quick-transaction-modal")).isHidden();
-        assertThat(page).hasURL(baseUrl() + "/dashboard");
+        assertThat(page).hasURL(baseUrl() + "/templates");
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM transactions WHERE description = ?", Long.class, description))
                 .isZero();
     }

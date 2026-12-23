@@ -92,10 +92,10 @@ public class DecisionRequestController {
         try {
             CreateInput input = objectMapper.readValue(payload, CreateInput.class);
             DecisionRequest created = decisionRequestService.create(input, Actor.of(authentication));
-            redirectAttributes.addFlashAttribute(SUCCESS, "Permintaan keputusan dibuat: " + created.getTitle());
+            redirectAttributes.addFlashAttribute(SUCCESS, "Decision request created: " + created.getTitle());
             return REDIRECT_DETAIL + created.getId();
         } catch (JacksonException e) {
-            model.addAttribute(ERROR, "Isian formulir tidak terbaca: " + e.getOriginalMessage());
+            model.addAttribute(ERROR, "The form could not be read: " + e.getOriginalMessage());
         } catch (IllegalArgumentException | IllegalStateException | jakarta.persistence.EntityNotFoundException e) {
             model.addAttribute(ERROR, e.getMessage());
         }
@@ -152,12 +152,12 @@ public class DecisionRequestController {
         try {
             input = objectMapper.readValue(payload, ReviseInput.class);
         } catch (JacksonException e) {
-            redirectAttributes.addFlashAttribute(ERROR, "Isian formulir tidak terbaca: " + e.getOriginalMessage());
+            redirectAttributes.addFlashAttribute(ERROR, "The form could not be read: " + e.getOriginalMessage());
             return REDIRECT_DETAIL + id + "/edit";
         }
         try {
             decisionRequestService.revise(id, input, actor);
-            redirectAttributes.addFlashAttribute(SUCCESS, "Permintaan direvisi");
+            redirectAttributes.addFlashAttribute(SUCCESS, "Request revised");
             return REDIRECT_DETAIL + id;
         } catch (IllegalArgumentException | IllegalStateException e) {
             model.addAttribute(ERROR, e.getMessage());
@@ -184,7 +184,7 @@ public class DecisionRequestController {
                          @RequestParam(required = false) String option, @RequestParam(required = false) String value,
                          @RequestParam(required = false) String text, Authentication authentication,
                          RedirectAttributes redirectAttributes) {
-        return act(id, redirectAttributes, "Jawaban disimpan", () -> decisionRequestService.answer(id,
+        return act(id, redirectAttributes, "Answer saved", () -> decisionRequestService.answer(id,
                 new AnswerInput(kind, option, value, text), Actor.of(authentication)));
     }
 
@@ -192,7 +192,7 @@ public class DecisionRequestController {
     @PreAuthorize("hasAnyAuthority('" + Permission.DECISION_ANSWER + "', '" + Permission.DECISION_MANAGE + "')")
     public String comment(@PathVariable UUID id, @RequestParam String text, Authentication authentication,
                           RedirectAttributes redirectAttributes) {
-        return act(id, redirectAttributes, "Komentar disimpan",
+        return act(id, redirectAttributes, "Comment saved",
                 () -> decisionRequestService.comment(id, text, Actor.of(authentication)));
     }
 
@@ -200,7 +200,7 @@ public class DecisionRequestController {
     @PreAuthorize("hasAuthority('" + Permission.DECISION_MANAGE + "')")
     public String challenge(@PathVariable UUID id, @RequestParam String text, Authentication authentication,
                             RedirectAttributes redirectAttributes) {
-        return act(id, redirectAttributes, "Permintaan dibuka kembali untuk konsultan",
+        return act(id, redirectAttributes, "Request reopened for the consultant",
                 () -> decisionRequestService.challenge(id, text, Actor.of(authentication)));
     }
 
@@ -208,7 +208,7 @@ public class DecisionRequestController {
     @PreAuthorize("hasAuthority('" + Permission.DECISION_MANAGE + "')")
     public String withdraw(@PathVariable UUID id, @RequestParam String text, Authentication authentication,
                            RedirectAttributes redirectAttributes) {
-        return act(id, redirectAttributes, "Permintaan ditarik",
+        return act(id, redirectAttributes, "Request withdrawn",
                 () -> decisionRequestService.withdraw(id, text, Actor.of(authentication)));
     }
 
@@ -216,7 +216,7 @@ public class DecisionRequestController {
     @PreAuthorize("hasAuthority('" + Permission.DECISION_MANAGE + "')")
     public String complete(@PathVariable UUID id, @RequestParam String text, Authentication authentication,
                            RedirectAttributes redirectAttributes) {
-        return act(id, redirectAttributes, "Permintaan ditandai dilaksanakan",
+        return act(id, redirectAttributes, "Request marked done",
                 () -> decisionRequestService.complete(id, text, Actor.of(authentication)));
     }
 
@@ -224,9 +224,9 @@ public class DecisionRequestController {
     @PreAuthorize("hasAuthority('" + Permission.DECISION_MANAGE + "')")
     public String link(@PathVariable UUID id, @RequestParam String transactionNumber, Authentication authentication,
                        RedirectAttributes redirectAttributes) {
-        return act(id, redirectAttributes, "Transaksi hasil ditautkan", () -> decisionRequestService.linkResult(id,
+        return act(id, redirectAttributes, "Result entry linked", () -> decisionRequestService.linkResult(id,
                 transactionRepository.findByTransactionNumber(transactionNumber.trim())
-                        .orElseThrow(() -> new IllegalArgumentException("Nomor transaksi tidak ditemukan: " + transactionNumber))
+                        .orElseThrow(() -> new IllegalArgumentException("Entry number not found: " + transactionNumber))
                         .getId(), Actor.of(authentication)));
     }
 

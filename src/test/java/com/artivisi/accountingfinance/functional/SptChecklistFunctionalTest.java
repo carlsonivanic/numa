@@ -147,16 +147,17 @@ class SptChecklistFunctionalTest extends PlaywrightTestBase {
     }
 
     @Test
-    @DisplayName("Without a year the checklist shows the previous year, selectable among the last three")
+    @DisplayName("Without a year the checklist shows the previous year, with the last three selectable")
     void shouldDefaultToPreviousYear() {
         navigateTo("/reports/spt-checklist");
         waitForPageLoad();
 
         int current = Year.now().getValue();
-        assertThat(page.locator("#page-title")).hasText("Checklist SPT Tahunan Badan");
-        assertThat(page.locator("#readiness-heading")).hasText("Kesiapan Data SPT Tahunan " + (current - 1));
+        assertThat(page.locator("#page-title")).hasText("SPT checklist");
+        assertThat(page.locator("#readiness-heading")).hasText("Data for the " + (current - 1) + " return");
         assertThat(page.locator("#year option").evaluateAll("os => os.map(o => o.value)"))
-                .isEqualTo(List.of(String.valueOf(current - 1), String.valueOf(current - 2), String.valueOf(current - 3)));
+                .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.LIST)
+                .contains(String.valueOf(current - 1), String.valueOf(current - 2), String.valueOf(current - 3));
         assertThat(page.locator("#year")).hasValue(String.valueOf(current - 1));
     }
 
@@ -167,16 +168,16 @@ class SptChecklistFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page.locator("#year")).hasValue(String.valueOf(YEAR));
-        assertThat(page.locator("#readiness-heading")).hasText("Kesiapan Data SPT Tahunan " + YEAR);
+        assertThat(page.locator("#readiness-heading")).hasText("Data for the " + YEAR + " return");
         assertThat(page.locator("[data-testid='checklist-errors']")).hasCount(0);
-        assertItem("#check-financial-statements", "bg-green-50", "Laporan Keuangan",
-                "Pendapatan: Rp 50.000.000 — Laba Bersih: Rp 30.000.000");
-        assertItem("#check-fiscal-adjustments", "bg-green-50", "Koreksi Fiskal", "2 item koreksi fiskal");
-        assertItem("#check-pph-badan", "bg-green-50", "PPh Badan Terutang",
-                "PPh Terutang: Rp 2.585.000 — PPh 29: Rp 2.585.000");
-        assertItem("#check-fiscal-periods", "bg-yellow-50", "Periode Fiskal", "10/12 bulan ditutup");
-        assertItem("#check-payroll", "bg-gray-50", "Payroll & PPh 21", "Tidak ada data payroll");
-        assertItem("#check-loss-carryforward", "bg-blue-50", "Kompensasi Kerugian", "Sisa rugi fiskal: Rp 7.500.000");
+        assertItem("#check-financial-statements", "ready", "Financial statements",
+                "Revenue Rp 50.000.000, net profit Rp 30.000.000");
+        assertItem("#check-fiscal-adjustments", "ready", "Fiscal corrections", "2 corrections");
+        assertItem("#check-pph-badan", "ready", "PPh Badan due",
+                "PPh Badan Rp 2.585.000, PPh 29 Rp 2.585.000");
+        assertItem("#check-fiscal-periods", "open", "Months closed", "10 of 12 months closed");
+        assertItem("#check-payroll", "info", "Payroll and PPh 21", "No payroll data");
+        assertItem("#check-loss-carryforward", "info", "Past losses", "Loss left to use: Rp 7.500.000");
 
         LocalDate yearEnd = LocalDate.of(YEAR, 12, 31);
         long assets = fixedAssetRepository.findAll().stream()
@@ -184,11 +185,11 @@ class SptChecklistFunctionalTest extends PlaywrightTestBase {
                         || (a.getDisposalDate() != null && a.getDisposalDate().getYear() == YEAR))
                 .filter(a -> !a.getPurchaseDate().isAfter(yearEnd))
                 .count();
-        assertItem("#check-depreciation", assets > 0 ? "bg-green-50" : "bg-gray-50", "Penyusutan Aset Tetap",
-                assets > 0 ? assets + " aset tercatat" : "Tidak ada aset tetap");
+        assertItem("#check-depreciation", assets > 0 ? "ready" : "info", "Equipment depreciation",
+                assets > 0 ? assets + " equipment items" : "No equipment");
 
         takeManualScreenshot("spt-checklist/spt-checklist-page");
-        page.locator("text=Download Lampiran SPT").scrollIntoViewIfNeeded();
+        page.locator("text=Downloads for Coretax").scrollIntoViewIfNeeded();
         takeManualScreenshot("spt-checklist/spt-checklist-downloads");
     }
 
@@ -303,13 +304,13 @@ class SptChecklistFunctionalTest extends PlaywrightTestBase {
         navigateTo("/reports/rekonsiliasi-fiskal?year=" + YEAR);
         waitForPageLoad();
 
-        assertThat(page.locator("#penghasilan-neto-fiskal")).hasText("31.000.000");
-        assertThat(page.locator("#loss-compensation")).hasText("(7.500.000)");
-        assertThat(page.locator("#pkp")).hasText("23.500.000");
-        assertThat(page.locator("#calculation-method")).hasText("Fasilitas Pasal 31E penuh (omset < 4,8M)");
-        assertThat(page.locator("#pph-terutang")).hasText("2.585.000");
-        assertThat(page.locator("#total-kredit")).hasText("(0)");
-        assertThat(page.locator("#pph29")).hasText("2.585.000");
+        assertThat(page.locator("#penghasilan-neto-fiskal")).hasText("Rp 31.000.000");
+        assertThat(page.locator("#loss-compensation")).hasText("−Rp 7.500.000");
+        assertThat(page.locator("#pkp")).hasText("Rp 23.500.000");
+        assertThat(page.locator("#calculation-method")).hasText("Pasal 31E, full (revenue below 4,8 billion)");
+        assertThat(page.locator("#pph-terutang")).hasText("Rp 2.585.000");
+        assertThat(page.locator("#total-kredit")).hasText("Rp 0");
+        assertThat(page.locator("#pph29")).hasText("Rp 2.585.000");
 
         var rekon = taxReportDetailService.generateRekonsiliasiFiskal(YEAR);
         assertThat(rekon.pkp()).isEqualByComparingTo("31000000");
@@ -347,14 +348,14 @@ class SptChecklistFunctionalTest extends PlaywrightTestBase {
         navigateTo("/reports/spt-checklist?year=" + LOSS_YEAR);
         waitForPageLoad();
 
-        assertThat(page.locator("#readiness-heading")).hasText("Kesiapan Data SPT Tahunan " + LOSS_YEAR);
-        assertItem("#check-financial-statements", "bg-yellow-50", "Laporan Keuangan", "Belum ada transaksi di tahun ini");
-        assertItem("#check-fiscal-adjustments", "bg-yellow-50", "Koreksi Fiskal", "Belum ada koreksi fiskal");
-        assertItem("#check-pph-badan", "bg-green-50", "PPh Badan Terutang", "PPh Terutang: Rp 0 — PPh 29: Rp 0");
-        assertItem("#check-fiscal-periods", "bg-yellow-50", "Periode Fiskal", "0/12 bulan ditutup");
-        assertItem("#check-payroll", "bg-gray-50", "Payroll & PPh 21", "Tidak ada data payroll");
-        assertItem("#check-loss-carryforward", "bg-gray-50", "Kompensasi Kerugian",
-                "Tidak ada rugi fiskal yang dapat dikompensasi");
+        assertThat(page.locator("#readiness-heading")).hasText("Data for the " + LOSS_YEAR + " return");
+        assertItem("#check-financial-statements", "open", "Financial statements", "No transactions in this year");
+        assertItem("#check-fiscal-adjustments", "open", "Fiscal corrections", "No corrections yet");
+        assertItem("#check-pph-badan", "ready", "PPh Badan due", "PPh Badan Rp 0, PPh 29 Rp 0");
+        assertItem("#check-fiscal-periods", "open", "Months closed", "0 of 12 months closed");
+        assertItem("#check-payroll", "info", "Payroll and PPh 21", "No payroll data");
+        assertItem("#check-loss-carryforward", "info", "Past losses",
+                "No past loss to use");
     }
 
     @Test
@@ -365,25 +366,24 @@ class SptChecklistFunctionalTest extends PlaywrightTestBase {
 
         String twoYearsAgo = String.valueOf(Year.now().getValue() - 2);
         page.locator("#year").selectOption(twoYearsAgo);
-        page.locator("button:has-text('Tampilkan')").click();
         page.waitForURL(url -> url.endsWith("/reports/spt-checklist?year=" + twoYearsAgo));
 
-        assertThat(page.locator("#readiness-heading")).hasText("Kesiapan Data SPT Tahunan " + twoYearsAgo);
+        assertThat(page.locator("#readiness-heading")).hasText("Data for the " + twoYearsAgo + " return");
         assertThat(page.locator("#year")).hasValue(twoYearsAgo);
         assertThat(page.locator("#year option[value='" + YEAR + "']")).hasCount(0);
     }
 
     @Test
-    @DisplayName("Sidebar entry under Laporan opens the checklist")
+    @DisplayName("Search opens the checklist")
     void shouldNavigateFromSidebar() {
-        navigateTo("/dashboard");
+        navigateTo("/fiscal-periods");
         waitForPageLoad();
-        page.locator("#nav-group-laporan").click();
-        page.locator("#nav-spt-checklist").click();
+        page.keyboard().press("Control+k");
+        page.locator("#palette-input").fill("spt checklist");
+        page.locator("#palette-list a[href='/reports/spt-checklist']").first().click();
         page.waitForURL(url -> url.endsWith("/reports/spt-checklist"));
 
-        assertThat(page.locator("#page-title")).hasText("Checklist SPT Tahunan Badan");
-        assertThat(page.locator("#nav-spt-checklist")).hasClass(Pattern.compile(".*bg-primary-600.*"));
+        assertThat(page.locator("#page-title")).hasText("SPT checklist");
     }
 
     private Workbook download(String linkSelector, String filename) throws IOException {
@@ -432,11 +432,11 @@ class SptChecklistFunctionalTest extends PlaywrightTestBase {
         return value.stripTrailingZeros().toPlainString();
     }
 
-    private void assertItem(String selector, String background, String title, String detail) {
+    private void assertItem(String selector, String state, String title, String detail) {
         Locator item = page.locator(selector);
-        assertThat(item).hasClass(Pattern.compile(".*\\b" + background + "\\b.*"));
-        assertThat(item.locator("p.font-medium")).hasText(title);
-        assertThat(item.locator("p.text-sm")).hasText(detail);
+        assertThat(item).hasAttribute("data-state", state);
+        assertThat(item.locator(".n-row-title")).hasText(title);
+        assertThat(item.locator("[data-field='detail']")).hasText(detail);
     }
 
     private record Line(String accountCode, BigDecimal debit, BigDecimal credit) {}

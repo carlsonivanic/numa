@@ -96,7 +96,7 @@ public class TaxDetailController {
         List<TaxTransactionDetail> details = taxDetailService.findByTransactionId(transactionId);
         model.addAttribute(ATTR_TAX_DETAILS, details);
         model.addAttribute(ATTR_TRANSACTION_ID, transactionId);
-        model.addAttribute(ATTR_SUCCESS_MESSAGE, "Detail pajak berhasil disimpan");
+        model.addAttribute(ATTR_SUCCESS_MESSAGE, "Tax detail saved");
         return FRAGMENT_PREFIX + ATTR_TAX_DETAIL_SECTION;
     }
 
@@ -123,7 +123,7 @@ public class TaxDetailController {
         List<TaxTransactionDetail> details = taxDetailService.findByTransactionId(transactionId);
         model.addAttribute(ATTR_TAX_DETAILS, details);
         model.addAttribute(ATTR_TRANSACTION_ID, transactionId);
-        model.addAttribute(ATTR_SUCCESS_MESSAGE, "Detail pajak berhasil diperbarui");
+        model.addAttribute(ATTR_SUCCESS_MESSAGE, "Tax detail updated");
         return FRAGMENT_PREFIX + ATTR_TAX_DETAIL_SECTION;
     }
 
@@ -138,7 +138,7 @@ public class TaxDetailController {
         List<TaxTransactionDetail> details = taxDetailService.findByTransactionId(transactionId);
         model.addAttribute(ATTR_TAX_DETAILS, details);
         model.addAttribute(ATTR_TRANSACTION_ID, transactionId);
-        model.addAttribute(ATTR_SUCCESS_MESSAGE, "Detail pajak berhasil dihapus");
+        model.addAttribute(ATTR_SUCCESS_MESSAGE, "Tax detail deleted");
         return FRAGMENT_PREFIX + ATTR_TAX_DETAIL_SECTION;
     }
 

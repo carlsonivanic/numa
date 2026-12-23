@@ -102,13 +102,20 @@ public class WithholdingController {
     }
 
     @GetMapping
-    public String report(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth masa, Model model) {
-        YearMonth period = masa != null ? masa : YearMonth.now(ZoneId.systemDefault());
+    public String report(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth masa,
+                         @RequestParam(required = false) WithholdingTreatment deposit, Model model) {
+        YearMonth period = masa != null ? masa : YearMonth.now(ZoneId.systemDefault()).minusMonths(1);
         int year = period.getYear();
         int month = period.getMonthValue();
         model.addAttribute("masa", period);
         model.addAttribute("payments", queryService.findPayments(year, month, null, null));
-        model.addAttribute("statuses", queryService.getMasaStatus(year, month, LocalDate.now(ZoneId.systemDefault())));
+        List<WithholdingQueryService.MasaStatus> statuses =
+                queryService.getMasaStatus(year, month, LocalDate.now(ZoneId.systemDefault()));
+        model.addAttribute("statuses", statuses);
+        // "Record deposit" on a tax row opens the deposit form filled with what is left to pay.
+        model.addAttribute("deposit", deposit);
+        statuses.stream().filter(s -> s.treatment() == deposit).findFirst()
+                .ifPresent(s -> model.addAttribute("depositAmount", s.outstanding().stripTrailingZeros().toPlainString()));
         model.addAttribute("deposits", queryService.findDeposits(year, month));
         model.addAttribute("undocumented", queryService.findUndocumentedServicePayments(year, month));
         model.addAttribute("treatments", WithholdingTreatment.values());
@@ -145,7 +152,7 @@ public class WithholdingController {
                     .description(form.getDescription())
                     .createdBy(CurrentUser.name())
                     .build());
-            redirect.addFlashAttribute(ATTR_SUCCESS, "Draf pembayaran tersimpan. Periksa nilainya, lalu posting.");
+            redirect.addFlashAttribute(ATTR_SUCCESS, "Draft payment saved. Check the amounts, then post it.");
             return REDIRECT_PAYMENTS + payment.getId();
         } catch (IllegalArgumentException | IllegalStateException | EntityNotFoundException e) {
             model.addAttribute(ATTR_ERROR, e.getMessage());
@@ -165,7 +172,7 @@ public class WithholdingController {
     public String postPayment(@PathVariable UUID id, RedirectAttributes redirect) {
         try {
             paymentService.post(id, CurrentUser.name());
-            redirect.addFlashAttribute(ATTR_SUCCESS, "Pembayaran berhasil diposting");
+            redirect.addFlashAttribute(ATTR_SUCCESS, "Payment posted");
         } catch (IllegalArgumentException | IllegalStateException e) {
             redirect.addFlashAttribute(ATTR_ERROR, e.getMessage());
         }
@@ -177,7 +184,7 @@ public class WithholdingController {
     public String cancelPayment(@PathVariable UUID id, RedirectAttributes redirect) {
         try {
             paymentService.cancel(id);
-            redirect.addFlashAttribute(ATTR_SUCCESS, "Draf pembayaran dibatalkan");
+            redirect.addFlashAttribute(ATTR_SUCCESS, "Draft payment cancelled");
             return REDIRECT;
         } catch (IllegalStateException e) {
             redirect.addFlashAttribute(ATTR_ERROR, e.getMessage());
@@ -201,7 +208,7 @@ public class WithholdingController {
                     .ntpn(form.getNtpn())
                     .createdBy(CurrentUser.name())
                     .build());
-            redirect.addFlashAttribute(ATTR_SUCCESS, "Draf setoran tersimpan. Posting setelah diperiksa.");
+            redirect.addFlashAttribute(ATTR_SUCCESS, "Draft deposit saved. Check it, then post it.");
         } catch (IllegalArgumentException | IllegalStateException | EntityNotFoundException e) {
             redirect.addFlashAttribute(ATTR_ERROR, e.getMessage());
         }
@@ -214,7 +221,7 @@ public class WithholdingController {
         String masaParam = depositMasa(id);
         try {
             depositService.post(id, CurrentUser.name());
-            redirect.addFlashAttribute(ATTR_SUCCESS, "Setoran berhasil diposting");
+            redirect.addFlashAttribute(ATTR_SUCCESS, "Deposit posted");
         } catch (IllegalArgumentException | IllegalStateException e) {
             redirect.addFlashAttribute(ATTR_ERROR, e.getMessage());
         }
@@ -227,7 +234,7 @@ public class WithholdingController {
         String masaParam = depositMasa(id);
         try {
             depositService.cancel(id);
-            redirect.addFlashAttribute(ATTR_SUCCESS, "Draf setoran dibatalkan");
+            redirect.addFlashAttribute(ATTR_SUCCESS, "Draft deposit cancelled");
         } catch (IllegalStateException e) {
             redirect.addFlashAttribute(ATTR_ERROR, e.getMessage());
         }

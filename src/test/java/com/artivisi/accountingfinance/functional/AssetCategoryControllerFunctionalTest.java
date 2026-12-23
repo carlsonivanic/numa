@@ -79,20 +79,20 @@ class AssetCategoryControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/assets/categories?search=KENDARAAN");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Kategori Aset");
+        assertThat(page.locator("#page-title")).hasText("Equipment categories");
         assertThat(rows()).hasCount(1);
         Locator cells = row("KENDARAAN").locator("td");
         assertThat(cells.nth(0)).hasText("KENDARAAN");
         assertThat(cells.nth(1)).containsText("Kendaraan");
         assertThat(cells.nth(1)).containsText("Mobil motor dan alat transportasi perusahaan");
-        assertThat(cells.nth(2)).hasText("Garis Lurus");
-        assertThat(cells.nth(3)).hasText("8 tahun");
-        assertThat(cells.nth(4)).hasText("Aktif");
+        assertThat(cells.nth(2)).hasText("Straight line");
+        assertThat(cells.nth(3)).hasText("8 years");
+        assertThat(cells.nth(4)).hasText("Active");
 
         navigateTo("/assets/categories?search=KOMPUTER");
         waitForPageLoad();
         assertThat(rows()).hasCount(1);
-        assertThat(row("KOMPUTER").locator("td").nth(3)).hasText("4 tahun");
+        assertThat(row("KOMPUTER").locator("td").nth(3)).hasText("4 years");
 
         navigateTo("/assets/categories");
         waitForPageLoad();
@@ -110,7 +110,7 @@ class AssetCategoryControllerFunctionalTest extends PlaywrightTestBase {
         assertListCodes("?search=" + token, active.getCode(), inactive.getCode());
         assertListCodes("?search=" + token + "&active=true", active.getCode());
         assertListCodes("?search=" + token + "&active=false", inactive.getCode());
-        assertThat(row(inactive.getCode()).locator("td").nth(4)).hasText("Nonaktif");
+        assertThat(row(inactive.getCode()).locator("td").nth(4)).hasText("Inactive");
 
         navigateTo("/assets/categories?search=" + token);
         waitForPageLoad();
@@ -137,14 +137,14 @@ class AssetCategoryControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
         assertThat(rows()).hasCount(1);
         assertThat(row(first.getCode())).isVisible();
-        assertThat(page.locator("#category-table")).containsText("Menampilkan 1 - 1 dari 2 kategori");
+        assertThat(page.locator("#category-table")).containsText("Showing 1 - 1 of 2 categories");
 
-        page.getByText("Selanjutnya").click();
+        page.locator("a[rel=next]").click();
         waitForPageLoad();
         assertThat(rows()).hasCount(1);
         assertThat(row(second.getCode())).isVisible();
-        assertThat(page.locator("#category-table")).containsText("Menampilkan 2 - 2 dari 2 kategori");
-        assertThat(page.getByText("Sebelumnya")).isVisible();
+        assertThat(page.locator("#category-table")).containsText("Showing 2 - 2 of 2 categories");
+        assertThat(page.locator("a[rel=prev]")).isVisible();
     }
 
     // ==================== create ====================
@@ -155,7 +155,7 @@ class AssetCategoryControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/assets/categories/new");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Kategori Aset Baru");
+        assertThat(page.locator("#page-title")).hasText("New equipment category");
         assertThat(page.locator("#depreciationMethod")).hasValue("STRAIGHT_LINE");
         assertThat(page.locator("#usefulLifeMonths")).hasValue("48");
         assertThat(page.locator("#depreciationRate")).hasValue("");
@@ -188,7 +188,7 @@ class AssetCategoryControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/assets/categories");
-        assertThat(page.getByTestId("flash-success")).hasText("Kategori aset berhasil ditambahkan");
+        assertThat(page.getByTestId("flash-success")).hasText("Equipment category added");
 
         AssetCategory saved = category(code);
         assertThat(saved.getName()).isEqualTo("Mesin " + code);
@@ -204,9 +204,9 @@ class AssetCategoryControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/assets/categories?search=" + code);
         waitForPageLoad();
         Locator cells = row(code).locator("td");
-        assertThat(cells.nth(2)).hasText("Saldo Menurun");
-        assertThat(cells.nth(3)).hasText("5 tahun");
-        assertThat(cells.nth(4)).hasText("Aktif");
+        assertThat(cells.nth(2)).hasText("Declining balance");
+        assertThat(cells.nth(3)).hasText("5 years");
+        assertThat(cells.nth(4)).hasText("Active");
     }
 
     @Test
@@ -220,10 +220,10 @@ class AssetCategoryControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("#btn-simpan").click();
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Kategori Aset Baru");
+        assertThat(page.locator("#page-title")).hasText("New equipment category");
         assertThat(errorItems().allTextContents()).containsExactlyInAnyOrder(
-                "Kode kategori wajib diisi", "Nama kategori wajib diisi", "Umur ekonomis (bulan) wajib diisi",
-                "Akun aset wajib diisi", "Akun akumulasi penyusutan wajib diisi", "Akun beban penyusutan wajib diisi");
+                "Enter a code", "Enter a name", "Enter the useful life in months",
+                "Choose the equipment account", "Choose the accumulated depreciation account", "Choose the depreciation cost account");
         assertThat(categoryRepository.count()).isEqualTo(before);
     }
 
@@ -256,7 +256,7 @@ class AssetCategoryControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/assets/categories/" + cat.getId() + "/edit");
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Edit Kategori Aset");
+        assertThat(page.locator("#page-title")).hasText("Edit equipment category");
         assertThat(page.locator("#code")).hasValue(cat.getCode());
         assertThat(page.locator("#name")).hasValue("Edit Awal");
         assertThat(page.locator("#depreciationMethod")).hasValue("DECLINING_BALANCE");
@@ -277,7 +277,7 @@ class AssetCategoryControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/assets/categories");
-        assertThat(page.getByTestId("flash-success")).hasText("Kategori aset berhasil diperbarui");
+        assertThat(page.getByTestId("flash-success")).hasText("Equipment category saved");
         AssetCategory saved = category(cat.getCode());
         assertThat(saved.getId()).isEqualTo(cat.getId());
         assertThat(saved.getName()).isEqualTo("Edit Akhir");
@@ -316,7 +316,7 @@ class AssetCategoryControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("#btn-simpan").click();
         waitForPageLoad();
 
-        assertThat(page.getByTestId("flash-success")).hasText("Kategori aset berhasil diperbarui");
+        assertThat(page.getByTestId("flash-success")).hasText("Equipment category saved");
         AssetCategory updated = categoryRepository.findById(original.getId()).orElseThrow();
         assertThat(updated.getCode()).isEqualTo(newCode);
         assertThat(updated.getName()).isEqualTo("Asli Diubah " + token);
@@ -335,20 +335,22 @@ class AssetCategoryControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/assets/categories?search=" + cat.getCode());
         waitForPageLoad();
-        row(cat.getCode()).locator("button[title='Nonaktifkan']").click();
+        row(cat.getCode()).locator("summary").click();
+        row(cat.getCode()).locator("button[title='Deactivate']").click();
         waitForPageLoad();
 
-        assertThat(page.getByTestId("flash-success")).hasText("Kategori aset berhasil dinonaktifkan");
+        assertThat(page.getByTestId("flash-success")).hasText("Equipment category deactivated");
         assertThat(category(cat.getCode()).isActive()).isFalse();
 
         navigateTo("/assets/categories?search=" + cat.getCode());
         waitForPageLoad();
-        assertThat(row(cat.getCode()).locator("td").nth(4)).hasText("Nonaktif");
-        assertThat(row(cat.getCode()).locator("button[title='Nonaktifkan']")).hasCount(0);
-        row(cat.getCode()).locator("button[title='Aktifkan']").click();
+        assertThat(row(cat.getCode()).locator("td").nth(4)).hasText("Inactive");
+        assertThat(row(cat.getCode()).locator("button[title='Deactivate']")).hasCount(0);
+        row(cat.getCode()).locator("summary").click();
+        row(cat.getCode()).locator("button[title='Activate']").click();
         waitForPageLoad();
 
-        assertThat(page.getByTestId("flash-success")).hasText("Kategori aset berhasil diaktifkan");
+        assertThat(page.getByTestId("flash-success")).hasText("Equipment category activated");
         assertThat(category(cat.getCode()).isActive()).isTrue();
     }
 
@@ -359,12 +361,13 @@ class AssetCategoryControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/assets/categories?search=" + cat.getCode());
         waitForPageLoad();
-        page.onceDialog(dialog -> dialog.accept());
-        row(cat.getCode()).locator("button[title='Hapus']").click();
+        row(cat.getCode()).locator("summary").click();
+        row(cat.getCode()).locator("button[title='Delete']").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/assets/categories");
-        assertThat(page.getByTestId("flash-success")).hasText("Kategori aset berhasil dihapus");
+        assertThat(page.getByTestId("flash-success")).hasText("Equipment category deleted");
         assertThat(categoryRepository.findById(cat.getId())).isEmpty();
     }
 
@@ -376,7 +379,8 @@ class AssetCategoryControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/assets/categories?search=" + cat.getCode());
         waitForPageLoad();
-        row(cat.getCode()).locator("button[title='Nonaktifkan']").click();
+        row(cat.getCode()).locator("summary").click();
+        row(cat.getCode()).locator("button[title='Deactivate']").click();
         waitForPageLoad();
         assertThat(page.getByTestId("flash-error"))
                 .hasText("Kategori tidak dapat dinonaktifkan karena masih digunakan oleh 1 aset");
@@ -384,8 +388,9 @@ class AssetCategoryControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/assets/categories?search=" + cat.getCode());
         waitForPageLoad();
-        page.onceDialog(dialog -> dialog.accept());
-        row(cat.getCode()).locator("button[title='Hapus']").click();
+        row(cat.getCode()).locator("summary").click();
+        row(cat.getCode()).locator("button[title='Delete']").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
         assertThat(page.getByTestId("flash-error"))
                 .hasText("Kategori tidak dapat dihapus karena masih digunakan oleh 1 aset");

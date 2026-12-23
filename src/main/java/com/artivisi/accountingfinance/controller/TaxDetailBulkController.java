@@ -129,7 +129,7 @@ public class TaxDetailBulkController {
         }
 
         redirectAttributes.addFlashAttribute("successMessage",
-                savedCount + " detail pajak berhasil disimpan");
+                savedCount + (savedCount == 1 ? " tax detail saved" : " tax details saved"));
         return "redirect:/transactions/tax-details/bulk";
     }
 

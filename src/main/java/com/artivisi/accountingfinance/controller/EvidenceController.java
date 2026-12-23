@@ -74,8 +74,8 @@ public class EvidenceController {
                                     RedirectAttributes redirectAttributes) {
         companyConfigService.setEvidenceRequiredFrom(requiredFrom);
         redirectAttributes.addFlashAttribute(FLASH_SUCCESS, requiredFrom == null
-                ? "Pemeriksaan bukti saat posting dimatikan"
-                : "Posting transaksi bertanggal " + requiredFrom + " ke atas wajib berbukti lengkap");
+                ? "Proof check at posting is off"
+                : "Entries dated from " + requiredFrom + " need all proof to be posted");
         return REDIRECT_REQUIREMENTS;
     }
 
@@ -91,7 +91,7 @@ public class EvidenceController {
         try {
             requirementService.create(new EvidenceRequirementService.NewRequirement(accountId, templateId, evidenceType,
                     minAmount, notes, authentication.getName()));
-            redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Aturan bukti tersimpan");
+            redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Proof rule saved");
         } catch (IllegalArgumentException | IllegalStateException e) {
             redirectAttributes.addFlashAttribute(FLASH_ERROR, e.getMessage());
         }
@@ -102,7 +102,7 @@ public class EvidenceController {
     @PreAuthorize("hasAuthority('" + Permission.EVIDENCE_CONFIG + "')")
     public String deleteRequirement(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
         requirementService.delete(id);
-        redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Aturan bukti dihapus");
+        redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Proof rule deleted");
         return REDIRECT_REQUIREMENTS;
     }
 

@@ -55,25 +55,25 @@ class FiscalPeriodControllerFunctionalTest extends PlaywrightTestBase {
     void shouldGenerateYearPeriods() {
         navigateTo("/fiscal-periods");
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Periode Fiskal");
+        assertThat(page.locator("#page-title")).hasText("Close checks");
 
         page.locator("#generate-year-input").fill(String.valueOf(GENERATED_YEAR));
         page.locator("#btn-generate-year").click();
         page.waitForURL("**/fiscal-periods?year=" + GENERATED_YEAR);
 
         assertThat(page.locator("[data-testid='flash-success']"))
-                .hasText("12 periode fiskal berhasil ditambahkan untuk tahun " + GENERATED_YEAR);
+                .hasText("12 months added for " + GENERATED_YEAR + ".");
         List<FiscalPeriod> periods = fiscalPeriodRepository.findByYear(GENERATED_YEAR);
         assertThat(periods).hasSize(12);
         assertThat(periods).extracting(FiscalPeriod::getMonth).containsExactlyInAnyOrder(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12);
         assertThat(periods).allSatisfy(p -> assertThat(p.getStatus()).isEqualTo(FiscalPeriodStatus.OPEN));
-        assertThat(periodRow(GENERATED_YEAR + "-02")).containsText("Februari " + GENERATED_YEAR);
-        assertThat(periodRow(GENERATED_YEAR + "-02")).containsText("Terbuka");
+        assertThat(periodRow(GENERATED_YEAR + "-02")).containsText("Feb " + GENERATED_YEAR);
+        assertThat(periodRow(GENERATED_YEAR + "-02")).containsText("Open");
 
         page.locator("#generate-year-input").fill(String.valueOf(GENERATED_YEAR));
         page.locator("#btn-generate-year").click();
         page.waitForURL("**/fiscal-periods?year=" + GENERATED_YEAR);
-        assertThat(page.locator("[data-testid='flash-info']")).hasText("Semua periode untuk tahun " + GENERATED_YEAR + " sudah ada");
+        assertThat(page.locator("[data-testid='flash-info']")).hasText("All months of " + GENERATED_YEAR + " already exist.");
         assertThat(page.locator("[data-testid='flash-success']")).hasCount(0);
         assertThat(fiscalPeriodRepository.findByYear(GENERATED_YEAR)).hasSize(12);
     }
@@ -85,7 +85,7 @@ class FiscalPeriodControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
         page.locator("#btn-new-period").click();
         page.waitForURL("**/fiscal-periods/new");
-        assertThat(page.locator("#page-title")).hasText("Periode Fiskal Baru");
+        assertThat(page.locator("#page-title")).hasText("Add month");
         assertThat(page.locator("#year")).hasValue(String.valueOf(LocalDate.now().getYear()));
         assertThat(page.locator("#month option")).hasCount(12);
 
@@ -97,12 +97,12 @@ class FiscalPeriodControllerFunctionalTest extends PlaywrightTestBase {
         FiscalPeriod created = period(YEAR, 3);
         assertThat(page.url()).endsWith("/fiscal-periods/" + created.getId());
         assertThat(created.getStatus()).isEqualTo(FiscalPeriodStatus.OPEN);
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Periode fiskal berhasil ditambahkan");
-        assertThat(page.locator("[data-testid='period-name']")).hasText("Maret " + YEAR);
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Month added.");
+        assertThat(page.locator("[data-testid='period-name']")).hasText("Mar " + YEAR);
         assertThat(page.locator("[data-testid='period-code']")).hasText(YEAR + "-03");
-        assertThat(page.locator("[data-testid='period-status']")).hasText("Terbuka");
-        assertThat(page.locator("[data-testid='period-detail']")).containsText("01 Maret " + YEAR);
-        assertThat(page.locator("[data-testid='period-detail']")).containsText("31 Maret " + YEAR);
+        assertThat(page.locator("[data-testid='period-status']")).hasText("Open");
+        assertThat(page.locator("[data-testid='period-detail']")).containsText("1 Mar " + YEAR);
+        assertThat(page.locator("[data-testid='period-detail']")).containsText("31 Mar " + YEAR);
         assertThat(page.locator("[data-testid='btn-close-month']")).isVisible();
         assertThat(page.locator("[data-testid='btn-file-tax']")).hasCount(0);
         assertThat(page.locator("[data-testid='btn-reopen']")).hasCount(0);
@@ -124,35 +124,35 @@ class FiscalPeriodControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/fiscal-periods/" + period.getId());
         waitForPageLoad();
 
-        acceptNextDialog("Tutup bulan untuk periode ini? Jurnal tidak bisa diposting ke periode ini setelah ditutup.");
         page.locator("[data-testid='btn-close-month']").click();
+        confirm("Close this month?");
         page.waitForURL("**/fiscal-periods/" + period.getId());
         assertMonthClosed();
 
-        acceptNextDialog("Buka kembali periode ini?");
         page.locator("[data-testid='btn-reopen']").click();
+        confirm("Open this month again?");
         page.waitForURL("**/fiscal-periods/" + period.getId());
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Periode berhasil dibuka kembali");
-        assertThat(page.locator("[data-testid='period-status']")).hasText("Terbuka");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Month opened again.");
+        assertThat(page.locator("[data-testid='period-status']")).hasText("Open");
         FiscalPeriod reopened = period(YEAR, 4);
         assertThat(reopened.getStatus()).isEqualTo(FiscalPeriodStatus.OPEN);
         assertThat(reopened.getMonthClosedAt()).isNull();
         assertThat(reopened.getMonthClosedBy()).isNull();
         assertThat(fiscalPeriodService.isPeriodOpenForPosting(LocalDate.of(YEAR, 4, 15))).isTrue();
 
-        acceptNextDialog("Tutup bulan untuk periode ini? Jurnal tidak bisa diposting ke periode ini setelah ditutup.");
         page.locator("[data-testid='btn-close-month']").click();
+        confirm("Close this month?");
         page.waitForURL("**/fiscal-periods/" + period.getId());
-        acceptNextDialog("Tandai SPT sudah dilaporkan? Periode tidak bisa dibuka kembali setelah ini.");
         page.locator("[data-testid='btn-file-tax']").click();
+        confirm("Mark the tax return as filed?");
         page.waitForURL("**/fiscal-periods/" + period.getId());
         assertTaxFiled();
     }
 
     private void assertMonthClosed() {
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Bulan berhasil ditutup");
-        assertThat(page.locator("[data-testid='period-status']")).hasText("Tutup Bulan");
-        assertThat(page.locator("[data-testid='period-detail']")).containsText("oleh admin");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Month closed.");
+        assertThat(page.locator("[data-testid='period-status']")).hasText("Closed");
+        assertThat(page.locator("[data-testid='period-detail']")).containsText("by admin");
         assertThat(page.locator("[data-testid='btn-close-month']")).hasCount(0);
         assertThat(page.locator("[data-testid='btn-file-tax']")).isVisible();
         assertThat(page.locator("[data-testid='btn-reopen']")).isVisible();
@@ -164,8 +164,8 @@ class FiscalPeriodControllerFunctionalTest extends PlaywrightTestBase {
     }
 
     private void assertTaxFiled() {
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("SPT berhasil dilaporkan");
-        assertThat(page.locator("[data-testid='period-status']")).hasText("SPT Dilaporkan");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Tax return marked as filed.");
+        assertThat(page.locator("[data-testid='period-status']")).hasText("Tax filed");
         assertThat(page.locator("[data-testid='btn-close-month']")).hasCount(0);
         assertThat(page.locator("[data-testid='btn-file-tax']")).hasCount(0);
         assertThat(page.locator("[data-testid='btn-reopen']")).hasCount(0);
@@ -192,13 +192,13 @@ class FiscalPeriodControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/fiscal-periods/" + period.getId());
         waitForPageLoad();
-        acceptNextDialog("Tutup bulan untuk periode ini? Jurnal tidak bisa diposting ke periode ini setelah ditutup.");
         page.locator("[data-testid='btn-close-month']").click();
+        confirm("Close this month?");
         page.waitForURL("**/fiscal-periods/" + period.getId());
 
         assertThat(page.locator("[data-testid='flash-error']")).hasText(
                 "You cannot close Mei " + YEAR + ". It has 1 draft entries. Post or delete them first.");
-        assertThat(page.locator("[data-testid='period-status']")).hasText("Terbuka");
+        assertThat(page.locator("[data-testid='period-status']")).hasText("Open");
         assertThat(period(YEAR, 5).getStatus()).isEqualTo(FiscalPeriodStatus.OPEN);
         assertThat(period(YEAR, 5).getMonthClosedAt()).isNull();
     }
@@ -219,18 +219,18 @@ class FiscalPeriodControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
         page.locator("#filter-year").selectOption(String.valueOf(FILTER_YEAR));
         assertThat(page.locator("[data-testid='period-table'] tbody tr")).hasCount(3);
-        assertThat(periodRow(FILTER_YEAR + "-01")).containsText("Terbuka");
-        assertThat(periodRow(FILTER_YEAR + "-02")).containsText("Tutup Bulan");
-        assertThat(periodRow(FILTER_YEAR + "-03")).containsText("Terbuka");
+        assertThat(periodRow(FILTER_YEAR + "-01")).containsText("Open");
+        assertThat(periodRow(FILTER_YEAR + "-02")).containsText("Closed");
+        assertThat(periodRow(FILTER_YEAR + "-03")).containsText("Open");
         takeManualScreenshot("fiscal-periods-list");
 
         page.locator("#filter-status").selectOption("MONTH_CLOSED");
         assertThat(page.locator("[data-testid='period-table'] tbody tr")).hasCount(1);
-        assertThat(periodRow(FILTER_YEAR + "-02")).containsText("Februari " + FILTER_YEAR);
+        assertThat(periodRow(FILTER_YEAR + "-02")).containsText("Feb " + FILTER_YEAR);
 
         page.locator("#filter-status").selectOption("TAX_FILED");
         assertThat(page.locator("[data-testid='period-table'] tbody tr")).hasCount(1);
-        assertThat(page.locator("[data-testid='period-table']")).containsText("Belum ada periode fiskal");
+        assertThat(page.locator("[data-testid='period-table']")).containsText("No months yet");
 
         navigateTo("/fiscal-periods?year=" + FILTER_YEAR + "&status=OPEN");
         waitForPageLoad();
@@ -239,28 +239,25 @@ class FiscalPeriodControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(page.locator("[data-testid='period-table'] tbody tr")).hasCount(2);
         periodRow(FILTER_YEAR + "-03").locator("a").first().click();
         page.waitForURL("**/fiscal-periods/" + period(FILTER_YEAR, 3).getId());
-        assertThat(page.locator("[data-testid='period-name']")).hasText("Maret " + FILTER_YEAR);
+        assertThat(page.locator("[data-testid='period-name']")).hasText("Mar " + FILTER_YEAR);
     }
 
     @Test
     @DisplayName("Master Data sidebar group links to the fiscal period list")
     void shouldShowSidebarLinkForAdmin() {
-        navigateTo("/dashboard");
+        navigateTo("/tax-profile");
         waitForPageLoad();
 
-        page.locator("#nav-group-master").click();
-        Locator sidebarLink = page.locator("#nav-fiscal-periods");
-        assertThat(sidebarLink).hasText("Periode Fiskal");
-        sidebarLink.click();
+        page.keyboard().press("Control+k");
+        page.locator("#palette-input").fill("close checks");
+        page.locator("#palette-list a[href='/fiscal-periods']").first().click();
         page.waitForURL("**/fiscal-periods");
-        assertThat(page.locator("#page-title")).hasText("Periode Fiskal");
+        assertThat(page.locator("#page-title")).hasText("Close checks");
     }
 
-    private void acceptNextDialog(String expectedMessage) {
-        page.onceDialog(dialog -> {
-            assertThat(dialog.message()).isEqualTo(expectedMessage);
-            dialog.accept();
-        });
+    private void confirm(String title) {
+        assertThat(page.locator("#n-confirm-title")).hasText(title);
+        page.locator("#n-confirm [data-confirm-ok]").click();
     }
 
     private Locator periodRow(String periodName) {

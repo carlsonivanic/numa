@@ -125,20 +125,6 @@ class BankReconciliationTest extends PlaywrightTestBase {
     }
 
     @Test
-    @DisplayName("Sidebar link opens the bank reconciliation landing page")
-    void shouldNavigateViaSidebar() {
-        loginAsAdmin();
-        navigateTo("/dashboard");
-        waitForPageLoad();
-
-        page.locator("#nav-bank-recon").click();
-        waitForPageLoad();
-
-        assertThat(page).hasURL(baseUrl() + "/bank-reconciliation");
-        assertThat(page.locator("#page-title")).hasText("Rekonsiliasi Bank");
-    }
-
-    @Test
     @DisplayName("Staff sees statements and configs without write actions and gets 403 on import, create and auto-match")
     void staffShouldHaveViewOnlyAccess() {
         loginAsAdmin();
@@ -192,7 +178,7 @@ class BankReconciliationTest extends PlaywrightTestBase {
         navigateTo("/bank-reconciliation/parser-configs");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Konfigurasi Parser Bank");
+        assertThat(page.locator("#page-title")).hasText("Bank file formats");
         for (String[] cfg : new String[][] {
                 {"BCA - CSV Standar", "BCA"}, {"Mandiri - CSV Standar", "Mandiri"}, {"BNI - CSV Standar", "BNI"}}) {
             Locator row = configRow(cfg[0]);
@@ -225,7 +211,7 @@ class BankReconciliationTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/bank-reconciliation/parser-configs");
-        assertThat(page.getByText("Konfigurasi parser berhasil dibuat")).isVisible();
+        assertThat(page.getByText("File format created")).isVisible();
         Locator row = configRow(name);
         assertThat(row.locator("td").nth(1)).hasText("Custom");
         assertThat(row.locator("td").nth(2)).hasText("yyyy-MM-dd");

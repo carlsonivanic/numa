@@ -183,10 +183,10 @@ class CampusAnalysisReportTest extends PlaywrightTestBase {
         waitForPageLoad();
         Locator card = page.getByTestId("report-" + reportId);
         assertThat(card.getByTestId("report-title")).hasText(title);
-        assertThat(card.getByTestId("report-industry")).hasText("Kampus");
+        assertThat(card.getByTestId("report-industry")).hasText("Campus");
         assertThat(card.getByTestId("report-type")).hasText("semester-review");
-        assertThat(card).containsText("6 metrik");
-        assertThat(card).containsText("3 temuan");
+        assertThat(card).containsText("6 metrics");
+        assertThat(card).containsText("3 findings");
         takeManualScreenshot("analysis-reports/campus-list");
 
         card.click();
@@ -213,7 +213,7 @@ class CampusAnalysisReportTest extends PlaywrightTestBase {
                                     List<Map<String, String>> findings, List<Map<String, String>> recommendations,
                                     List<Map<String, String>> risks) {
         assertThat(page.getByTestId("detail-title")).hasText(title);
-        assertThat(page.getByTestId("detail-industry")).hasText("Kampus");
+        assertThat(page.getByTestId("detail-industry")).hasText("Campus");
         assertThat(page.getByTestId("detail-report-type")).hasText("semester-review");
         assertThat(page.getByTestId("detail-ai-source")).hasText("claude-code");
         assertThat(page.getByTestId("detail-ai-model")).hasText("claude-opus-4-6");
@@ -224,9 +224,9 @@ class CampusAnalysisReportTest extends PlaywrightTestBase {
         assertThat(page.getByTestId("findings-section").locator("tbody tr")).hasCount(3);
         assertThat(page.getByTestId("findings-section").locator("tbody tr").nth(1).locator("td").nth(2))
                 .hasText(findings.get(1).get("description"));
-        assertThat(page.getByTestId("recommendations-section").locator("p.text-gray-800")).hasText(new String[]{
+        assertThat(page.getByTestId("recommendations-section").locator("p.report-text")).hasText(new String[]{
                 recommendations.get(0).get("description"), recommendations.get(1).get("description")});
-        assertThat(page.getByTestId("risks-section").locator("p.text-gray-800")).hasText(new String[]{
+        assertThat(page.getByTestId("risks-section").locator("p.report-text")).hasText(new String[]{
                 risks.get(0).get("description"), risks.get(1).get("description")});
     }
 

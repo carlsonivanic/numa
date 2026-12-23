@@ -117,7 +117,7 @@ class FiscalAdjustmentDraftServiceTest {
         assertThat(taxReportDetailService.findDraftAdjustmentsByYear(2123)).isEmpty();
 
         assertThatThrownBy(() -> draftService.confirm(draft.getId(), null))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("sudah dikonfirmasi");
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("already confirmed");
     }
 
     @Test

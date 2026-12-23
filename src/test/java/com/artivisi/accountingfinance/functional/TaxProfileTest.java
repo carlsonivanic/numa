@@ -34,9 +34,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import(ServiceTestDataInitializer.class)
 class TaxProfileTest extends PlaywrightTestBase {
 
-    private static final String SAVED = "Profil pajak berhasil disimpan";
-    private static final String PPH_FINAL = "Eligible untuk PPh Final UMKM 0,5% (berdasarkan usia perusahaan)";
-    private static final String PPH_BADAN = "PPh Badan dengan fasilitas Pasal 31E (tarif efektif 11% untuk omzet s.d. 4,8M)";
+    private static final String SAVED = "Tax profile saved.";
+    private static final String PPH_FINAL = "Can use PPh Final 0,5% (based on company age)";
+    private static final String PPH_BADAN = "PPh Badan with the Pasal 31E discount (11% effective up to Rp 4,8 billion revenue)";
 
     @Autowired private CompanyConfigRepository companyConfigRepository;
     @Autowired private ChartOfAccountRepository accountRepository;
@@ -66,16 +66,16 @@ class TaxProfileTest extends PlaywrightTestBase {
         navigateTo("/tax-profile");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Profil Pajak");
+        assertThat(page.locator("#page-title")).hasText("Tax profile");
         assertThat(page.getByTestId("established-date")).hasValue(established.toString());
         assertThat(page.getByTestId("pkp-yes")).isChecked();
         assertThat(page.getByTestId("pkp-no")).not().isChecked();
         assertThat(page.getByTestId("pkp-since")).isVisible();
         assertThat(page.getByTestId("pkp-since")).hasValue(pkpSince.toString());
-        assertThat(page.getByTestId("company-age")).hasText("6 tahun 3 bulan");
+        assertThat(page.getByTestId("company-age")).hasText("6 years 3 months");
         assertThat(page.getByTestId("pph-regime")).hasText(PPH_BADAN);
-        assertThat(page.getByTestId("ppn-status")).hasText("Wajib pungut PPN 11%");
-        assertThat(page.locator("main")).containsText("PKP selama 2 tahun");
+        assertThat(page.getByTestId("ppn-status")).hasText("Must charge PPN 11%");
+        assertThat(page.locator("main")).containsText("PKP for 2 years");
     }
 
     @Test
@@ -85,7 +85,7 @@ class TaxProfileTest extends PlaywrightTestBase {
         loginAsAdmin();
         navigateTo("/tax-profile");
         waitForPageLoad();
-        assertThat(page.locator("main")).containsText("Belum ada data profil pajak");
+        assertThat(page.locator("main")).containsText("No tax profile yet");
 
         LocalDate established = LocalDate.now().minusYears(2);
         page.getByTestId("established-date").fill(established.toString());
@@ -94,10 +94,10 @@ class TaxProfileTest extends PlaywrightTestBase {
         save();
 
         assertThat(page.locator("main")).containsText(SAVED);
-        assertThat(page.getByTestId("company-age")).hasText("2 tahun");
+        assertThat(page.getByTestId("company-age")).hasText("2 years");
         assertThat(page.getByTestId("pph-regime")).hasText(PPH_FINAL);
-        assertThat(page.getByTestId("ppn-status")).hasText("Belum PKP - tidak wajib pungut PPN");
-        assertThat(page.locator("main")).not().containsText("PKP selama");
+        assertThat(page.getByTestId("ppn-status")).hasText("Not PKP, no PPN to charge");
+        assertThat(page.locator("main")).not().containsText("PKP for");
         assertThat(page.getByTestId("pkp-no")).isChecked();
 
         CompanyConfig stored = config();
@@ -124,8 +124,8 @@ class TaxProfileTest extends PlaywrightTestBase {
         save();
 
         assertThat(page.locator("main")).containsText(SAVED);
-        assertThat(page.getByTestId("ppn-status")).hasText("Wajib pungut PPN 11%");
-        assertThat(page.locator("main")).containsText("PKP selama 1 tahun 4 bulan");
+        assertThat(page.getByTestId("ppn-status")).hasText("Must charge PPN 11%");
+        assertThat(page.locator("main")).containsText("PKP for 1 year 4 months");
         CompanyConfig stored = config();
         assertThat(stored.getIsPkp()).isTrue();
         assertThat(stored.getPkpSince()).isEqualTo(pkpSince);
@@ -145,7 +145,7 @@ class TaxProfileTest extends PlaywrightTestBase {
         save();
 
         assertThat(page.locator("main")).containsText(SAVED);
-        assertThat(page.locator("main")).containsText("Belum ada data profil pajak");
+        assertThat(page.locator("main")).containsText("No tax profile yet");
         assertThat(page.getByTestId("company-age")).hasCount(0);
         CompanyConfig stored = config();
         assertThat(stored.getEstablishedDate()).isNull();
@@ -154,17 +154,20 @@ class TaxProfileTest extends PlaywrightTestBase {
     }
 
     @Test
-    @DisplayName("Sidebar entry under Pengaturan opens the page; related-page links resolve")
+    @DisplayName("Search opens the page; related-page links resolve")
     void shouldNavigateFromSidebarAndLinkRelatedPages() {
         loginAsAdmin();
-        navigateTo("/dashboard");
+        navigateTo("/fiscal-periods");
         waitForPageLoad();
-        page.locator("#nav-group-pengaturan").click();
-        page.locator("#nav-tax-profile").click();
+        page.keyboard().press("Control+k");
+        page.locator("#palette-input").fill("tax profile");
+        page.locator("#palette-list a[href='/tax-profile']").first().click();
         page.waitForURL(url -> url.endsWith("/tax-profile"));
-        assertThat(page.locator("#page-title")).hasText("Profil Pajak");
+        assertThat(page.locator("#page-title")).hasText("Tax profile");
 
-        for (String href : new String[]{"/settings", "/fiscal-periods", "/tax-calendar"}) {
+        // Company settings is a screen of the web app; this server does not render it
+        assertThat(page.locator("main a[href='/preferences/company']")).hasCount(1);
+        for (String href : new String[]{"/fiscal-periods", "/tax-calendar"}) {
             assertThat(page.locator("main a[href='" + href + "']")).hasCount(1);
             assertThat(page.request().get(baseUrl() + href).status()).as(href).isEqualTo(200);
         }

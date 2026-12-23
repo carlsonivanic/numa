@@ -14,6 +14,7 @@ import com.microsoft.playwright.APIRequest;
 import com.microsoft.playwright.APIRequestContext;
 import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.microsoft.playwright.options.RequestOptions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,7 +30,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -80,8 +80,8 @@ class DeviceTokenManagementTest extends PlaywrightTestBase {
         navigateTo("/settings/devices");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Perangkat API");
-        assertThat(page.locator("#empty-state")).hasText("Tidak ada sesi perangkat aktif");
+        assertThat(page.locator("#page-title")).hasText("Devices");
+        assertThat(page.locator("#empty-state")).containsText("No signed-in devices");
         assertThat(page.locator("#device-tokens-table")).hasCount(0);
     }
 
@@ -107,9 +107,10 @@ class DeviceTokenManagementTest extends PlaywrightTestBase {
 
         Locator cells = rows.first().locator("td");
         assertThat(cells.nth(0)).hasText("-");
-        assertThat(cells.nth(1)).hasText(clientId);
-        assertThat(cells.nth(2)).hasText(ApiScope.allScopesJoined());
-        assertThat(cells.nth(3)).hasText("Aktif");
+        // the phone-only "added / IP" line is hidden on desktop
+        assertThat(cells.nth(1)).hasText(clientId, new LocatorAssertions.HasTextOptions().setUseInnerText(true));
+        assertThat(cells.nth(2).locator("[data-testid='scopes']")).hasText(ApiScope.allScopesJoined());
+        assertThat(cells.nth(3)).hasText("Active");
         assertThat(cells.nth(5)).not().hasText("-");
         assertThat(cells.nth(6)).hasText(token.getLastUsedIp());
     }
@@ -124,11 +125,11 @@ class DeviceTokenManagementTest extends PlaywrightTestBase {
         waitForPageLoad();
         assertThat(page.locator("#device-tokens-table tbody tr")).hasCount(1);
 
-        page.onDialog(dialog -> dialog.accept());
         page.locator(".form-revoke-session button[type='submit']").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
 
-        assertThat(page.locator("[data-testid='flash-success']")).containsText("Sesi perangkat berhasil dicabut");
+        assertThat(page.locator("[data-testid='flash-success']")).containsText("Device revoked");
         assertThat(page.locator("#empty-state")).isVisible();
         DeviceToken revoked = deviceTokenRepository.findById(token.getId()).orElseThrow();
         assertThat(revoked.getRevokedAt()).isNotNull();
@@ -146,11 +147,11 @@ class DeviceTokenManagementTest extends PlaywrightTestBase {
         waitForPageLoad();
         assertThat(page.locator("#device-tokens-table tbody tr")).hasCount(2);
 
-        page.onDialog(dialog -> dialog.accept());
         page.locator("#form-revoke-all button[type='submit']").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
 
-        assertThat(page.locator("[data-testid='flash-success']")).containsText("2 sesi perangkat berhasil dicabut");
+        assertThat(page.locator("[data-testid='flash-success']")).containsText("2 devices revoked");
         assertThat(page.locator("#empty-state")).isVisible();
         assertThat(deviceTokenRepository.findActiveByUserId(user.getId())).isEmpty();
         assertThat(apiStatus(first)).isEqualTo(401);
@@ -158,16 +159,13 @@ class DeviceTokenManagementTest extends PlaywrightTestBase {
     }
 
     @Test
-    @DisplayName("Sidebar link to the device page is highlighted on that page")
+    @DisplayName("Device page opens by URL for a signed-in user")
     void testSidebarNavigation() {
         loginAsUser();
         navigateTo("/settings/devices");
         waitForPageLoad();
 
-        Locator navDevices = page.locator("#nav-devices");
-        assertThat(navDevices).hasAttribute("href", "/settings/devices");
-        assertThat(navDevices).hasClass(Pattern.compile(".*bg-primary-600.*"));
-        assertThat(page.locator("#page-title")).hasText("Perangkat API");
+        assertThat(page.locator("#page-title")).hasText("Devices");
     }
 
     private void loginAsUser() {

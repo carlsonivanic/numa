@@ -85,7 +85,7 @@ public class DocumentArchiveController {
     public String importZip(@RequestParam("file") MultipartFile file, Authentication authentication,
                             RedirectAttributes redirectAttributes) throws IOException {
         if (file.isEmpty()) {
-            redirectAttributes.addFlashAttribute(FLASH_ERROR, "Pilih file ZIP");
+            redirectAttributes.addFlashAttribute(FLASH_ERROR, "Choose a ZIP file");
             return REDIRECT_ARCHIVE_IMPORT;
         }
         try (InputStream in = file.getInputStream()) {
@@ -93,10 +93,10 @@ public class DocumentArchiveController {
                     authentication.getName(), LocalDate.now(ZoneId.systemDefault()));
             securityAuditService.log(AuditEventType.DATA_IMPORT, "Archive import " + file.getOriginalFilename()
                     + ": " + result.documentCount() + " documents");
-            redirectAttributes.addFlashAttribute(FLASH_SUCCESS, result.documentCount() + " dokumen diimpor ke arsip");
+            redirectAttributes.addFlashAttribute(FLASH_SUCCESS, result.documentCount() + " files imported into the archive");
             return "redirect:/tax-audit/archive";
         } catch (ArchiveImportException e) {
-            redirectAttributes.addFlashAttribute(FLASH_ERROR, "Impor ditolak, tidak ada dokumen yang disimpan.");
+            redirectAttributes.addFlashAttribute(FLASH_ERROR, "Import refused, no file was saved.");
             redirectAttributes.addFlashAttribute("importErrors", e.getErrors());
             return REDIRECT_ARCHIVE_IMPORT;
         } catch (IllegalArgumentException | IllegalStateException e) {
@@ -118,8 +118,8 @@ public class DocumentArchiveController {
                        @RequestParam(required = false) String accountCode, RedirectAttributes redirectAttributes) {
         try {
             ArchiveDocument doc = archiveService.link(id, transactionNumber, accountCode);
-            redirectAttributes.addFlashAttribute(FLASH_SUCCESS, doc.getTransaction() == null ? "Tautan ke buku besar dihapus"
-                    : "Ditautkan ke " + doc.getTransaction().getTransactionNumber());
+            redirectAttributes.addFlashAttribute(FLASH_SUCCESS, doc.getTransaction() == null ? "Link to the ledger removed"
+                    : "Linked to " + doc.getTransaction().getTransactionNumber());
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute(FLASH_ERROR, e.getMessage());
         }

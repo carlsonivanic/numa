@@ -1,105 +1,56 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/main :: layout('Detail BOM - ' + ${bom.code}, ~{::#page-title}, ~{::section}, ~{::script})}"
-      lang="id">
-<head>
-    <title th:text="'Detail BOM - ' + ${bom.code}">Detail BOM</title>
-</head>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout(${bom.code}, ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
+<head><title>Numa</title></head>
 <body>
-    <h1 id="page-title" th:text="'Detail BOM: ' + ${bom.code}">Detail BOM</h1>
+    <div id="page-head" class="n-head">
+        <a data-back class="n-back" th:href="@{/inventory/bom}"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg>Recipes</a>
+        <h1 id="page-title" th:text="|Recipe ${bom.code}|">Recipe</h1>
+        <div class="n-actions">
+            <a sec:authorize="hasAuthority('PRODUCT_EDIT')" th:if="${bom.active}" th:href="@{/inventory/bom/{id}/edit(id=${bom.id})}" class="n-btn n-btn-soft"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#pencil-simple"/></svg>Edit</a>
+        </div>
+    </div>
 
-    <section class="h-full flex flex-col overflow-y-auto">
-        <div class="max-w-4xl">
-            <!-- Alerts -->
-            <div th:if="${success}" data-testid="flash-success" class="mb-4 p-4 bg-green-100 border border-green-400 text-green-700 rounded">
-                <span th:text="${success}"></span>
-            </div>
-            <div th:if="${error}" data-testid="flash-error" class="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded">
-                <span th:text="${error}"></span>
-            </div>
-
-            <!-- Basic Info -->
-            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
-                <div class="flex items-center justify-between mb-4">
-                    <h2 class="text-lg font-medium text-gray-900">Informasi BOM</h2>
-                    <div class="flex items-center gap-2">
-                        <span th:if="${bom.active}" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">Aktif</span>
-                        <span th:unless="${bom.active}" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">Nonaktif</span>
-                    </div>
-                </div>
-                <dl class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">Kode BOM</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${bom.code}" data-testid="bom-code">BOM-001</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">Nama BOM</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${bom.name}">Resep Produk A</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">Produk Jadi</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${bom.product.code + ' - ' + bom.product.name}" data-testid="bom-product">PRD-001 - Produk A</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">Jumlah Output</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${#numbers.formatDecimal(bom.outputQuantity, 1, 'COMMA', 2, 'POINT')} + ' ' + ${bom.product.unit}" data-testid="bom-output-quantity">1 pcs</dd>
-                    </div>
-                    <div class="md:col-span-2" th:if="${bom.description}">
-                        <dt class="text-sm font-medium text-gray-500">Deskripsi</dt>
-                        <dd class="mt-1 text-sm text-gray-900" th:text="${bom.description}">Deskripsi BOM</dd>
-                    </div>
-                </dl>
-            </div>
-
-            <!-- Components -->
-            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
-                <h2 class="text-lg font-medium text-gray-900 mb-4">Komponen</h2>
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">No</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Kode</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Nama Komponen</th>
-                                <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Jumlah</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Satuan</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Catatan</th>
-                            </tr>
-                        </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
-                            <tr th:each="line, stat : ${bom.lines}" th:data-testid="'bom-component-row-' + ${line.component.code}">
-                                <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-500" th:text="${stat.index + 1}">1</td>
-                                <td class="px-4 py-2 whitespace-nowrap text-sm font-medium text-gray-900" th:text="${line.component.code}">CMP-001</td>
-                                <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-900" th:text="${line.component.name}" th:data-testid="'component-name-' + ${line.component.code}">Komponen A</td>
-                                <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-900 text-right" th:text="${#numbers.formatDecimal(line.quantity, 1, 'COMMA', 2, 'POINT')}">10</td>
-                                <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-500" th:text="${line.component.unit}">pcs</td>
-                                <td class="px-4 py-2 text-sm text-gray-500" th:text="${line.notes ?: '-'}">-</td>
-                            </tr>
-                            <tr th:if="${#lists.isEmpty(bom.lines)}">
-                                <td colspan="6" class="px-4 py-4 text-center text-gray-500">Tidak ada komponen</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- Actions -->
-            <div class="flex justify-between">
-                <a th:href="@{/inventory/bom}" class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">Kembali</a>
-                <div class="flex gap-3">
-                    <a sec:authorize="hasAuthority('PRODUCT_EDIT')" th:if="${bom.active}" th:href="@{/inventory/bom/{id}/edit(id=${bom.id})}"
-                       class="px-4 py-2 bg-yellow-600 text-white rounded-md hover:bg-yellow-700">Edit</a>
-                    <form sec:authorize="hasAuthority('PRODUCT_DELETE')" th:if="${bom.active}" id="form-delete" th:action="@{/inventory/bom/{id}/delete(id=${bom.id})}" method="post" class="inline">
-                        <button type="submit" class="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700">Nonaktifkan</button>
-                    </form>
-                </div>
+    <section class="n-stack n-narrow">
+        <div th:if="${success}" data-testid="flash-success" role="status" class="n-notice n-good"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#check-circle"/></svg><span th:text="${success}">Message</span></div>
+        <div th:if="${error}" data-testid="flash-error" role="alert" class="n-notice n-bad"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#warning-circle"/></svg><span th:text="${error}">Message</span></div>
+        <div class="n-group">
+            <dl class="n-kv">
+                <div><dt>Recipe code</dt><dd th:text="${bom.code}" data-testid="bom-code">BOM-001</dd></div>
+                <div><dt>Recipe name</dt><dd th:text="${bom.name}">Name</dd></div>
+                <div><dt>Product made</dt><dd th:text="${bom.product.code + ' - ' + bom.product.name}" data-testid="bom-product">Product</dd></div>
+                <div><dt>Output quantity</dt><dd th:text="${#numbers.formatDecimal(bom.outputQuantity, 1, 'POINT', 2, 'COMMA')} + ' ' + ${bom.product.unit}" data-testid="bom-output-quantity">1 pcs</dd></div>
+                <div th:if="${bom.description}"><dt>Description</dt><dd th:text="${bom.description}">Description</dd></div>
+                <div><dt>Status</dt><dd><span class="n-status" th:classappend="${bom.active} ? 'n-good'" th:text="${bom.active} ? 'Active' : 'Inactive'">Active</span></dd></div>
+            </dl>
+        </div>
+        <div class="n-section">
+            <h2>Components</h2>
+            <div class="n-group">
+                <table class="n-table" aria-label="Components">
+                    <thead><tr><th scope="col">No</th><th scope="col">Code</th><th scope="col">Component</th><th scope="col" class="n-num">Quantity</th><th scope="col">Unit</th><th scope="col">Notes</th></tr></thead>
+                    <tbody>
+                        <tr th:each="line, stat : ${bom.lines}" th:data-testid="'bom-component-row-' + ${line.component.code}">
+                            <td th:text="${stat.index + 1}">1</td>
+                            <td data-slot="sub" th:text="${line.component.code}">CMP</td>
+                            <td data-slot="title" th:text="${line.component.name}" th:data-testid="'component-name-' + ${line.component.code}">Component</td>
+                            <td data-slot="value" class="n-num" th:text="${#numbers.formatDecimal(line.quantity, 1, 'POINT', 2, 'COMMA')}">10</td>
+                            <td data-slot="meta" th:text="${line.component.unit}">pcs</td>
+                            <td th:text="${line.notes ?: '-'}">-</td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(bom.lines)}"><td colspan="6">No components</td></tr>
+                    </tbody>
+                </table>
+                <ul class="n-phone-only border-t border-line px-4 py-2 text-caption text-muted" th:if="${!bom.lines.?[notes != null and notes != ''].isEmpty()}">
+                    <li th:each="line : ${bom.lines}" th:if="${line.notes != null and line.notes != ''}" th:text="|${line.component.name}: ${line.notes}|">Note</li>
+                </ul>
             </div>
         </div>
+        <form sec:authorize="hasAuthority('PRODUCT_DELETE')" th:if="${bom.active}" id="form-delete" th:action="@{/inventory/bom/{id}/delete(id=${bom.id})}" method="post"
+              data-confirm="Deactivate this recipe?" data-confirm-text="It can no longer be used for new production orders." data-confirm-label="Deactivate">
+            <button type="submit" class="n-btn n-btn-ghost n-bad-text">Deactivate</button>
+        </form>
     </section>
-        <script th:inline="javascript" th:attr="nonce=${cspNonce}">
-            document.getElementById('form-delete')?.addEventListener('submit', function(e) {
-                if (!confirm('Yakin ingin menonaktifkan BOM ini?')) e.preventDefault();
-            });
-        </script>
 </body>
 </html>

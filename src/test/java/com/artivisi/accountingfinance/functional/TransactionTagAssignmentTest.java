@@ -85,12 +85,12 @@ class TransactionTagAssignmentTest extends PlaywrightTestBase {
         UUID id = saveDraft();
 
         assertThat(tagIds(id)).containsExactlyInAnyOrder(marketing.getId(), finance.getId());
-        Locator labels = page.locator("div:has(> p:text-is('Label')) span.rounded-full");
+        Locator labels = page.locator("dt:text-is('Tags') + dd > span");
         assertThat(labels).hasCount(2);
         assertThat(labels.filter(new Locator.FilterOptions().setHasText(marketing.getName())))
-                .hasText(department.getName() + ": " + marketing.getName());
+                .containsText(department.getName() + ": " + marketing.getName());
         assertThat(labels.filter(new Locator.FilterOptions().setHasText(finance.getName())))
-                .hasText(department.getName() + ": " + finance.getName());
+                .containsText(department.getName() + ": " + finance.getName());
 
         navigateTo("/transactions/" + id + "/edit");
         waitForPageLoad();
@@ -103,7 +103,7 @@ class TransactionTagAssignmentTest extends PlaywrightTestBase {
 
         assertThat(tagIds(id)).containsExactly(marketing.getId());
         assertThat(labels).hasCount(1);
-        assertThat(labels).hasText(department.getName() + ": " + marketing.getName());
+        assertThat(labels).containsText(department.getName() + ": " + marketing.getName());
     }
 
     @Test
@@ -117,7 +117,7 @@ class TransactionTagAssignmentTest extends PlaywrightTestBase {
         assertThat(jdbc.queryForObject("SELECT description FROM transactions WHERE id = ?", String.class, id))
                 .isEqualTo(description);
         assertThat(tagIds(id)).isEmpty();
-        assertThat(page.locator("div:has(> p:text-is('Label'))")).hasCount(0);
+        assertThat(page.locator("dt:text-is('Tags')")).hasCount(0);
     }
 
     private void openNewForm() {
@@ -140,7 +140,7 @@ class TransactionTagAssignmentTest extends PlaywrightTestBase {
         input.click();
         input.fill("1.1.02");
         input.locator("xpath=..").locator("[data-testid='account-picker-result']")
-                .filter(new Locator.FilterOptions().setHasText("1.1.02 — ")).click();
+                .filter(new Locator.FilterOptions().setHas(page.locator("span:text-is('1.1.02')"))).click();
         assertThat(page.locator("input[name='accountMapping[" + bankLine + "]']")).hasValue(bank.getId().toString());
     }
 

@@ -1,194 +1,55 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/main :: layout('Ekspor Data', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout('Export data', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
 <head>
-    <title>Ekspor Data</title>
+    <title>Numa</title>
 </head>
 <body>
-    <h1 id="page-title">Ekspor Data</h1>
+    <div id="page-head" class="n-head">
+        <a data-back id="link-back-to-settings" class="n-back" th:href="@{/preferences}"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg>Settings</a>
+        <h1 id="page-title">Export data</h1>
+    </div>
 
-    <section id="export-content">
-        <!-- Back Link -->
-        <div class="mb-4">
-            <a id="link-back-to-settings" th:href="@{/settings}" class="inline-flex items-center text-sm text-gray-600 hover:text-gray-900">
-                <svg aria-hidden="true" class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                </svg>
-                Kembali ke Pengaturan
-            </a>
+    <section id="export-content" class="n-stack n-narrow">
+        <th:block th:replace="~{fragments/kit :: flash}"></th:block>
+        <p class="text-muted">One ZIP file with all your company data. Indonesian tax law (UU KUP) requires you to keep financial data for 10 years.</p>
+        <div class="n-section">
+            <h2>What is in it</h2>
+            <dl class="n-group n-kv">
+                <div id="stat-account"><dt>Accounts</dt><dd><p class="num" th:text="${statistics.accountCount}">0</p></dd></div>
+                <div id="stat-journal"><dt>Journal entries</dt><dd><p class="num" th:text="${statistics.journalEntryCount}">0</p></dd></div>
+                <div id="stat-transaction"><dt>Transactions</dt><dd><p class="num" th:text="${statistics.transactionCount}">0</p></dd></div>
+                <div id="stat-client"><dt>Customers</dt><dd><p class="num" th:text="${statistics.clientCount}">0</p></dd></div>
+                <div id="stat-project"><dt>Projects</dt><dd><p class="num" th:text="${statistics.projectCount}">0</p></dd></div>
+                <div id="stat-invoice"><dt>Invoices</dt><dd><p class="num" th:text="${statistics.invoiceCount}">0</p></dd></div>
+                <div id="stat-employee"><dt>Employees</dt><dd><p class="num" th:text="${statistics.employeeCount}">0</p></dd></div>
+                <div id="stat-payroll"><dt>Payroll runs</dt><dd><p class="num" th:text="${statistics.payrollRunCount}">0</p></dd></div>
+                <div id="stat-document"><dt>Documents</dt><dd><p class="num" th:text="${statistics.documentCount}">0</p></dd></div>
+            </dl>
         </div>
-
-        <div class="max-w-3xl space-y-6">
-            <!-- Info Card -->
-            <div class="bg-blue-50 border border-blue-200 rounded-lg p-6">
-                <div class="flex items-start">
-                    <svg aria-hidden="true" class="w-6 h-6 text-blue-500 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
-                    <div>
-                        <h3 class="text-lg font-medium text-blue-800">Ekspor Seluruh Data</h3>
-                        <p class="mt-2 text-blue-700">
-                            Fitur ini mengekspor seluruh data perusahaan Anda dalam format ZIP.
-                            Ekspor dilakukan sesuai dengan ketentuan UU No. 28 Tahun 2007 tentang KUP
-                            yang mewajibkan penyimpanan data keuangan selama 10 tahun.
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Statistics Card -->
-            <div class="bg-white rounded-lg shadow p-6">
-                <h2 class="text-lg font-semibold text-gray-900 mb-4">Data yang Akan Diekspor</h2>
-
-                <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
-                    <div id="stat-account" class="bg-gray-50 rounded-lg p-4">
-                        <p class="text-2xl font-bold text-gray-900" th:text="${statistics.accountCount}">0</p>
-                        <p class="text-sm text-gray-600">Akun (COA)</p>
-                    </div>
-                    <div id="stat-journal" class="bg-gray-50 rounded-lg p-4">
-                        <p class="text-2xl font-bold text-gray-900" th:text="${statistics.journalEntryCount}">0</p>
-                        <p class="text-sm text-gray-600">Jurnal</p>
-                    </div>
-                    <div id="stat-transaction" class="bg-gray-50 rounded-lg p-4">
-                        <p class="text-2xl font-bold text-gray-900" th:text="${statistics.transactionCount}">0</p>
-                        <p class="text-sm text-gray-600">Transaksi</p>
-                    </div>
-                    <div id="stat-client" class="bg-gray-50 rounded-lg p-4">
-                        <p class="text-2xl font-bold text-gray-900" th:text="${statistics.clientCount}">0</p>
-                        <p class="text-sm text-gray-600">Klien</p>
-                    </div>
-                    <div id="stat-project" class="bg-gray-50 rounded-lg p-4">
-                        <p class="text-2xl font-bold text-gray-900" th:text="${statistics.projectCount}">0</p>
-                        <p class="text-sm text-gray-600">Proyek</p>
-                    </div>
-                    <div id="stat-invoice" class="bg-gray-50 rounded-lg p-4">
-                        <p class="text-2xl font-bold text-gray-900" th:text="${statistics.invoiceCount}">0</p>
-                        <p class="text-sm text-gray-600">Invoice</p>
-                    </div>
-                    <div id="stat-employee" class="bg-gray-50 rounded-lg p-4">
-                        <p class="text-2xl font-bold text-gray-900" th:text="${statistics.employeeCount}">0</p>
-                        <p class="text-sm text-gray-600">Karyawan</p>
-                    </div>
-                    <div id="stat-payroll" class="bg-gray-50 rounded-lg p-4">
-                        <p class="text-2xl font-bold text-gray-900" th:text="${statistics.payrollRunCount}">0</p>
-                        <p class="text-sm text-gray-600">Payroll</p>
-                    </div>
-                    <div id="stat-document" class="bg-gray-50 rounded-lg p-4">
-                        <p class="text-2xl font-bold text-gray-900" th:text="${statistics.documentCount}">0</p>
-                        <p class="text-sm text-gray-600">Dokumen</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Export Contents -->
-            <div class="bg-white rounded-lg shadow p-6">
-                <h2 class="text-lg font-semibold text-gray-900 mb-4">Isi File Ekspor</h2>
-
-                <ul id="export-file-list" class="space-y-2 text-sm text-gray-600">
-                    <li class="flex items-center">
-                        <svg aria-hidden="true" class="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                        </svg>
-                        <span><strong>02_chart_of_accounts.csv</strong> - Daftar akun (COA)</span>
-                    </li>
-                    <li class="flex items-center">
-                        <svg aria-hidden="true" class="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                        </svg>
-                        <span><strong>20_journal_entries.csv</strong> - Semua jurnal termasuk yang void</span>
-                    </li>
-                    <li class="flex items-center">
-                        <svg aria-hidden="true" class="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                        </svg>
-                        <span><strong>18_transactions.csv</strong> - Semua transaksi</span>
-                    </li>
-                    <li class="flex items-center">
-                        <svg aria-hidden="true" class="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                        </svg>
-                        <span><strong>07_clients.csv</strong> - Data klien</span>
-                    </li>
-                    <li class="flex items-center">
-                        <svg aria-hidden="true" class="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                        </svg>
-                        <span><strong>08_projects.csv</strong> - Data proyek</span>
-                    </li>
-                    <li class="flex items-center">
-                        <svg aria-hidden="true" class="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                        </svg>
-                        <span><strong>17_invoices.csv</strong> - Semua invoice</span>
-                    </li>
-                    <li class="flex items-center">
-                        <svg aria-hidden="true" class="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                        </svg>
-                        <span><strong>15_employees.csv</strong> - Data karyawan</span>
-                    </li>
-                    <li class="flex items-center">
-                        <svg aria-hidden="true" class="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                        </svg>
-                        <span><strong>21_payroll_runs.csv</strong> - Riwayat payroll</span>
-                    </li>
-                    <li class="flex items-center">
-                        <svg aria-hidden="true" class="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                        </svg>
-                        <span><strong>22_payroll_details.csv</strong> - Detail slip gaji</span>
-                    </li>
-                    <li class="flex items-center">
-                        <svg aria-hidden="true" class="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                        </svg>
-                        <span><strong>32_audit_logs.csv</strong> - Log aktivitas</span>
-                    </li>
-                    <li class="flex items-center">
-                        <svg aria-hidden="true" class="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                        </svg>
-                        <span><strong>documents/index.csv</strong> - File dokumen lampiran</span>
-                    </li>
-                    <li class="flex items-center">
-                        <svg aria-hidden="true" class="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                        </svg>
-                        <span><strong>MANIFEST.md</strong> - Metadata ekspor</span>
-                    </li>
-                </ul>
-            </div>
-
-            <!-- Export Button -->
-            <div class="bg-white rounded-lg shadow p-6">
-                <form th:action="@{/settings/export/download}" method="post">
-                    <button type="submit" id="btn-export"
-                            class="inline-flex items-center px-6 py-3 bg-primary-600 text-white text-base font-medium rounded-lg hover:bg-primary-700 transition-colors">
-                        <svg aria-hidden="true" class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-                        </svg>
-                        Ekspor Semua Data
-                    </button>
-                </form>
-                <p class="mt-3 text-sm text-gray-500">
-                    Proses ekspor dapat memakan waktu beberapa menit tergantung jumlah data.
-                </p>
-            </div>
-
-            <!-- Legal Notice -->
-            <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 text-sm text-gray-600">
-                <p>
-                    <strong>Catatan:</strong> Data keuangan disimpan sesuai UU No. 28 Tahun 2007 (KUP) yang mewajibkan
-                    penyimpanan selama 10 tahun. Lihat
-                    <a th:href="@{/manual/80-kebijakan-data.html}" class="text-primary-600 hover:underline" target="_blank">
-                        Kebijakan Penyimpanan Data
-                    </a>
-                    untuk informasi lengkap.
-                </p>
-            </div>
-        </div>
+        <details class="n-group n-pad">
+            <summary class="min-h-11 flex items-center gap-1 cursor-pointer">Files in the ZIP (12)</summary>
+            <ul id="export-file-list">
+                <li class="py-1 break-words"><strong>02_chart_of_accounts.csv</strong> <span class="text-muted">Chart of accounts</span></li>
+                <li class="py-1 break-words"><strong>20_journal_entries.csv</strong> <span class="text-muted">All journal entries, with voided ones</span></li>
+                <li class="py-1 break-words"><strong>18_transactions.csv</strong> <span class="text-muted">All transactions</span></li>
+                <li class="py-1 break-words"><strong>07_clients.csv</strong> <span class="text-muted">Customers</span></li>
+                <li class="py-1 break-words"><strong>08_projects.csv</strong> <span class="text-muted">Projects</span></li>
+                <li class="py-1 break-words"><strong>17_invoices.csv</strong> <span class="text-muted">All invoices</span></li>
+                <li class="py-1 break-words"><strong>15_employees.csv</strong> <span class="text-muted">Employees</span></li>
+                <li class="py-1 break-words"><strong>21_payroll_runs.csv</strong> <span class="text-muted">Payroll history</span></li>
+                <li class="py-1 break-words"><strong>22_payroll_details.csv</strong> <span class="text-muted">Payslip details</span></li>
+                <li class="py-1 break-words"><strong>32_audit_logs.csv</strong> <span class="text-muted">Audit log</span></li>
+                <li class="py-1 break-words"><strong>documents/index.csv</strong> <span class="text-muted">Attached files</span></li>
+                <li class="py-1 break-words"><strong>MANIFEST.md</strong> <span class="text-muted">About this export</span></li>
+            </ul>
+        </details>
+        <form th:action="@{/settings/export/download}" method="post">
+            <button type="submit" id="btn-export" class="n-btn n-btn-primary"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#download-simple"/></svg>Export all data</button>
+        </form>
+        <p class="n-hint">A large export can take some minutes. See the <a th:href="@{/manual/80-kebijakan-data.html}" class="text-primary underline" target="_blank">data retention policy</a> (in Indonesian).</p>
     </section>
 </body>
 </html>

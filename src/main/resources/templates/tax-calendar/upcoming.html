@@ -1,79 +1,49 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/main :: layout('Deadline Pajak Mendatang', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout('Coming tax deadlines', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
 <head>
-    <title>Deadline Pajak Mendatang</title>
+    <title>Coming tax deadlines</title>
 </head>
 <body>
-    <h1 id="page-title">Deadline Pajak Mendatang</h1>
-
-    <section class="space-y-6">
-        <!-- Back Link -->
-        <div>
-            <a th:href="@{/tax-calendar}" class="text-gray-600 hover:text-gray-900 flex items-center gap-2">
-                <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-                </svg>
-                Kembali ke Kalender
-            </a>
-        </div>
-
-        <!-- Overdue Section -->
-        <div th:if="${!overdue.isEmpty()}" data-testid="overdue-section" class="bg-white rounded-lg shadow">
-            <div class="px-6 py-4 border-b border-gray-200 bg-red-50">
-                <h2 class="text-lg font-semibold text-red-700">Terlambat</h2>
-            </div>
-            <ul class="divide-y divide-gray-200">
-                <li th:each="item : ${overdue}" class="deadline-item px-6 py-4 flex items-center justify-between">
-                    <div>
-                        <span class="font-medium text-gray-900" th:text="${item.deadline.name}">PPh 21</span>
-                        <span class="text-sm text-gray-500 ml-2" th:text="${item.deadline.description}">Penyetoran</span>
-                    </div>
-                    <span class="text-sm text-red-600" th:text="${#temporals.format(item.dueDate, 'dd MMM yyyy')}">10 Jan 2024</span>
+    <div id="page-head" class="n-head">
+        <a data-back class="n-back" th:href="@{/tax-calendar}"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg>Tax calendar</a>
+        <h1 id="page-title">Coming deadlines</h1>
+    </div>
+    <section class="n-stack n-narrow">
+        <div th:if="${!overdue.isEmpty()}" data-testid="overdue-section" class="n-section">
+            <h2 class="text-bad">Late</h2>
+            <ul class="n-group divide-y divide-line">
+                <li th:each="item : ${overdue}" class="deadline-item">
+                    <a th:href="@{/tax-calendar(year=${item.year}, month=${item.month})}" class="n-row"><span class="n-row-main font-medium" th:text="${@ui.label(item.deadline.deadlineType)}">Pay PPh 21</span>
+                        <span class="num text-muted" th:text="${@ui.date(item.dueDate)}">10 Jan 2027</span>
+                        <svg class="n-icon n-chevron" aria-hidden="true"><use href="/img/icons.svg#caret-right"/></svg></a>
                 </li>
             </ul>
         </div>
-
-        <!-- Due Soon Section -->
-        <div th:if="${!dueSoon.isEmpty()}" data-testid="due-soon-section" class="bg-white rounded-lg shadow">
-            <div class="px-6 py-4 border-b border-gray-200 bg-yellow-50">
-                <h2 class="text-lg font-semibold text-yellow-700">Segera Jatuh Tempo</h2>
-            </div>
-            <ul class="divide-y divide-gray-200">
-                <li th:each="item : ${dueSoon}" class="deadline-item px-6 py-4 flex items-center justify-between">
-                    <div>
-                        <span class="font-medium text-gray-900" th:text="${item.deadline.name}">PPh 21</span>
-                        <span class="text-sm text-gray-500 ml-2" th:text="${item.deadline.description}">Penyetoran</span>
-                    </div>
-                    <span class="text-sm text-yellow-600" th:text="${#temporals.format(item.dueDate, 'dd MMM yyyy')}">15 Jan 2024</span>
+        <div th:if="${!dueSoon.isEmpty()}" data-testid="due-soon-section" class="n-section">
+            <h2 class="">Due soon</h2>
+            <ul class="n-group divide-y divide-line">
+                <li th:each="item : ${dueSoon}" class="deadline-item">
+                    <a th:href="@{/tax-calendar(year=${item.year}, month=${item.month})}" class="n-row"><span class="n-row-main font-medium" th:text="${@ui.label(item.deadline.deadlineType)}">Pay PPh 21</span>
+                        <span class="num text-muted" th:text="${@ui.date(item.dueDate)}">10 Jan 2027</span>
+                        <svg class="n-icon n-chevron" aria-hidden="true"><use href="/img/icons.svg#caret-right"/></svg></a>
                 </li>
             </ul>
         </div>
-
-        <!-- Upcoming Section -->
-        <div th:if="${!upcoming.isEmpty()}" data-testid="upcoming-section" class="bg-white rounded-lg shadow">
-            <div class="px-6 py-4 border-b border-gray-200">
-                <h2 class="text-lg font-semibold text-gray-900">Akan Datang</h2>
-            </div>
-            <ul class="divide-y divide-gray-200">
-                <li th:each="item : ${upcoming}" class="deadline-item px-6 py-4 flex items-center justify-between">
-                    <div>
-                        <span class="font-medium text-gray-900" th:text="${item.deadline.name}">PPh 21</span>
-                        <span class="text-sm text-gray-500 ml-2" th:text="${item.deadline.description}">Penyetoran</span>
-                    </div>
-                    <span class="text-sm text-gray-600" th:text="${#temporals.format(item.dueDate, 'dd MMM yyyy')}">20 Jan 2024</span>
+        <div th:if="${!upcoming.isEmpty()}" data-testid="upcoming-section" class="n-section">
+            <h2 class="">Later</h2>
+            <ul class="n-group divide-y divide-line">
+                <li th:each="item : ${upcoming}" class="deadline-item">
+                    <a th:href="@{/tax-calendar(year=${item.year}, month=${item.month})}" class="n-row"><span class="n-row-main font-medium" th:text="${@ui.label(item.deadline.deadlineType)}">Pay PPh 21</span>
+                        <span class="num text-muted" th:text="${@ui.date(item.dueDate)}">10 Jan 2027</span>
+                        <svg class="n-icon n-chevron" aria-hidden="true"><use href="/img/icons.svg#caret-right"/></svg></a>
                 </li>
             </ul>
         </div>
-
-        <!-- Empty State -->
-        <div th:if="${overdue.isEmpty() && dueSoon.isEmpty() && upcoming.isEmpty()}"
-             class="bg-white rounded-lg shadow p-8 text-center">
-            <svg aria-hidden="true" class="w-12 h-12 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-            <p class="text-gray-500">Tidak ada deadline pajak mendatang</p>
+        <div th:if="${overdue.isEmpty() and dueSoon.isEmpty() and upcoming.isEmpty()}" class="n-group">
+            <div class="n-empty"><p class="n-empty-title">Nothing left to do</p><p class="n-empty-body">All tax deadlines of last month are done.</p></div>
         </div>
     </section>
 </body>

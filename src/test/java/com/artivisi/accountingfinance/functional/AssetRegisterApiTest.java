@@ -190,7 +190,7 @@ class AssetRegisterApiTest extends PlaywrightTestBase {
         assertThat(disposal.get("bookValue").decimalValue()).isEqualByComparingTo("12000000");
         assertThat(disposal.get("gainLoss").decimalValue()).isEqualByComparingTo("1000000");
         assertThat(disposal.get("proceedsAccountCode").asText()).isEqualTo("1.1.02");
-        assertThat(disposal.get("taxEffect").get("note").asText()).contains("belum diverifikasi");
+        assertThat(disposal.get("taxEffect").get("note").asText()).contains("not yet verified");
     }
 
     private void assertSoldAssetDisposed(String id, String disposalId) throws Exception {

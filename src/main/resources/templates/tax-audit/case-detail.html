@@ -1,175 +1,161 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{layouts/main :: layout('Kasus Pemeriksaan Pajak', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
-<head>
-    <title>Kasus Pemeriksaan Pajak</title>
-</head>
+      th:replace="~{layouts/main :: layout('Tax case', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
+<head><title>Tax case</title></head>
 <body>
-    <h1 id="page-title" th:text="${view.inquiryCase().title}">Kasus</h1>
+    <div id="page-head" class="n-head">
+        <a data-back class="n-back" th:href="@{/tax-audit/cases}"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg>Tax cases</a>
+        <h1 id="page-title" th:text="|${@ui.label(view.inquiryCase().inquiryType)} ${view.inquiryCase().letterNumber}|">Case</h1>
+    </div>
 
-    <section class="h-full flex flex-col overflow-y-auto space-y-6" data-testid="tax-inquiry-detail-page"
+    <section class="n-stack n-narrow" data-testid="tax-inquiry-detail-page"
              th:with="c=${view.inquiryCase()}, closed=${view.inquiryCase().status.name() == 'CLOSED'}">
-        <div th:if="${successMessage}" data-testid="flash-success" class="p-4 bg-green-50 border border-green-200 rounded-lg text-sm text-green-800" th:text="${successMessage}"></div>
-        <div th:if="${errorMessage}" data-testid="flash-error" class="p-4 bg-red-50 border border-red-200 rounded-lg text-sm text-red-800" th:text="${errorMessage}"></div>
-        <a th:href="@{/tax-audit/cases(year=${c.taxYear})}" class="text-sm text-primary-700 hover:underline">Daftar kasus</a>
+        <th:block th:replace="~{fragments/kit :: flash}"></th:block>
 
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
-            <dl class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
-                <div><dt class="text-xs text-gray-500">Status</dt><dd data-testid="case-status" th:text="${c.status.indonesianName}">Terbuka</dd></div>
-                <div><dt class="text-xs text-gray-500">Tenggat</dt><dd data-testid="case-deadline" th:text="${c.deadline}">2022-01-01</dd></div>
-                <div><dt class="text-xs text-gray-500">Tahun pajak</dt><dd>
-                    <a th:href="@{/tax-audit(year=${c.taxYear})}" class="text-primary-700 hover:underline" th:text="${c.taxYear}">2021</a></dd></div>
-                <div><dt class="text-xs text-gray-500">Kantor pajak</dt><dd th:text="${c.taxOffice}">KPP</dd></div>
-                <div><dt class="text-xs text-gray-500">Tanggal surat</dt><dd th:text="${c.letterDate}"></dd></div>
-                <div><dt class="text-xs text-gray-500">Diterima</dt><dd th:text="${c.receivedDate}"></dd></div>
-                <div><dt class="text-xs text-gray-500">Surat</dt><dd>
-                    <a data-testid="case-letter" th:href="@{/tax-audit/cases/{id}/documents/{d}(id=${c.id}, d=${c.letterDocument.id})}" target="_blank"
-                       class="text-primary-700 hover:underline" th:text="${c.letterDocument.originalFilename}">surat.pdf</a></dd></div>
-                <div th:if="${c.taxFiling != null}"><dt class="text-xs text-gray-500">Pelaporan terkait</dt>
-                    <dd data-testid="case-filing" th:text="|${c.taxFiling.taxType.indonesianName} ${c.taxFiling.period}|"></dd></div>
+        <div class="n-group">
+            <dl class="n-kv">
+                <div><dt>Status</dt><dd><span class="n-status" data-testid="case-status"
+                        th:classappend="${closed} ? '' : (${c.status.name() == 'OPEN'} ? 'n-warn' : 'n-good')" th:text="${@ui.label(c.status)}">Open</span></dd></div>
+                <div><dt>Answer due</dt><dd data-testid="case-deadline" th:text="${@ui.date(c.deadline)}">1 Jan 2022</dd></div>
+                <div><dt>Tax year</dt><dd><a th:href="@{/tax-audit(year=${c.taxYear})}" class="text-primary" th:text="${c.taxYear}">2021</a></dd></div>
+                <div><dt>Tax office</dt><dd th:text="${c.taxOffice}">KPP</dd></div>
+                <div><dt>Letter date</dt><dd th:text="${@ui.date(c.letterDate)}"></dd></div>
+                <div><dt>Received</dt><dd th:text="${@ui.date(c.receivedDate)}"></dd></div>
+                <div><dt>Letter</dt><dd><a data-testid="case-letter" th:href="@{/tax-audit/cases/{id}/documents/{d}(id=${c.id}, d=${c.letterDocument.id})}" target="_blank"
+                       class="break-all text-primary" th:text="${c.letterDocument.originalFilename}">surat.pdf</a></dd></div>
+                <div th:if="${c.taxFiling != null}"><dt>Linked filing</dt>
+                    <dd data-testid="case-filing" th:text="|${@ui.label(c.taxFiling.taxType)} ${c.taxFiling.period}|"></dd></div>
             </dl>
-            <p class="mt-3 text-sm text-gray-700" th:text="${c.subject}">Pokok</p>
-            <p th:if="${closed}" class="mt-3 text-sm font-medium text-gray-900" data-testid="case-decision" th:text="|Keputusan ${c.closedOn}: ${c.decision}|"></p>
+            <p class="n-pad border-t border-line" th:text="${c.subject}">Subject</p>
+            <p th:if="${closed}" class="n-pad border-t border-line font-medium" data-testid="case-decision" th:text="|Decided ${@ui.date(c.closedOn)}: ${c.decision}|"></p>
         </div>
 
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4" data-testid="case-items">
-            <h2 class="text-base font-semibold text-gray-900 mb-2">Permintaan</h2>
-            <p th:if="${view.items().isEmpty()}" class="text-sm text-gray-500">Belum ada permintaan dicatat.</p>
-            <ol class="text-sm space-y-1">
-                <li th:each="i : ${view.items()}" data-testid="case-item" th:attr="data-item-no=${i.itemNo}">
-                    <span class="font-medium" th:text="|${i.itemNo}. ${i.description}|">1. Permintaan</span>
-                    <a th:if="${i.selfTestLine != null}" class="ml-2 text-xs text-primary-700 hover:underline"
-                       th:href="@{/tax-audit/trace(year=${c.taxYear}, line=${i.selfTestLine.name()}, month=${i.periodMonth})}"
-                       th:text="|${i.selfTestLine.title}${i.periodMonth != 0 ? ' masa ' + i.periodMonth : ''}|">Uji</a>
-                </li>
-            </ol>
-            <form sec:authorize="hasAuthority('TAX_AUDIT_MANAGE')" th:unless="${closed}" th:action="@{/tax-audit/cases/{id}/items(id=${c.id})}" method="post"
-                  id="item-form" class="mt-3 grid grid-cols-1 md:grid-cols-4 gap-2 text-sm">
-                <label for="item-description" class="sr-only">Uraian permintaan</label>
-                <input id="item-description" type="text" name="description" required placeholder="Uraian permintaan" data-testid="item-description"
-                       class="md:col-span-2 px-3 py-2 border border-gray-300 rounded-lg">
-                <label for="item-line" class="sr-only">Uji mandiri</label>
-                <select id="item-line" name="selfTestLine" data-testid="item-line" class="px-3 py-2 border border-gray-300 rounded-lg">
-                    <option value="">-- Tanpa uji mandiri --</option>
-                    <option th:each="l : ${selfTestLines}" th:value="${l.name()}" th:text="${l.title}">Uji</option>
-                </select>
-                <div class="flex gap-2">
-                    <label for="item-month" class="sr-only">Bulan</label>
-                    <input id="item-month" type="number" name="periodMonth" min="0" max="12" placeholder="Bulan (0 = setahun)" data-testid="item-month"
-                           class="w-full px-3 py-2 border border-gray-300 rounded-lg">
-                    <button type="submit" data-testid="btn-add-item" class="px-3 py-2 text-white bg-primary-600 rounded-lg hover:bg-primary-700">Tambah</button>
-                </div>
-            </form>
-        </div>
-
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4" data-testid="case-disclosures">
-            <div class="flex items-center justify-between mb-2">
-                <h2 class="text-base font-semibold text-gray-900">Dokumen yang diserahkan</h2>
-                <a sec:authorize="hasAuthority('TAX_AUDIT_MANAGE')" th:unless="${closed}" th:href="@{/tax-audit/cases/{id}/export(id=${c.id})}"
-                   id="btn-prepare-disclosure" class="px-3 py-2 text-sm text-white bg-primary-600 rounded-lg hover:bg-primary-700">Siapkan Penyerahan</a>
-            </div>
-            <p th:if="${view.disclosures().isEmpty()}" class="text-sm text-gray-500">Belum ada dokumen yang diserahkan.</p>
-            <div th:each="group : ${view.disclosuresByEntry()}" class="mb-3" data-testid="disclosure-group">
-                <p class="text-sm font-medium text-gray-900">
-                    <span th:text="|Diserahkan ${group.value[0].disclosedOn}, ${group.value.size()} dokumen|">Diserahkan</span>
-                    <a data-testid="disclosure-download" th:href="@{/tax-audit/cases/{id}/disclosures/{e}/download(id=${c.id}, e=${group.key})}"
-                       class="ml-2 text-xs text-primary-700 hover:underline">Unduh ZIP</a>
-                </p>
-                <table class="w-full text-xs">
-                    <thead><tr><th class="pb-1 pr-2 text-left font-medium text-gray-500">Permintaan</th><th class="pb-1 pr-2 text-left font-medium text-gray-500">File</th><th class="pb-1 pr-2 text-left font-medium text-gray-500">Asal</th><th class="pb-1 text-left font-medium text-gray-500">SHA-256</th></tr></thead>
-                    <tbody>
-                    <tr th:each="d : ${group.value}" class="border-t border-gray-100" data-testid="disclosure-row" th:attr="data-filename=${d.filename}">
-                        <td class="py-1 pr-2" th:text="|Permintaan ${d.item.itemNo}|">1</td>
-                        <td class="py-1 pr-2">
-                            <a th:href="@{/tax-audit/cases/{id}/documents/{doc}(id=${c.id}, doc=${d.document.id})}" target="_blank"
-                               class="text-primary-700 hover:underline" th:text="${d.filename}">file</a>
-                        </td>
-                        <td class="py-1 pr-2" th:text="${d.transaction != null} ? ${d.transaction.transactionNumber} : (${d.archiveDocument != null} ? 'Arsip' : '-')"></td>
-                        <td class="py-1 font-mono" th:text="${#strings.substring(d.checksumSha256, 0, 12)}">sha</td>
-                    </tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4" data-testid="case-entries">
-            <h2 class="text-base font-semibold text-gray-900 mb-2">Catatan kasus</h2>
-            <p class="text-xs text-gray-500 mb-2">Catatan tidak dapat diubah atau dihapus. Kesalahan diperbaiki dengan entri koreksi.</p>
-            <ul class="divide-y divide-gray-100 text-sm">
-                <li th:each="ev : ${view.entries()}" th:if="${ev.entry().corrects == null}" class="py-2" data-testid="case-entry"
-                    th:attr="data-type=${ev.entry().entryType.name()}">
-                    <p>
-                        <span class="text-xs px-1.5 py-0.5 rounded bg-gray-100" th:text="${ev.entry().entryType.indonesianName}">Balasan</span>
-                        <span class="text-xs text-gray-500" th:text="|${ev.entry().entryDate}, ${ev.entry().createdBy}${ev.entry().item != null ? ', permintaan ' + ev.entry().item.itemNo : ''}|"></span>
-                    </p>
-                    <p class="mt-1 whitespace-pre-line" data-testid="case-entry-content" th:text="${ev.entry().content}">Isi</p>
-                    <a th:if="${ev.entry().document != null}" th:href="@{/tax-audit/cases/{id}/documents/{d}(id=${c.id}, d=${ev.entry().document.id})}" target="_blank"
-                       class="text-xs text-primary-700 hover:underline" th:text="${ev.entry().document.originalFilename}">file</a>
-                    <div th:each="corr : ${ev.corrections()}" class="mt-1 ml-4 pl-2 border-l-2 border-amber-300 text-sm" data-testid="case-correction">
-                        <span class="text-xs text-amber-800" th:text="|Koreksi ${corr.entryDate}, ${corr.createdBy}:|"></span>
-                        <span th:text="${corr.content}">Koreksi</span>
+        <div class="n-section" data-testid="case-items">
+            <h2>What they ask</h2>
+            <div class="n-group">
+                <p th:if="${view.items().isEmpty()}" class="n-row text-muted">No requests recorded</p>
+                <ol th:unless="${view.items().isEmpty()}">
+                    <li th:each="i : ${view.items()}" class="n-row n-wrap" data-testid="case-item" th:attr="data-item-no=${i.itemNo}">
+                        <span class="n-row-main">
+                            <span class="n-row-title" th:text="|${i.itemNo}. ${i.description}|">1. Request</span>
+                            <a th:if="${i.selfTestLine != null}" class="text-caption text-primary"
+                               th:href="@{/tax-audit/trace(year=${c.taxYear}, line=${i.selfTestLine.name()}, month=${i.periodMonth})}"
+                               th:text="|${@ui.label(i.selfTestLine)}${i.periodMonth != 0 ? ', month ' + i.periodMonth : ''}|">Check</a>
+                        </span>
+                    </li>
+                </ol>
+                <form sec:authorize="hasAuthority('TAX_AUDIT_MANAGE')" th:unless="${closed}" th:action="@{/tax-audit/cases/{id}/items(id=${c.id})}" method="post"
+                      id="item-form" class="n-form border-t border-line">
+                    <input id="item-description" type="text" name="description" required placeholder="Add a request" aria-label="Request" data-testid="item-description" class="n-input">
+                    <div class="n-form-grid">
+                        <label class="n-field"><span class="n-label">Self-test check</span>
+                            <select id="item-line" name="selfTestLine" data-testid="item-line" class="n-select">
+                                <option value="">None</option>
+                                <option th:each="l : ${selfTestLines}" th:value="${l.name()}" th:text="${@ui.label(l)}">Check</option>
+                            </select></label>
+                        <label class="n-field"><span class="n-label">Month (0 = whole year)</span>
+                            <input id="item-month" type="number" name="periodMonth" min="0" max="12" data-testid="item-month" class="n-input"></label>
                     </div>
-                    <form sec:authorize="hasAuthority('TAX_AUDIT_MANAGE')" th:action="@{/tax-audit/cases/{id}/entries/{e}/correct(id=${c.id}, e=${ev.entry().id})}"
-                          method="post" class="mt-1 flex gap-2">
-                        <label for="correction-content" th:for="|correction-${ev.entry().id}|" class="sr-only">Koreksi atas entri ini</label>
-                        <input id="correction-content" th:id="|correction-${ev.entry().id}|" type="text" name="content" required placeholder="Koreksi atas entri ini" data-testid="correction-content"
-                               class="flex-1 px-2 py-1 text-xs border border-gray-300 rounded">
-                        <button type="submit" data-testid="btn-correct" class="px-2 py-1 text-xs text-amber-800 border border-amber-300 rounded hover:bg-amber-50">Koreksi</button>
-                    </form>
-                </li>
-            </ul>
-
-            <form sec:authorize="hasAuthority('TAX_AUDIT_MANAGE')" th:action="@{/tax-audit/cases/{id}/entries(id=${c.id})}" method="post"
-                  enctype="multipart/form-data" id="entry-form" class="mt-4 grid grid-cols-1 md:grid-cols-4 gap-2 text-sm">
-                <label for="entry-type" class="sr-only">Jenis catatan</label>
-                <select id="entry-type" name="entryType" required data-testid="entry-type" class="px-3 py-2 border border-gray-300 rounded-lg">
-                    <option th:each="t : ${entryTypes}" th:value="${t.name()}" th:text="${t.indonesianName}">Balasan</option>
-                </select>
-                <label for="entry-date" class="sr-only">Tanggal catatan</label>
-                <input id="entry-date" type="date" name="entryDate" required th:value="${today}" data-testid="entry-date" class="px-3 py-2 border border-gray-300 rounded-lg">
-                <label for="entry-item" class="sr-only">Permintaan</label>
-                <select id="entry-item" name="itemId" data-testid="entry-item" class="px-3 py-2 border border-gray-300 rounded-lg">
-                    <option value="">-- Semua permintaan --</option>
-                    <option th:each="i : ${view.items()}" th:value="${i.id}" th:text="|${i.itemNo}. ${i.description}|">1</option>
-                </select>
-                <label for="entry-file" class="sr-only">Lampiran</label>
-                <input id="entry-file" type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.gif" class="text-sm">
-                <label for="entry-content" class="sr-only">Isi catatan</label>
-                <textarea id="entry-content" name="content" rows="2" required placeholder="Isi balasan, notulen pertemuan atau catatan" data-testid="entry-content"
-                          class="md:col-span-3 px-3 py-2 border border-gray-300 rounded-lg"></textarea>
-                <button type="submit" data-testid="btn-add-entry" class="px-3 py-2 text-white bg-primary-600 rounded-lg hover:bg-primary-700">Catat</button>
-            </form>
+                    <div class="n-form-foot"><button type="submit" data-testid="btn-add-item" class="n-btn">Add request</button></div>
+                </form>
+            </div>
         </div>
 
-        <div sec:authorize="hasAuthority('TAX_AUDIT_MANAGE')" th:unless="${closed}" class="grid grid-cols-1 lg:grid-cols-3 gap-6 text-sm">
-            <form th:action="@{/tax-audit/cases/{id}/deadline(id=${c.id})}" method="post" class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 space-y-2">
-                <h3 class="font-semibold text-gray-900">Ubah tenggat</h3>
-                <label for="deadline-new" class="sr-only">Tenggat baru</label>
-                <input id="deadline-new" type="date" name="deadline" required data-testid="deadline-new" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
-                <label for="deadline-reason" class="sr-only">Alasan perubahan tenggat</label>
-                <input id="deadline-reason" type="text" name="reason" required placeholder="Alasan, mis. perpanjangan disetujui" data-testid="deadline-reason" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
-                <button type="submit" data-testid="btn-change-deadline" class="px-3 py-2 text-white bg-primary-600 rounded-lg hover:bg-primary-700">Simpan</button>
+        <div class="n-section" data-testid="case-disclosures">
+            <div class="n-section-head">
+                <h2>Files handed over</h2>
+                <a sec:authorize="hasAuthority('TAX_AUDIT_MANAGE')" th:unless="${closed}" th:href="@{/tax-audit/cases/{id}/export(id=${c.id})}"
+                   id="btn-prepare-disclosure" class="n-btn n-btn-primary n-sm">Hand over files</a>
+            </div>
+            <div class="n-group">
+                <p th:if="${view.disclosures().isEmpty()}" class="n-row text-muted">No files handed over yet</p>
+                <div th:each="group : ${view.disclosuresByEntry()}" data-testid="disclosure-group" class="border-b border-line last:border-b-0">
+                    <div class="n-pad flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-medium" th:text="|${@ui.date(group.value[0].disclosedOn)}, ${group.value.size()} files|">Handed over</span>
+                        <a data-testid="disclosure-download" th:href="@{/tax-audit/cases/{id}/disclosures/{e}/download(id=${c.id}, e=${group.key})}" class="n-btn n-sm">Download ZIP</a>
+                    </div>
+                    <div th:each="d : ${group.value}" class="n-row n-wrap" data-testid="disclosure-row" th:attr="data-filename=${d.filename}">
+                        <span class="n-row-main">
+                            <a th:href="@{/tax-audit/cases/{id}/documents/{doc}(id=${c.id}, doc=${d.document.id})}" target="_blank" class="block break-all text-primary" th:text="${d.filename}">file</a>
+                            <span class="n-row-sub" th:text="|Request ${d.item.itemNo} · ${d.transaction != null ? d.transaction.transactionNumber : (d.archiveDocument != null ? 'Archive' : '-')}|">1</span>
+                            <span class="n-row-sub" th:text="|SHA-256 ${#strings.substring(d.checksumSha256, 0, 12)}|">sha</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="n-section" data-testid="case-entries">
+            <h2>Case notes</h2>
+            <p class="px-1 text-caption text-muted">You cannot change or delete a note. Fix a mistake with a correction.</p>
+            <div class="n-group">
+                <ul>
+                    <li th:each="ev : ${view.entries()}" th:if="${ev.entry().corrects == null}" class="n-pad border-b border-line" data-testid="case-entry"
+                        th:attr="data-type=${ev.entry().entryType.name()}">
+                        <p class="text-caption text-muted" th:text="|${@ui.label(ev.entry().entryType)} · ${@ui.date(ev.entry().entryDate)}, ${ev.entry().createdBy}${ev.entry().item != null ? ', request ' + ev.entry().item.itemNo : ''}|"></p>
+                        <p class="mt-1 whitespace-pre-line" data-testid="case-entry-content" th:text="${ev.entry().content}">Text</p>
+                        <a th:if="${ev.entry().document != null}" th:href="@{/tax-audit/cases/{id}/documents/{d}(id=${c.id}, d=${ev.entry().document.id})}" target="_blank"
+                           class="break-all text-caption text-primary" th:text="${ev.entry().document.originalFilename}">file</a>
+                        <p th:each="corr : ${ev.corrections()}" class="mt-1 text-caption" data-testid="case-correction">
+                            <span class="text-warn" th:text="|Correction ${@ui.date(corr.entryDate)}, ${corr.createdBy}:|"></span>
+                            <span th:text="${corr.content}">Correction</span>
+                        </p>
+                        <details sec:authorize="hasAuthority('TAX_AUDIT_MANAGE')">
+                            <summary class="min-h-11 cursor-pointer content-center text-caption text-primary" data-testid="btn-open-correction">Correct</summary>
+                            <form th:action="@{/tax-audit/cases/{id}/entries/{e}/correct(id=${c.id}, e=${ev.entry().id})}" method="post" class="flex gap-2">
+                                <input th:id="|correction-${ev.entry().id}|" type="text" name="content" required placeholder="Correct text" aria-label="Correction of this note" data-testid="correction-content" class="n-input">
+                                <button type="submit" data-testid="btn-correct" class="n-btn">Save</button>
+                            </form>
+                        </details>
+                    </li>
+                </ul>
+                <form sec:authorize="hasAuthority('TAX_AUDIT_MANAGE')" th:action="@{/tax-audit/cases/{id}/entries(id=${c.id})}" method="post"
+                      enctype="multipart/form-data" id="entry-form" class="n-form">
+                    <div class="n-form-grid">
+                        <label class="n-field"><span class="n-label">Note type</span>
+                            <select id="entry-type" name="entryType" required data-testid="entry-type" class="n-select">
+                                <option th:each="t : ${entryTypes}" th:value="${t.name()}" th:text="${@ui.label(t)}">Reply</option>
+                            </select></label>
+                        <label class="n-field"><span class="n-label">Date</span>
+                            <input id="entry-date" type="date" name="entryDate" required th:value="${today}" data-testid="entry-date" class="n-input"></label>
+                    </div>
+                    <label class="n-field"><span class="n-label">Request</span>
+                        <select id="entry-item" name="itemId" data-testid="entry-item" class="n-select">
+                            <option value="">All requests</option>
+                            <option th:each="i : ${view.items()}" th:value="${i.id}" th:text="|${i.itemNo}. ${i.description}|">1</option>
+                        </select></label>
+                    <label class="n-field"><span class="n-label">Note</span>
+                        <textarea id="entry-content" name="content" rows="3" required placeholder="Your reply, meeting minutes or a note" data-testid="entry-content" class="n-textarea"></textarea></label>
+                    <label class="n-field"><span class="n-label">Attachment</span>
+                        <input id="entry-file" type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.gif" class="n-file"></label>
+                    <div class="n-form-foot"><button type="submit" data-testid="btn-add-entry" class="n-btn">Add note</button></div>
+                </form>
+            </div>
+        </div>
+
+        <div class="n-section" sec:authorize="hasAuthority('TAX_AUDIT_MANAGE')" th:unless="${closed}">
+            <h2>Update the case</h2>
+            <form th:action="@{/tax-audit/cases/{id}/deadline(id=${c.id})}" method="post" class="n-group n-form">
+                <label class="n-field"><span class="n-label">New due date</span><input id="deadline-new" type="date" name="deadline" required data-testid="deadline-new" class="n-input"></label>
+                <label class="n-field"><span class="n-label">Reason</span><input id="deadline-reason" type="text" name="reason" required placeholder="Example: extension approved" data-testid="deadline-reason" class="n-input"></label>
+                <div class="n-form-foot"><button type="submit" data-testid="btn-change-deadline" class="n-btn">Change due date</button></div>
             </form>
-            <form th:action="@{/tax-audit/cases/{id}/status(id=${c.id})}" method="post" class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 space-y-2">
-                <h3 class="font-semibold text-gray-900">Ubah status</h3>
-                <label for="status-new" class="sr-only">Status baru</label>
-                <select id="status-new" name="status" required data-testid="status-new" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
-                    <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.indonesianName}">Terbuka</option>
-                </select>
-                <label for="status-reason" class="sr-only">Alasan perubahan status</label>
-                <input id="status-reason" type="text" name="reason" required placeholder="Alasan" data-testid="status-reason" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
-                <button type="submit" data-testid="btn-change-status" class="px-3 py-2 text-white bg-primary-600 rounded-lg hover:bg-primary-700">Simpan</button>
+            <form th:action="@{/tax-audit/cases/{id}/status(id=${c.id})}" method="post" class="n-group n-form mt-3">
+                <label class="n-field"><span class="n-label">Status</span>
+                    <select id="status-new" name="status" required data-testid="status-new" class="n-select">
+                        <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${@ui.label(s)}">Open</option>
+                    </select></label>
+                <label class="n-field"><span class="n-label">Reason</span><input id="status-reason" type="text" name="reason" required data-testid="status-reason" class="n-input"></label>
+                <div class="n-form-foot"><button type="submit" data-testid="btn-change-status" class="n-btn">Change status</button></div>
             </form>
-            <form th:action="@{/tax-audit/cases/{id}/decision(id=${c.id})}" method="post" class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 space-y-2">
-                <h3 class="font-semibold text-gray-900">Catat keputusan dan tutup kasus</h3>
-                <label for="decision-date" class="sr-only">Tanggal keputusan</label>
-                <input id="decision-date" type="date" name="decidedOn" required th:value="${today}" data-testid="decision-date" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
-                <label for="decision-text" class="sr-only">Keputusan</label>
-                <textarea id="decision-text" name="decision" rows="2" required placeholder="Mis. LHP2DK: penjelasan diterima, tidak ada usulan pemeriksaan" data-testid="decision-text"
-                          class="w-full px-3 py-2 border border-gray-300 rounded-lg"></textarea>
-                <button type="submit" data-testid="btn-record-decision" class="px-3 py-2 text-white bg-primary-600 rounded-lg hover:bg-primary-700">Catat Keputusan</button>
+            <form th:action="@{/tax-audit/cases/{id}/decision(id=${c.id})}" method="post" class="n-group n-form mt-3"
+                  data-confirm="Close this case?" data-confirm-text="The decision is saved and the case cannot be changed any more." data-confirm-label="Close case">
+                <label class="n-field"><span class="n-label">Decision date</span><input id="decision-date" type="date" name="decidedOn" required th:value="${today}" data-testid="decision-date" class="n-input"></label>
+                <label class="n-field"><span class="n-label">Decision</span>
+                    <textarea id="decision-text" name="decision" rows="2" required placeholder="Example: LHP2DK, explanation accepted" data-testid="decision-text" class="n-textarea"></textarea></label>
+                <div class="n-form-foot"><button type="submit" data-testid="btn-record-decision" class="n-btn">Record decision and close</button></div>
             </form>
         </div>
     </section>

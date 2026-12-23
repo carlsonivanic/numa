@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<!-- Tabs of each tool family. Put one as the last child of the #page-head block:
+     <nav th:replace="~{fragments/tool-tabs :: ppn('summary')}"></nav> -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+<head><title>Tool tabs</title></head>
+<body>
+
+<!-- active: summary, faktur, crosscheck -->
+<nav th:fragment="ppn(active)" class="n-tabs" aria-label="PPN" sec:authorize="hasAuthority('REPORT_VIEW')">
+    <a href="/reports/ppn-summary" th:aria-current="${active == 'summary'} ? 'page'">Summary</a>
+    <a href="/reports/ppn-detail" th:aria-current="${active == 'faktur'} ? 'page'">Faktur list</a>
+    <a href="/reports/ppn-crosscheck" th:aria-current="${active == 'crosscheck'} ? 'page'">Cross-check</a>
+</nav>
+
+<!-- active: summary, bupot -->
+<nav th:fragment="pph23(active)" class="n-tabs" aria-label="PPh 23" sec:authorize="hasAuthority('REPORT_VIEW')">
+    <a href="/reports/pph23-withholding" th:aria-current="${active == 'summary'} ? 'page'">Summary</a>
+    <a href="/reports/pph23-detail" th:aria-current="${active == 'bupot'} ? 'page'">Bupot list</a>
+</nav>
+
+<!-- active: pph21, bpjs -->
+<nav th:fragment="calculators(active)" class="n-tabs" aria-label="Calculators" sec:authorize="hasAuthority('CALCULATOR_USE')">
+    <a href="/pph21-calculator" th:aria-current="${active == 'pph21'} ? 'page'">PPh 21</a>
+    <a href="/bpjs-calculator" th:aria-current="${active == 'bpjs'} ? 'page'">BPJS</a>
+</nav>
+
+<!-- active: check, disposals, categories -->
+<nav th:fragment="equipment(active)" class="n-tabs" aria-label="Equipment" sec:authorize="hasAuthority('ASSET_VIEW')">
+    <a href="/assets/verification" th:aria-current="${active == 'check'} ? 'page'">Check</a>
+    <a href="/assets/disposals" th:aria-current="${active == 'disposals'} ? 'page'">Disposal</a>
+    <a href="/assets/categories" th:aria-current="${active == 'categories'} ? 'page'">Categories</a>
+</nav>
+
+<!-- active: rules, history -->
+<nav th:fragment="alerts(active)" class="n-tabs" aria-label="Alerts" sec:authorize="hasAuthority('ALERT_VIEW')">
+    <a href="/alerts/config" sec:authorize="hasAuthority('ALERT_CONFIG')" th:aria-current="${active == 'rules'} ? 'page'">Rules</a>
+    <a href="/alerts/history" th:aria-current="${active == 'history'} ? 'page'">History</a>
+</nav>
+
+<!-- active: workspace, cases, archive -->
+<nav th:fragment="tax-audit(active)" class="n-tabs" aria-label="Tax audit" sec:authorize="hasAuthority('TAX_AUDIT_VIEW')">
+    <a href="/tax-audit" th:aria-current="${active == 'workspace'} ? 'page'">Workspace</a>
+    <a href="/tax-audit/cases" th:aria-current="${active == 'cases'} ? 'page'">Cases</a>
+    <a href="/tax-audit/archive" th:aria-current="${active == 'archive'} ? 'page'">Archive</a>
+</nav>
+
+<!-- active: missing, rules -->
+<nav th:fragment="proof(active)" class="n-tabs" aria-label="Proof" sec:authorize="hasAuthority('EVIDENCE_VIEW')">
+    <a href="/evidence/missing" th:aria-current="${active == 'missing'} ? 'page'">Missing</a>
+    <a href="/evidence/requirements" th:aria-current="${active == 'rules'} ? 'page'">Rules</a>
+</nav>
+
+<!-- active: customers, vendors -->
+<nav th:fragment="late-payments(active)" class="n-tabs" aria-label="Late payments" sec:authorize="hasAuthority('REPORT_VIEW')">
+    <a href="/reports/aging/receivables" th:aria-current="${active == 'customers'} ? 'page'">Customers</a>
+    <a href="/reports/aging/payables" th:aria-current="${active == 'vendors'} ? 'page'">Vendors</a>
+</nav>
+
+<!-- active: profit, ranking -->
+<nav th:fragment="customers(active)" class="n-tabs" aria-label="Customers" sec:authorize="hasAuthority('REPORT_VIEW')">
+    <a href="/reports/client-profitability" th:aria-current="${active == 'profit'} ? 'page'">Profit</a>
+    <a href="/reports/client-ranking" th:aria-current="${active == 'ranking'} ? 'page'">Ranking</a>
+</nav>
+
+</body>
+</html>

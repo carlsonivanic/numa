@@ -42,21 +42,21 @@ class BpjsCalculatorFunctionalTest extends PlaywrightTestBase {
         navigateTo("/bpjs-calculator");
         waitForPageLoad();
 
-        assertThat(page).hasTitle(Pattern.compile("^Kalkulator BPJS"));
-        assertThat(page.locator("#page-title")).hasText("Kalkulator BPJS");
+        assertThat(page).hasTitle(Pattern.compile("^BPJS calculator"));
+        assertThat(page.locator("#page-title")).hasText("BPJS calculator");
         assertThat(page.locator("#salary")).hasValue("");
         assertThat(page.locator("#riskClass option")).hasText(new String[] {
-            "Kelas 1 - Risiko Sangat Rendah (IT, Jasa) - 0.24%",
-            "Kelas 2 - Risiko Rendah (Retail, Perdagangan) - 0.54%",
-            "Kelas 3 - Risiko Sedang (Manufaktur Ringan) - 0.89%",
-            "Kelas 4 - Risiko Tinggi (Konstruksi) - 1.27%",
-            "Kelas 5 - Risiko Sangat Tinggi (Pertambangan) - 1.74%"
+            "Class 1 - Very low (IT, services) - 0.24%",
+            "Class 2 - Low (retail, trade) - 0.54%",
+            "Class 3 - Medium (light manufacturing) - 0.89%",
+            "Class 4 - High (construction) - 1.27%",
+            "Class 5 - Very high (mining) - 1.74%"
         });
         for (int i = 0; i < 5; i++) {
             assertThat(page.locator("#riskClass option").nth(i)).hasAttribute("value", String.valueOf(i + 1));
         }
         assertThat(page.locator("#riskClass")).hasValue("1");
-        assertThat(page.locator("#btn-calculate")).hasText("Hitung");
+        assertThat(page.locator("#btn-calculate")).hasText("Calculate");
         assertThat(page.getByTestId("grand-total")).hasCount(0);
 
         takeManualScreenshot("bpjs-calculator");
@@ -69,14 +69,14 @@ class BpjsCalculatorFunctionalTest extends PlaywrightTestBase {
 
         assertRate("0.24%");
         assertComponents(
-            "Rp 400,000", "Rp 100,000",     // Kesehatan 4% / 1%
-            "Rp 24,000", "Rp 30,000",       // JKK 0.24%, JKM 0.3%
-            "Rp 370,000", "Rp 200,000",     // JHT 3.7% / 2%
-            "Rp 200,000", "Rp 100,000");    // JP 2% / 1%
-        assertTotals("Rp 1,024,000", "Rp 400,000", "Rp 1,424,000");
-        assertThat(page.locator("text=Catatan Batas Upah")).hasCount(0);
+            "Rp 400.000", "Rp 100.000",     // Kesehatan 4% / 1%
+            "Rp 24.000", "Rp 30.000",       // JKK 0.24%, JKM 0.3%
+            "Rp 370.000", "Rp 200.000",     // JHT 3.7% / 2%
+            "Rp 200.000", "Rp 100.000");    // JP 2% / 1%
+        assertTotals("Rp 1.024.000", "Rp 400.000", "Rp 1.424.000");
+        assertThat(page.locator("[data-testid='ceiling-notes']")).hasCount(0);
 
-        assertThat(page.locator("#salary")).hasValue("10000000");
+        assertThat(page.locator("#salary")).hasValue("10.000.000");
         assertThat(page.locator("#riskClass")).hasValue("1");
     }
 
@@ -87,17 +87,17 @@ class BpjsCalculatorFunctionalTest extends PlaywrightTestBase {
 
         assertRate("0.54%");
         assertComponents(
-            "Rp 460,000", "Rp 115,000",     // Kesehatan on full 11,500,000
-            "Rp 62,100", "Rp 34,500",
-            "Rp 425,500", "Rp 230,000",
-            "Rp 221,726", "Rp 110,863");    // JP on 11,086,300
-        assertTotals("Rp 1,203,826", "Rp 455,863", "Rp 1,659,689");
+            "Rp 460.000", "Rp 115.000",     // Kesehatan on full 11,500,000
+            "Rp 62.100", "Rp 34.500",
+            "Rp 425.500", "Rp 230.000",
+            "Rp 221.726", "Rp 110.863");    // JP on 11,086,300
+        assertTotals("Rp 1.203.826", "Rp 455.863", "Rp 1.659.689");
 
         Locator notes = ceilingNotes();
         assertThat(notes).hasCount(1);
         assertThat(notes.first()).hasText(
-            "BPJS JP: Gaji melebihi batas Rp 11,086,300, iuran dihitung dari batas maksimal.");
-        assertThat(page.locator("#jp-ceiling-info")).hasText("Batas Upah BPJS JP: Rp 11.086.300/bulan, berlaku sejak 2026-03");
+            "Pension (JP): the salary is above Rp 11.086.300, so the payment uses that limit.");
+        assertThat(page.locator("#jp-ceiling-info")).hasText("The JP salary limit is Rp 11.086.300 a month, from Mar 2026.");
     }
 
     @Test
@@ -107,16 +107,16 @@ class BpjsCalculatorFunctionalTest extends PlaywrightTestBase {
 
         assertRate("0.89%");
         assertComponents(
-            "Rp 480,000", "Rp 120,000",     // Kesehatan on 12,000,000
-            "Rp 133,500", "Rp 45,000",      // JKK, JKM on full 15,000,000
-            "Rp 555,000", "Rp 300,000",     // JHT on full 15,000,000
-            "Rp 221,726", "Rp 110,863");    // JP on 11,086,300
-        assertTotals("Rp 1,435,226", "Rp 530,863", "Rp 1,966,089");
+            "Rp 480.000", "Rp 120.000",     // Kesehatan on 12,000,000
+            "Rp 133.500", "Rp 45.000",      // JKK, JKM on full 15,000,000
+            "Rp 555.000", "Rp 300.000",     // JHT on full 15,000,000
+            "Rp 221.726", "Rp 110.863");    // JP on 11,086,300
+        assertTotals("Rp 1.435.226", "Rp 530.863", "Rp 1.966.089");
 
         Locator notes = ceilingNotes();
         assertThat(notes).hasText(new String[] {
-            "BPJS Kesehatan: Gaji melebihi batas Rp 12,000,000, iuran dihitung dari batas maksimal.",
-            "BPJS JP: Gaji melebihi batas Rp 11,086,300, iuran dihitung dari batas maksimal."
+            "Health (Kesehatan): the salary is above Rp 12.000.000, so the payment uses that limit.",
+            "Pension (JP): the salary is above Rp 11.086.300, so the payment uses that limit."
         });
         assertThat(page.locator("#riskClass")).hasValue("3");
     }
@@ -125,20 +125,20 @@ class BpjsCalculatorFunctionalTest extends PlaywrightTestBase {
     @DisplayName("Should apply each risk class's JKK rate and leave the other contributions unchanged")
     void shouldApplyJkkRatePerRiskClass() {
         String[][] classes = {
-            {"1", "0.24%", "Rp 24,000", "Rp 1,024,000"},
-            {"2", "0.54%", "Rp 54,000", "Rp 1,054,000"},
-            {"3", "0.89%", "Rp 89,000", "Rp 1,089,000"},
-            {"4", "1.27%", "Rp 127,000", "Rp 1,127,000"},
-            {"5", "1.74%", "Rp 174,000", "Rp 1,174,000"},
+            {"1", "0.24%", "Rp 24.000", "Rp 1.024.000"},
+            {"2", "0.54%", "Rp 54.000", "Rp 1.054.000"},
+            {"3", "0.89%", "Rp 89.000", "Rp 1.089.000"},
+            {"4", "1.27%", "Rp 127.000", "Rp 1.127.000"},
+            {"5", "1.74%", "Rp 174.000", "Rp 1.174.000"},
         };
         for (String[] c : classes) {
             calculate("10000000", c[0]);
 
             assertRate(c[1]);
             assertThat(page.getByTestId("jkk")).hasText(c[2]);
-            assertThat(page.getByTestId("jkm")).hasText("Rp 30,000");
+            assertThat(page.getByTestId("jkm")).hasText("Rp 30.000");
             assertThat(page.getByTestId("total-company")).hasText(c[3]);
-            assertThat(page.getByTestId("total-employee")).hasText("Rp 400,000");
+            assertThat(page.getByTestId("total-employee")).hasText("Rp 400.000");
         }
     }
 
@@ -149,11 +149,11 @@ class BpjsCalculatorFunctionalTest extends PlaywrightTestBase {
 
         assertRate("1.27%");
         assertComponents(
-            "Rp 222,222", "Rp 55,556",      // 222,222.2 / 55,555.55
-            "Rp 70,556", "Rp 16,667",       // 70,555.5485 / 16,666.665
-            "Rp 205,556", "Rp 111,111",     // 205,555.535 / 111,111.1
-            "Rp 111,111", "Rp 55,556");     // 111,111.1 / 55,555.55
-        assertTotals("Rp 626,112", "Rp 222,223", "Rp 848,335");
+            "Rp 222.222", "Rp 55.556",      // 222,222.2 / 55,555.55
+            "Rp 70.556", "Rp 16.667",       // 70,555.5485 / 16,666.665
+            "Rp 205.556", "Rp 111.111",     // 205,555.535 / 111,111.1
+            "Rp 111.111", "Rp 55.556");     // 111,111.1 / 55,555.55
+        assertTotals("Rp 626.112", "Rp 222.223", "Rp 848.335");
     }
 
     @Test
@@ -174,8 +174,9 @@ class BpjsCalculatorFunctionalTest extends PlaywrightTestBase {
     private void calculate(String salary, String riskClass) {
         navigateTo("/bpjs-calculator");
         waitForPageLoad();
-        page.locator("#salary").fill(salary);
+        // Class first: with no salary yet the change does not submit
         page.locator("#riskClass").selectOption(riskClass);
+        page.locator("#salary").fill(salary);
         page.locator("#btn-calculate").click();
         waitForPageLoad();
         assertThat(page).hasURL(baseUrl() + "/bpjs-calculator/calculate");
@@ -208,6 +209,6 @@ class BpjsCalculatorFunctionalTest extends PlaywrightTestBase {
     }
 
     private Locator ceilingNotes() {
-        return page.locator("p:text-is('Catatan Batas Upah:') + ul li");
+        return page.locator("[data-testid='ceiling-notes'] li");
     }
 }

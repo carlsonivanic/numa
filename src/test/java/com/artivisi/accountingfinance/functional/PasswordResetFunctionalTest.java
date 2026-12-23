@@ -266,7 +266,7 @@ class PasswordResetFunctionalTest extends PlaywrightTestBase {
         page.locator("#btn-send-password-reset").click();
         waitForPageLoad();
         assertThat(page).hasURL(baseUrl() + "/users/" + user.getId());
-        assertThat(page.locator("main")).containsText("Email reset password dikirim ke " + user.getEmail());
+        assertThat(page.locator("main")).containsText("Reset email sent to " + user.getEmail());
 
         MimeMessage mail = awaitSingleMail();
         assertThat(mail.getRecipients(Message.RecipientType.TO)[0]).hasToString(user.getEmail());

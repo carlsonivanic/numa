@@ -33,23 +33,23 @@ class CommandPaletteTest extends PlaywrightTestBase {
     @DisplayName("Ctrl+K opens, a typo finds the page, Enter navigates, recents list it, Esc closes and restores focus")
     void typoSearchNavigatesAndRemembersRecent() {
         loginAsAdmin();
-        navigateTo("/dashboard");
+        navigateTo("/contracts");
         waitForPageLoad();
 
         openPalette();
         page.locator("#palette-input").fill("pnggajian");
-        Locator payroll = page.locator("#palette-list a[role='option']", new Page.LocatorOptions().setHasText("Penggajian"));
+        Locator payroll = page.locator("#palette-list a[role='option']", new Page.LocatorOptions().setHasText("Payroll"));
         assertThat(payroll.first()).isVisible();
-        assertThat(page.locator("#palette-list a[aria-selected='true']").first()).containsText("Penggajian");
+        assertThat(page.locator("#palette-list a[aria-selected='true']").first()).containsText("Payroll");
 
         page.keyboard().press("Enter");
         page.waitForURL("**/payroll");
 
         waitForPageLoad();
         openPalette();
-        Locator recent = page.locator("[role='group'][aria-label='Terakhir dibuka'] a[role='option']");
-        assertThat(recent.first()).containsText("Penggajian");
-        assertThat(page.locator("[role='group'][aria-label='Aksi cepat'] a[role='option']").first()).isVisible();
+        Locator recent = page.locator("[role='group'][aria-label='Recent'] a[role='option']");
+        assertThat(recent.first()).containsText("Payroll");
+        assertThat(page.locator("[role='group'][aria-label='Quick actions'] a[role='option']").first()).isVisible();
 
         page.keyboard().press("Escape");
         assertThat(dialog()).isHidden();
@@ -84,7 +84,7 @@ class CommandPaletteTest extends PlaywrightTestBase {
     @DisplayName("Arrow keys move the active row across groups; Ctrl+K toggles closed")
     void arrowKeysMoveActiveRow() {
         loginAsAdmin();
-        navigateTo("/dashboard");
+        navigateTo("/contracts");
         waitForPageLoad();
         openPalette();
         page.locator("#palette-input").fill("gaji");
@@ -105,7 +105,7 @@ class CommandPaletteTest extends PlaywrightTestBase {
     void screenshots() {
         loginAsAdmin();
         page.setViewportSize(1280, 800);
-        navigateTo("/dashboard");
+        navigateTo("/contracts");
         waitForPageLoad();
 
         // Seed a recent item by opening a page through the palette.
@@ -117,7 +117,7 @@ class CommandPaletteTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         openPalette();
-        assertThat(page.locator("[role='group'][aria-label='Aksi cepat'] a[role='option']").first()).isVisible();
+        assertThat(page.locator("[role='group'][aria-label='Quick actions'] a[role='option']").first()).isVisible();
         page.screenshot(new Page.ScreenshotOptions().setPath(SHOTS.resolve("desktop-empty-recents.png")));
 
         page.locator("#palette-input").fill("penjualan");

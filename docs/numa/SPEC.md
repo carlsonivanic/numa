@@ -8,7 +8,7 @@ Frontend = a new React app in `web/`. Live: https://numa.kkvj.my.id. Balaka and 
 2. `web/`: Vite + React 19 + TypeScript + Tailwind 4 + shadcn/ui + TanStack Query + React Router. Static files served by Caddy, same origin as the backend, login by session cookie. No Node server in production.
 3. UI language: English, ASD-STE100. Indonesian tax words stay as they are (PPN, PPh, NPWP, Faktur, Bupot). User data (account names, descriptions) is shown as stored. Printed quotes and invoices stay Indonesian. Money: `Rp 1.234.567` (id-ID), dates `21 Dec 2026`.
 4. Light theme only.
-5. Daily work is native React. Specialist pages (tax audit, rules, imports, parser setup ...) open in the old server pages with a Numa skin (slim top bar with "Back to Numa", Numa colours, no old sidebar). They are listed in Tools. No feature is lost.
+5. Daily work is native React. Specialist pages (tax audit, rules, imports, parser setup ...) open in the old server pages with a Numa skin (slim top bar with "Back to Numa", Numa colours, no old sidebar). They are listed in Tools (own sidebar item, and in More on phones). No feature is lost.
 6. Beginner first: plain word is the label, the accounting word is in an info popover ("Accountants call this accounts receivable").
 
 ## 1. Navigation (complete list, one level)
@@ -22,11 +22,12 @@ Frontend = a new React app in `web/`. Live: https://numa.kkvj.my.id. Balaka and 
 | Team | `/team` | People, Payroll |
 | Taxes | `/taxes` | Overview, Filings, PPN, PPh |
 | Insights | `/insights` | Overview, Explore, Reports |
-| (bottom) Settings | `/preferences` | Company, Bank accounts, Categories, Months, Users, Tools |
+| (bottom) Tools | `/preferences/tools` | |
+| (bottom) Settings | `/preferences` | Company, Bank accounts, Categories, Months, Users |
 
-- Sidebar items hide when the user has no permission. Top bar: search (Cmd/Ctrl+K), one "New" button.
+- Sidebar items hide when the user has no permission. There is no top bar on desktop: the sidebar holds the toggle, search (Cmd/Ctrl+K), one "New" button, the sections, Tools, Settings, the account and the app version (commit day and commit).
 - "New" menu, same list on mobile: Money in, Money out, Move money, Manual journal, Quote, Invoice, Bill, Customer, Vendor.
-- Mobile (< 768 px): bottom tab bar Home, Transactions, [+], Sales, More. [+] opens the New sheet. More = list of the other sections. Detail pages push with a back chevron.
+- Mobile (< 768 px): bottom tab bar Home, Transactions, [+], Sales, More. [+] opens the New sheet. More = list of the other sections, Tools and Settings. Detail pages push with a back chevron.
 - Search accepts everyday words in English and Indonesian, questions ("cara tambah jurnal"), half words and typing mistakes. Pages and forms: `web/src/features/search/catalog.ts` (add names there, and a case in `catalog.test.ts`). Records: server, package `search`.
 - Report period: one picker with a year, Q1 to Q4, each month, or own dates. In the URL: `period=2026`, `2026-Q3`, `2026-09`, `custom`.
 - Own-payslip users (EMPLOYEE role) see only "My pay" (`/me`).
@@ -70,10 +71,14 @@ SPA routes are ONLY: `/`, `/signin`, `/money`, `/sales`, `/purchases`, `/stock`,
 | L8 | `/api` did not check the second factor (it was token-only) | Session calls to `/api` need MFA done and password change done |
 
 ## 5. Native vs Tools
-Tools (server pages, Numa skin), grouped with one-line descriptions in Settings > Tools:
-- Tax: SPT checklist, tax export, tax check, self-test, sales tax chain, withholding, bulk tax details, tax calendar, tax profile, PPh 21 and BPJS calculators, fiscal reconciliation.
-- Proof: missing evidence, evidence rules, bank statement archive, contracts, audit pack, tax audit workspace, document archive.
-- Books: journal list, templates, tag types, year-end closing, close checks, shareholder statement, decisions, analysis reports, alerts setup, equipment check and disposal, benefits.
-- Production: recipes (BOM), production orders, stock reports, product categories.
-- Pay: salary components, payroll reconciliation, bukti potong.
-- System: security, two-step login, devices, API clients, import, export, data subjects, audit log, roles, Telegram, bank file formats.
+Tools (server pages, Numa skin) are at `/preferences/tools`. Ten groups by job; desktop has the group list at the left, phones open a group with `?group=`. Recent and search across all tools. A family (PPN, PPh 23, Calculators, Equipment, Alerts, Tax audit, Proof, Late payments, Customers) is one row; search finds each of its pages. The list is `web/src/features/preferences/tools-data.ts`.
+- Monthly tax: tax calendar, withholding, PPN, PPh 23, sales tax chain, monthly tax check, tax export, bulk tax details.
+- Yearly tax: SPT checklist, self-test, fiscal reconciliation, tax profile, tax summary, calculators, year-end closing, close checks.
+- Proof and audits: proof, bank statement archive, contracts, audit pack, tax audit, shareholder statement.
+- Books: journal list, entry templates, receipt drafts, decisions, analysis reports.
+- Reports: all reports, period report, profit per project, customers, late payments, totals per tag, depreciation.
+- Stock and production: recipes (BOM), production orders, stock reports, stock card, product categories, equipment.
+- Pay: salary components, payroll reconciliation, my Bupot.
+- Alerts and tags: alerts, tag types.
+- Security and access: two-step login, password, users, devices, API clients, data subjects, audit log.
+- Data and setup: import, export, bank file formats, Telegram, about.

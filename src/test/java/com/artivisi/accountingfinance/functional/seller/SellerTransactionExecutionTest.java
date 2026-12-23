@@ -67,7 +67,7 @@ class SellerTransactionExecutionTest extends PlaywrightTestBase {
     private static final int YEAR = 2077;
     private static final Pattern INVENTORY_DETAIL_URL = Pattern.compile(".*/inventory/transactions/([0-9a-f-]{36})$");
     private static final Pattern TRANSACTION_DETAIL_URL = Pattern.compile(".*/transactions/([0-9a-f-]{36})$");
-    private static final DateTimeFormatter LONG_DATE = DateTimeFormatter.ofPattern("dd MMMM yyyy", Locale.of("id", "ID"));
+    private static final DateTimeFormatter LONG_DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.US);
     private static final DateTimeFormatter SHORT_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     @Autowired
@@ -154,7 +154,7 @@ class SellerTransactionExecutionTest extends PlaywrightTestBase {
             loginAsAdmin();
             navigateTo("/inventory/stock?search=" + row.productCode());
             waitForPageLoad();
-            assertThat(page.locator("#page-title")).containsText("Stok");
+            assertThat(page.locator("#page-title")).containsText("Stock");
             Locator stockRow = page.getByTestId("stock-row-" + row.productCode());
             assertThat(page.getByTestId("stock-product-name-" + row.productCode())).hasText(row.productName());
             assertThat(page.getByTestId("stock-quantity-" + row.productCode())).hasText(decimal(row.expectedQuantity(), 2));
@@ -174,7 +174,7 @@ class SellerTransactionExecutionTest extends PlaywrightTestBase {
         loginAsAdmin();
         navigateTo("/transactions/" + purchase.getTransaction().getId());
         waitForPageLoad();
-        assertThat(page.getByTestId("status-draft")).hasText("Transaksi dalam Draft");
+        assertThat(page.getByTestId("status-draft")).hasText("Draft");
         assertThat(page.getByTestId("template-link")).hasText("Pembelian Persediaan");
 
         InventoryTransaction adjustment = movement(9);
@@ -184,7 +184,7 @@ class SellerTransactionExecutionTest extends PlaywrightTestBase {
 
         navigateTo("/transactions/" + journalId);
         waitForPageLoad();
-        assertThat(page.getByTestId("status-posted")).hasText("Transaksi Berhasil Diposting");
+        assertThat(page.getByTestId("status-posted")).hasText("Posted");
         assertThat(page.locator("#transaction-number")).hasText(transactionNumber(journalId));
         assertEquals(List.of("1.1.20|Rp 125.000|-", "4.2.02|-|Rp 125.000"), journalRows());
         assertThat(page.locator("#total-debit")).hasText("Rp 125.000");
@@ -199,12 +199,12 @@ class SellerTransactionExecutionTest extends PlaywrightTestBase {
         navigateTo("/inventory/reports/stock-balance");
         waitForPageLoad();
         takeManualScreenshot("seller/report-stock-balance");
-        assertThat(page.locator("#page-title")).hasText("Laporan Saldo Stok");
+        assertThat(page.locator("#page-title")).hasText("Stock balance");
 
-        assertReportRow("IP15PRO", 1, "iPhone 15 Pro", "Smartphone", "5.00", "pcs", "15,000,000", "75,000,000", "Normal");
-        assertReportRow("SGS24", 1, "Samsung Galaxy S24", "Smartphone", "12.00", "pcs", "12,000,000", "144,000,000", "Normal");
-        assertReportRow("USBC", 1, "USB Cable Type-C 1M", "Accessories", "75.00", "pcs", "25,000", "1,875,000", "Normal");
-        assertReportRow("CASE", 1, "Phone Case Silicone", "Accessories", "150.00", "pcs", "15,000", "2,250,000", "Normal");
+        assertReportRow("IP15PRO", 1, "iPhone 15 Pro", "Smartphone", "5,00", "pcs", "15.000.000", "75.000.000", "Normal");
+        assertReportRow("SGS24", 1, "Samsung Galaxy S24", "Smartphone", "12,00", "pcs", "12.000.000", "144.000.000", "Normal");
+        assertReportRow("USBC", 1, "USB Cable Type-C 1M", "Accessories", "75,00", "pcs", "25.000", "1.875.000", "Normal");
+        assertReportRow("CASE", 1, "Phone Case Silicone", "Accessories", "150,00", "pcs", "15.000", "2.250.000", "Normal");
     }
 
     @Test
@@ -215,23 +215,23 @@ class SellerTransactionExecutionTest extends PlaywrightTestBase {
         navigateTo("/inventory/reports/stock-movement?startDate=2077-01-01&endDate=2077-01-31");
         waitForPageLoad();
         takeManualScreenshot("seller/report-stock-movement");
-        assertThat(page.locator("#page-title")).hasText("Laporan Mutasi Stok");
+        assertThat(page.locator("#page-title")).hasText("Stock movement");
 
         assertThat(page.locator("#report-table tbody tr")).hasCount(9);
-        assertThat(summary("Total Transaksi")).hasText("9");
-        assertThat(summary("Total Masuk")).hasText("Rp 395,625,000");
-        assertThat(summary("Total Keluar")).hasText("Rp 172,500,000");
-        assertThat(summary("Selisih")).hasText("Rp 223,125,000");
+        assertThat(summary("Entries")).hasText("9");
+        assertThat(summary("Value in")).hasText("Rp 395.625.000");
+        assertThat(summary("Value out")).hasText("Rp 172.500.000");
+        assertThat(summary("In minus out")).hasText("Rp 223.125.000");
 
-        assertMovementRow("PO-001", "05/01/2077", "IP15PRO", "iPhone 15 Pro", "Pembelian", "10.00", "15,000,000", "150,000,000", "10.00");
-        assertMovementRow("PO-002", "08/01/2077", "SGS24", "Samsung Galaxy S24", "Pembelian", "20.00", "12,000,000", "240,000,000", "20.00");
-        assertMovementRow("PO-003", "10/01/2077", "USBC", "USB Cable Type-C 1M", "Pembelian", "100.00", "25,000", "2,500,000", "100.00");
-        assertMovementRow("PO-004", "10/01/2077", "CASE", "Phone Case Silicone", "Pembelian", "200.00", "15,000", "3,000,000", "200.00");
-        assertMovementRow("TOPED-001", "15/01/2077", "IP15PRO", "iPhone 15 Pro", "Penjualan", "5.00", "15,000,000", "75,000,000", "5.00");
-        assertMovementRow("SHOPEE-001", "20/01/2077", "SGS24", "Samsung Galaxy S24", "Penjualan", "8.00", "12,000,000", "96,000,000", "12.00");
-        assertMovementRow("TOPED-002", "22/01/2077", "USBC", "USB Cable Type-C 1M", "Penjualan", "30.00", "25,000", "750,000", "70.00");
-        assertMovementRow("SHOPEE-002", "25/01/2077", "CASE", "Phone Case Silicone", "Penjualan", "50.00", "15,000", "750,000", "150.00");
-        assertMovementRow("SO-001", "28/01/2077", "USBC", "USB Cable Type-C 1M", "Penyesuaian Masuk", "5.00", "25,000", "125,000", "75.00");
+        assertMovementRow("PO-001", "5 Jan 2077", "IP15PRO", "iPhone 15 Pro", "Purchase", "10,00", "15.000.000", "150.000.000", "10,00");
+        assertMovementRow("PO-002", "8 Jan 2077", "SGS24", "Samsung Galaxy S24", "Purchase", "20,00", "12.000.000", "240.000.000", "20,00");
+        assertMovementRow("PO-003", "10 Jan 2077", "USBC", "USB Cable Type-C 1M", "Purchase", "100,00", "25.000", "2.500.000", "100,00");
+        assertMovementRow("PO-004", "10 Jan 2077", "CASE", "Phone Case Silicone", "Purchase", "200,00", "15.000", "3.000.000", "200,00");
+        assertMovementRow("TOPED-001", "15 Jan 2077", "IP15PRO", "iPhone 15 Pro", "Sale", "5,00", "15.000.000", "75.000.000", "5,00");
+        assertMovementRow("SHOPEE-001", "20 Jan 2077", "SGS24", "Samsung Galaxy S24", "Sale", "8,00", "12.000.000", "96.000.000", "12,00");
+        assertMovementRow("TOPED-002", "22 Jan 2077", "USBC", "USB Cable Type-C 1M", "Sale", "30,00", "25.000", "750.000", "70,00");
+        assertMovementRow("SHOPEE-002", "25 Jan 2077", "CASE", "Phone Case Silicone", "Sale", "50,00", "15.000", "750.000", "150,00");
+        assertMovementRow("SO-001", "28 Jan 2077", "USBC", "USB Cable Type-C 1M", "Adjustment in", "5,00", "25.000", "125.000", "75,00");
     }
 
     @Test
@@ -242,12 +242,12 @@ class SellerTransactionExecutionTest extends PlaywrightTestBase {
         navigateTo("/inventory/reports/valuation");
         waitForPageLoad();
         takeManualScreenshot("seller/report-inventory-valuation");
-        assertThat(page.locator("#page-title")).hasText("Laporan Penilaian Persediaan");
+        assertThat(page.locator("#page-title")).hasText("Stock value");
 
-        assertReportRow("IP15PRO", 1, "iPhone 15 Pro", "Smartphone", "5.00", "pcs", "FIFO", "15,000,000", "75,000,000");
-        assertReportRow("SGS24", 1, "Samsung Galaxy S24", "Smartphone", "12.00", "pcs", "FIFO", "12,000,000", "144,000,000");
-        assertReportRow("USBC", 1, "USB Cable Type-C 1M", "Accessories", "75.00", "pcs", "Rata-rata", "25,000", "1,875,000");
-        assertReportRow("CASE", 1, "Phone Case Silicone", "Accessories", "150.00", "pcs", "Rata-rata", "15,000", "2,250,000");
+        assertReportRow("IP15PRO", 1, "iPhone 15 Pro", "Smartphone", "5,00", "pcs", "FIFO", "15.000.000", "75.000.000");
+        assertReportRow("SGS24", 1, "Samsung Galaxy S24", "Smartphone", "12,00", "pcs", "FIFO", "12.000.000", "144.000.000");
+        assertReportRow("USBC", 1, "USB Cable Type-C 1M", "Accessories", "75,00", "pcs", "Average", "25.000", "1.875.000");
+        assertReportRow("CASE", 1, "Phone Case Silicone", "Accessories", "150,00", "pcs", "Average", "15.000", "2.250.000");
     }
 
     @Test
@@ -258,18 +258,18 @@ class SellerTransactionExecutionTest extends PlaywrightTestBase {
         navigateTo("/inventory/reports/profitability?startDate=2077-01-01&endDate=2077-01-31");
         waitForPageLoad();
         takeManualScreenshot("seller/report-product-profitability");
-        assertThat(page.locator("#page-title")).hasText("Laporan Profitabilitas Produk");
+        assertThat(page.locator("#page-title")).hasText("Product profit");
 
         assertThat(page.locator("#report-table tbody tr")).hasCount(4);
-        assertThat(page.locator("#total-revenue")).hasText("Rp 210,250,000");
-        assertThat(page.locator("#total-cogs")).hasText("Rp 172,500,000");
-        assertThat(page.locator("#total-gross-profit")).hasText("Rp 37,750,000");
-        assertThat(page.locator("#gross-margin-percent")).hasText("18.0%");
+        assertThat(page.locator("#total-revenue")).hasText("Rp 210.250.000");
+        assertThat(page.locator("#total-cogs")).hasText("Rp 172.500.000");
+        assertThat(page.locator("#total-gross-profit")).hasText("Rp 37.750.000");
+        assertThat(page.locator("#gross-margin-percent")).hasText("18,0%");
 
-        assertReportRow("IP15PRO", 0, "iPhone 15 Pro", "Smartphone", "5.00 pcs", "Rp 95,000,000", "Rp 75,000,000", "Rp 20,000,000", "21.1%", "1");
-        assertReportRow("SGS24", 0, "Samsung Galaxy S24", "Smartphone", "8.00 pcs", "Rp 112,000,000", "Rp 96,000,000", "Rp 16,000,000", "14.3%", "1");
-        assertReportRow("USBC", 0, "USB Cable Type-C 1M", "Accessories", "30.00 pcs", "Rp 1,500,000", "Rp 750,000", "Rp 750,000", "50.0%", "1");
-        assertReportRow("CASE", 0, "Phone Case Silicone", "Accessories", "50.00 pcs", "Rp 1,750,000", "Rp 750,000", "Rp 1,000,000", "57.1%", "1");
+        assertReportRow("IP15PRO", 0, "iPhone 15 Pro", "Smartphone", "5,00 pcs", "Rp 95.000.000", "Rp 75.000.000", "Rp 20.000.000", "21,1%", "1");
+        assertReportRow("SGS24", 0, "Samsung Galaxy S24", "Smartphone", "8,00 pcs", "Rp 112.000.000", "Rp 96.000.000", "Rp 16.000.000", "14,3%", "1");
+        assertReportRow("USBC", 0, "USB Cable Type-C 1M", "Accessories", "30,00 pcs", "Rp 1.500.000", "Rp 750.000", "Rp 750.000", "50,0%", "1");
+        assertReportRow("CASE", 0, "Phone Case Silicone", "Accessories", "50,00 pcs", "Rp 1.750.000", "Rp 750.000", "Rp 1.000.000", "57,1%", "1");
     }
 
     @Test
@@ -290,7 +290,7 @@ class SellerTransactionExecutionTest extends PlaywrightTestBase {
         assertThat(lines).hasCount(3);
         assertTemplateLine(lines.nth(0), "1.1.04", "Debit", "grossSales - adminFee");
         assertTemplateLine(lines.nth(1), "5.2.01", "Debit", "adminFee");
-        assertTemplateLine(lines.nth(2), "4.1.01", "Kredit", "grossSales");
+        assertTemplateLine(lines.nth(2), "4.1.01", "Credit", "grossSales");
 
         navigateTo("/transactions/new?templateId=" + saleTemplate);
         waitForPageLoad();
@@ -384,28 +384,32 @@ class SellerTransactionExecutionTest extends PlaywrightTestBase {
             default -> "Penyesuaian Masuk";
         };
         assertThat(page.getByTestId("flash-success")).hasText(switch (type) {
-            case "PURCHASE" -> "Pembelian berhasil dicatat";
-            case "SALE" -> "Penjualan berhasil dicatat";
-            default -> "Penyesuaian berhasil dicatat";
+            case "PURCHASE" -> "Purchase saved";
+            case "SALE" -> "Sale saved";
+            default -> "Adjustment saved";
         });
-        assertThat(page.locator("#page-title")).hasText("Detail Transaksi Persediaan");
-        assertThat(page.getByTestId("transaction-type")).hasText(typeLabel);
-        assertThat(info("Tanggal Transaksi")).hasText(date.format(LONG_DATE));
-        assertThat(info("Kuantitas")).hasText((sale ? "-" : "+") + decimal(BigDecimal.valueOf(row.quantity()), 2) + " pcs");
-        assertThat(info("Harga Satuan")).hasText("Rp " + decimal(row.unitCost(), 2));
-        assertThat(info("Total Biaya")).hasText("Rp " + decimal(totalCost, 0));
-        assertThat(info("Nomor Referensi")).hasText(row.reference());
-        assertThat(info("Saldo Setelah Transaksi")).hasText(decimal(balanceAfter, 2) + " pcs");
-        assertThat(info("Catatan")).hasText(row.notes());
+        assertThat(page.locator("#page-title")).hasText("Stock entry");
+        assertThat(page.getByTestId("transaction-type")).hasText(switch (type) {
+            case "PURCHASE" -> "Purchase";
+            case "SALE" -> "Sale";
+            default -> "Adjustment in";
+        });
+        assertThat(info("Date")).hasText(date.format(LONG_DATE));
+        assertThat(info("Quantity")).hasText((sale ? "-" : "+") + decimal(BigDecimal.valueOf(row.quantity()), 2) + " pcs");
+        assertThat(info("Unit cost")).hasText("Rp " + decimal(row.unitCost(), 2));
+        assertThat(info("Total cost")).hasText("Rp " + decimal(totalCost, 0));
+        assertThat(info("Reference number")).hasText(row.reference());
+        assertThat(info("Balance after")).hasText(decimal(balanceAfter, 2) + " pcs");
+        assertThat(info("Notes")).hasText(row.notes());
         BigDecimal revenue = BigDecimal.valueOf(row.quantity()).multiply(row.unitPrice());
         if (sale) {
             BigDecimal margin = revenue.subtract(totalCost);
-            assertThat(info("Harga Jual")).hasText("Rp " + decimal(row.unitPrice(), 2));
-            assertThat(info("Total Pendapatan")).hasText("Rp " + decimal(revenue, 0));
+            assertThat(info("Selling price")).hasText("Rp " + decimal(row.unitPrice(), 2));
+            assertThat(info("Revenue")).hasText("Rp " + decimal(revenue, 0));
             assertThat(info("Margin")).hasText("Rp " + decimal(margin, 0) + " ("
-                    + margin.multiply(BigDecimal.valueOf(100)).divide(revenue, 1, RoundingMode.HALF_UP).toPlainString() + "%)");
+                    + margin.multiply(BigDecimal.valueOf(100)).divide(revenue, 1, RoundingMode.HALF_UP).toPlainString().replace('.', ',') + "%)");
         } else {
-            assertThat(info("Harga Jual")).hasCount(0);
+            assertThat(info("Selling price")).hasCount(0);
         }
 
         InventoryTransaction movement = movement(row.sequence());
@@ -509,7 +513,7 @@ class SellerTransactionExecutionTest extends PlaywrightTestBase {
     }
 
     private void assertTemplateLine(Locator line, String accountCode, String position, String formula) {
-        assertThat(line.locator("span.font-mono")).hasText(accountCode);
+        assertThat(line.locator(".n-row-title")).containsText(accountCode + " ");
         assertThat(line.locator("[id^='position-badge-']")).hasText(position);
         assertThat(line.locator("code")).hasText(formula);
     }
@@ -524,7 +528,7 @@ class SellerTransactionExecutionTest extends PlaywrightTestBase {
         assertEquals(LocalDate.parse(date), ((java.sql.Date) journal.get("transaction_date")).toLocalDate());
         assertEquals(reference, journal.get("reference_number"));
         assertNotNull(journal.get("transaction_number"));
-        assertThat(page.getByTestId("status-posted")).hasText("Transaksi Berhasil Diposting");
+        assertThat(page.getByTestId("status-posted")).hasText("Posted");
         assertThat(page.locator("#transaction-number")).hasText((String) journal.get("transaction_number"));
         assertThat(page.getByTestId("template-link")).hasText(templateName);
     }
@@ -542,7 +546,7 @@ class SellerTransactionExecutionTest extends PlaywrightTestBase {
         input.click();
         input.fill(code);
         input.locator("xpath=..").locator("[data-testid='account-picker-result']")
-                .filter(new Locator.FilterOptions().setHasText(code + " — ")).click();
+                .filter(new Locator.FilterOptions().setHas(page.locator("span:text-is('" + code + "')"))).click();
         assertThat(page.locator("input[name='accountMapping[" + lineId + "]']")).hasValue(jdbcTemplate.queryForObject(
                 "SELECT id::text FROM chart_of_accounts WHERE account_code = ?", String.class, code));
     }
@@ -572,7 +576,7 @@ class SellerTransactionExecutionTest extends PlaywrightTestBase {
         for (int i = 0; i < rows.count(); i++) {
             Locator cells = rows.nth(i).locator("> div");
             result.add(page.locator("#entry-account-code-" + i).textContent().trim() + "|"
-                    + cells.nth(1).textContent().trim() + "|" + cells.nth(2).textContent().trim());
+                    + cells.nth(1).innerText().trim().replace('\u00a0', ' ') + "|" + cells.nth(2).innerText().trim().replace('\u00a0', ' '));
         }
         return result.stream().sorted().toList();
     }
@@ -601,15 +605,15 @@ class SellerTransactionExecutionTest extends PlaywrightTestBase {
     }
 
     private Locator info(String label) {
-        return page.locator("section h3:text-is('" + label + "') + p");
+        return page.locator("dl.n-kv dt:text-is('" + label + "') + dd");
     }
 
     private Locator summary(String label) {
-        return page.locator("div.text-sm.text-gray-500:text-is('" + label + "') + div");
+        return page.locator(".n-stat > div:text-is('" + label + "') + div");
     }
 
     private static String decimal(BigDecimal value, int scale) {
-        java.text.DecimalFormat format = new java.text.DecimalFormat("#,##0", java.text.DecimalFormatSymbols.getInstance(Locale.US));
+        java.text.DecimalFormat format = new java.text.DecimalFormat("#,##0", java.text.DecimalFormatSymbols.getInstance(Locale.of("id", "ID")));
         format.setMinimumFractionDigits(scale);
         format.setMaximumFractionDigits(scale);
         format.setRoundingMode(java.math.RoundingMode.HALF_UP);

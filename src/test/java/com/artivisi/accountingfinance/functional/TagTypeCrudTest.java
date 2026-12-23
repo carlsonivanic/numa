@@ -33,7 +33,7 @@ class TagTypeCrudTest extends PlaywrightTestBase {
     @Autowired private TagRepository tagRepository;
 
     @Test
-    @DisplayName("List shows each tag type's code, name, description and status with manage, edit and delete actions")
+    @DisplayName("List shows each tag type's code, name, description and status with its tags link and edit and delete actions")
     void shouldDisplayTagTypeListPage() {
         TagType type = saveType(uniqueCode(), "Daftar Tipe", "Deskripsi daftar", true);
         loginAsAdmin();
@@ -41,29 +41,29 @@ class TagTypeCrudTest extends PlaywrightTestBase {
         navigateTo("/tags/types?search=" + type.getCode());
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Label Transaksi");
+        assertThat(page.locator("#page-title")).hasText("Tag types");
         assertThat(page.locator("#btn-new-tag-type")).hasAttribute("href", "/tags/types/new");
         Locator row = row(type.getCode());
         assertThat(row.locator("td")).hasText(new String[] {
-                type.getCode(), "Daftar Tipe", "Deskripsi daftar", "Aktif", "Kelola Label Edit Hapus"});
+                type.getCode(), "Daftar Tipe", "Deskripsi daftar", "Active", "Edit Delete"});
         assertThat(page.locator("[data-testid='tag-type-manage-" + type.getCode() + "']"))
                 .hasAttribute("href", "/tags/types/" + type.getId() + "/tags");
-        assertThat(row.locator("a:has-text('Edit')")).hasAttribute("href", "/tags/types/" + type.getId() + "/edit");
+        assertThat(row.locator(".n-menu-item:has-text('Edit')")).hasAttribute("href", "/tags/types/" + type.getId() + "/edit");
     }
 
     @Test
-    @DisplayName("Master Data sidebar link opens the tag type list")
-    void shouldNavigateFromSidebar() {
+    @DisplayName("The tag list links back to the tag type list")
+    void shouldNavigateBackFromTagList() {
+        TagType type = saveType(uniqueCode(), "Kembali", null, true);
         loginAsAdmin();
-        navigateTo("/dashboard");
+        navigateTo("/tags/types/" + type.getId() + "/tags");
         waitForPageLoad();
 
-        page.locator("#nav-group-master").click();
-        page.locator("#nav-tags").click();
+        page.locator("#page-head a[data-back]").click();
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/tags/types");
-        assertThat(page.locator("#page-title")).hasText("Label Transaksi");
+        assertThat(page.locator("#page-title")).hasText("Tag types");
     }
 
     @Test
@@ -73,7 +73,7 @@ class TagTypeCrudTest extends PlaywrightTestBase {
         loginAsAdmin();
         navigateTo("/tags/types/new");
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Tipe Label Baru");
+        assertThat(page.locator("#page-title")).hasText("New tag type");
         assertThat(page.locator("#active")).isChecked();
 
         page.locator("#code").fill(code);
@@ -83,7 +83,7 @@ class TagTypeCrudTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/tags/types");
-        assertThat(page.getByText("Tipe label berhasil ditambahkan")).isVisible();
+        assertThat(page.getByText("Tag type added")).isVisible();
         TagType saved = findType(code);
         assertThat(saved.getName()).isEqualTo("Tipe Baru " + code);
         assertThat(saved.getDescription()).isEqualTo("Tipe label baru untuk test");
@@ -106,8 +106,8 @@ class TagTypeCrudTest extends PlaywrightTestBase {
         page.locator("#btn-save").click();
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Tipe Label Baru");
-        assertThat(page.locator("#code ~ p.text-red-600")).hasText("Kode tipe label wajib diisi");
+        assertThat(page.locator("#page-title")).hasText("New tag type");
+        assertThat(page.locator("#code ~ .n-error")).hasText("Enter a code");
         assertThat(page.locator("#name")).hasValue(name);
         assertThat(tagTypeRepository.findAll().stream().filter(t -> name.equals(t.getName()))).isEmpty();
 
@@ -115,7 +115,7 @@ class TagTypeCrudTest extends PlaywrightTestBase {
         page.locator("#name").fill("");
         page.locator("#btn-save").click();
         waitForPageLoad();
-        assertThat(page.locator("#name ~ p.text-red-600")).hasText("Nama tipe label wajib diisi");
+        assertThat(page.locator("#name ~ .n-error")).hasText("Enter a name");
     }
 
     @Test
@@ -131,8 +131,8 @@ class TagTypeCrudTest extends PlaywrightTestBase {
         page.locator("#btn-save").click();
         waitForPageLoad();
 
-        assertThat(page.locator("#code ~ p.text-red-600"))
-                .hasText("Kode tipe label sudah digunakan: " + existing.getCode());
+        assertThat(page.locator("#code ~ .n-error"))
+                .hasText("This tag type code is already used: " + existing.getCode());
         assertThat(tagTypeRepository.findAll().stream().filter(t -> existing.getCode().equals(t.getCode())))
                 .extracting(TagType::getName).containsExactly("Duplikat Asli");
     }
@@ -146,9 +146,10 @@ class TagTypeCrudTest extends PlaywrightTestBase {
         navigateTo("/tags/types?search=" + type.getCode());
         waitForPageLoad();
 
-        row(type.getCode()).locator("a:has-text('Edit')").click();
+        row(type.getCode()).locator("summary").click();
+        row(type.getCode()).locator(".n-menu-item:has-text('Edit')").click();
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Edit Tipe Label");
+        assertThat(page.locator("#page-title")).hasText("Edit tag type");
         assertThat(page.locator("#code")).hasValue(type.getCode());
         assertThat(page.locator("#name")).hasValue("Untuk Edit");
 
@@ -159,7 +160,7 @@ class TagTypeCrudTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/tags/types");
-        assertThat(page.getByText("Tipe label berhasil diubah")).isVisible();
+        assertThat(page.getByText("Tag type saved")).isVisible();
         TagType updated = tagTypeRepository.findById(type.getId()).orElseThrow();
         assertThat(updated.getCode()).isEqualTo(type.getCode());
         assertThat(updated.getName()).isEqualTo("Sudah Diedit");
@@ -171,7 +172,7 @@ class TagTypeCrudTest extends PlaywrightTestBase {
 
         navigateTo("/tags/types?search=" + type.getCode());
         waitForPageLoad();
-        assertThat(row(type.getCode()).locator("td").nth(3)).hasText("Nonaktif");
+        assertThat(row(type.getCode()).locator("td").nth(3)).hasText("Off");
     }
 
     @Test
@@ -186,14 +187,15 @@ class TagTypeCrudTest extends PlaywrightTestBase {
         tag.setActive(true);
         tagRepository.save(tag);
         loginAsAdmin();
-        page.onDialog(dialog -> dialog.accept());
 
         navigateTo("/tags/types?search=" + empty.getCode());
         waitForPageLoad();
-        row(empty.getCode()).locator("button:has-text('Hapus')").click();
+        row(empty.getCode()).locator("summary").click();
+        row(empty.getCode()).locator("button:has-text('Delete')").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
 
-        assertThat(page.getByText("Tipe label berhasil dihapus")).isVisible();
+        assertThat(page.getByText("Tag type deleted")).isVisible();
         assertThat(tagTypeRepository.findById(empty.getId())).isEmpty();
         navigateTo("/tags/types?search=" + empty.getCode());
         waitForPageLoad();
@@ -201,10 +203,12 @@ class TagTypeCrudTest extends PlaywrightTestBase {
 
         navigateTo("/tags/types?search=" + used.getCode());
         waitForPageLoad();
-        row(used.getCode()).locator("button:has-text('Hapus')").click();
+        row(used.getCode()).locator("summary").click();
+        row(used.getCode()).locator("button:has-text('Delete')").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
 
-        assertThat(page.getByText("Tipe label tidak dapat dihapus karena masih memiliki 1 label")).isVisible();
+        assertThat(page.getByText("This tag type still has 1 tag and cannot be deleted")).isVisible();
         assertThat(tagTypeRepository.findById(used.getId())).isPresent();
     }
 
@@ -240,7 +244,7 @@ class TagTypeCrudTest extends PlaywrightTestBase {
         assertThat(row(type.getCode()).locator("td").nth(1)).hasText("Hanya Lihat");
         assertThat(page.locator("#btn-new-tag-type")).hasCount(0);
         assertThat(row(type.getCode()).locator("a:has-text('Edit')")).hasCount(0);
-        assertThat(row(type.getCode()).locator("button:has-text('Hapus')")).hasCount(0);
+        assertThat(row(type.getCode()).locator("button:has-text('Delete')")).hasCount(0);
 
         String csrf = page.locator("meta[name='_csrf']").getAttribute("content");
         String newCode = uniqueCode();

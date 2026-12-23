@@ -1,9 +1,9 @@
 import {
-  Bank, Bell, Buildings, CalendarBlank, ChartBar, FileText, ListBullets, NotePencil, Package, Percent, Receipt, Storefront, Tag, Toolbox, Truck, Users, UsersThree,
+  Bank, Bell, Buildings, CalendarBlank, ChartBar, FileText, ListBullets, NotePencil, Package, Percent, Receipt, Storefront, Tag, Truck, Users, UsersThree,
   Wallet, Wrench, type Icon,
 } from '@phosphor-icons/react'
-import { MY_PAY, NEW_ACTIONS, SECTIONS, SETTINGS } from '@/components/shell/nav'
-import { TOOL_GROUPS } from '../preferences/tools-data'
+import { MY_PAY, NEW_ACTIONS, SECTIONS, SETTINGS, TOOLS } from '@/components/shell/nav'
+import { ALL_TOOLS } from '../preferences/tools-data'
 import type { Matchable } from './match'
 
 /** A place or a form that Cmd+K can open. */
@@ -30,6 +30,7 @@ const WORDS: Record<string, string> = {
   '/taxes': 'pajak, tax, ppn, pph, spt',
   '/insights': 'analisis, analytics, grafik, chart, statistik, performance, kinerja',
   '/preferences': 'pengaturan, setelan, configuration',
+  '/preferences/tools': 'alat, semua fitur, all features, fitur lain, more',
   '/me': 'gaji saya, slip gaji, payslip, my salary',
   '/money?new=in': 'uang masuk, pemasukan, income, pendapatan, terima uang, receive money, deposit, setoran, transaksi manual, manual transaction, transaksi, transaction, penerimaan',
   '/money?new=out': 'uang keluar, pengeluaran, expense, biaya, beban, bayar, pay, spend, belanja, transaksi manual, manual transaction, transaksi, transaction, reimburse, petty cash, kas kecil',
@@ -49,7 +50,7 @@ const make = (icon: Icon, to: string, title: string, words: string, perm: string
 const T = 'Transactions'
 const S = 'Settings'
 export const CATALOG: Destination[] = [
-  ...[...SECTIONS, SETTINGS, MY_PAY].map((s) => ({ ...at('Menu', s.icon, s.to, s.label, WORDS[s.to]), perm: s.perm })),
+  ...[...SECTIONS, TOOLS, SETTINGS, MY_PAY].map((s) => ({ ...at('Menu', s.icon, s.to, s.label, WORDS[s.to]), perm: s.perm })),
   ...NEW_ACTIONS.map((a) => make(a.icon, a.to, a.label, WORDS[a.to], a.perm[0])),
   make(Package, '/stock?new=product', 'Product', 'produk, barang, item, sku', 'PRODUCT_CREATE'),
   make(Wrench, '/stock/equipment?new=equipment', 'Equipment', 'aset tetap, fixed asset, asset, peralatan, beli aset', 'ASSET_CREATE'),
@@ -88,7 +89,6 @@ export const CATALOG: Destination[] = [
   at(S, UsersThree, '/preferences/users', 'Users', 'pengguna, tambah user, invite user, undang, peran, roles, hak akses, permissions', 'USER_VIEW'),
   at(S, Bell, '/preferences/alerts', 'Alerts', 'peringatan, notifikasi, notifications, reminder, pengingat', 'ALERT_VIEW'),
   at(S, Tag, '/preferences/tags', 'Tags', 'label, tag transaksi, penanda', 'TAG_VIEW'),
-  { ...at(S, Toolbox, '/preferences/tools', 'Tools', 'alat, semua fitur, all features, fitur lain, more') },
 
-  ...TOOL_GROUPS.flatMap((g) => g.tools).map((t) => ({ ...t, id: t.href, icon: Toolbox, place: 'Tools', title: t.name })),
+  ...ALL_TOOLS.map((t) => ({ ...t, id: t.href, place: 'Tools', title: t.name })),
 ]

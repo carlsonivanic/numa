@@ -1,84 +1,32 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{layouts/main :: layout('Kategori Aset', ~{::#page-title}, ~{::section}, ~{::script})}"
-      lang="id">
-<head>
-    <title>Kategori Aset</title>
-</head>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout('Equipment categories', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
+<head><title>Numa</title></head>
 <body>
-    <h1 id="page-title">Kategori Aset</h1>
-
-    <section class="space-y-6">
-        <div th:if="${successMessage}" data-testid="flash-success"
-             class="p-4 rounded-lg bg-green-50 border border-green-200 text-sm font-medium text-green-800"
-             th:text="${successMessage}">Success</div>
-        <div th:if="${errorMessage}" data-testid="flash-error"
-             class="p-4 rounded-lg bg-red-50 border border-red-200 text-sm font-medium text-red-800"
-             th:text="${errorMessage}">Error</div>
-
-        <!-- Header -->
-        <div class="flex items-center justify-between flex-wrap gap-4">
-            <div class="flex items-center gap-4 flex-wrap">
-                <!-- Search -->
-                <div class="relative">
-                    <label for="search-input" class="sr-only">Cari kategori</label>
-                    <input type="text"
-                           id="search-input"
-                           name="search"
-                           th:value="${search}"
-                           placeholder="Cari kategori..."
-                           class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                           hx-get="/assets/categories"
-                           hx-trigger="keyup changed delay:300ms"
-                           hx-target="#category-table"
-                           hx-swap="outerHTML"
-                           hx-include="[name='active']">
-                    <svg aria-hidden="true" class="absolute left-3 top-2.5 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                    </svg>
-                </div>
-
-                <!-- Filter Active -->
-                <label for="filter-active" class="sr-only">Filter status aktif</label>
-                <select name="active"
-                        id="filter-active"
-                        class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                        hx-get="/assets/categories"
-                        hx-trigger="change"
-                        hx-target="#category-table"
-                        hx-swap="outerHTML"
-                        hx-include="[name='search']">
-                    <option value="" th:selected="${active == null}">Semua</option>
-                    <option value="true" th:selected="${active == true}">Aktif</option>
-                    <option value="false" th:selected="${active == false}">Nonaktif</option>
-                </select>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <a th:href="@{/assets}" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50">
-                    Daftar Aset
-                </a>
-                <a sec:authorize="hasAuthority('ASSET_CREATE')" th:href="@{/assets/categories/new}"
-                   id="btn-new-category"
-                   class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors flex items-center gap-2">
-                    <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                    </svg>
-                    Kategori Baru
-                </a>
-            </div>
+    <div id="page-head" class="n-head">
+        <h1 id="page-title">Equipment categories</h1>
+        <div class="n-actions">
+            <a th:href="@{/stock/equipment}" class="n-btn">Equipment</a>
+            <a sec:authorize="hasAuthority('ASSET_CREATE')" id="btn-new-category" th:href="@{/assets/categories/new}" class="n-btn n-btn-primary"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#plus"/></svg>New category</a>
         </div>
+        <nav th:replace="~{fragments/tool-tabs :: equipment('categories')}"></nav>
+    </div>
 
-        <!-- Category Table -->
-        <div class="bg-white rounded-lg shadow">
-            <th:block th:insert="~{assets/categories/fragments/category-table :: table}"/>
+    <section class="n-stack">
+        <th:block th:replace="~{fragments/kit :: flash}"></th:block>
+        <div class="flex flex-wrap items-center gap-3">
+            <div class="n-search flex-1 basis-60 max-sm:basis-full"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#magnifying-glass"/></svg>
+                <input type="search" id="search-input" name="search" th:value="${search}" placeholder="Search category" aria-label="Search category"
+                       hx-get="/assets/categories" hx-trigger="keyup changed delay:300ms, search" hx-target="#category-table" hx-swap="outerHTML" hx-include="[name='active']"></div>
+            <select id="filter-active" name="active" class="n-select w-auto max-sm:w-full" aria-label="Status"
+                    hx-get="/assets/categories" hx-trigger="change" hx-target="#category-table" hx-swap="outerHTML" hx-include="[name='search']">
+                <option value="" th:selected="${active == null}">All statuses</option>
+                <option value="true" th:selected="${active == true}">Active</option>
+                <option value="false" th:selected="${active == false}">Inactive</option>
+            </select>
         </div>
+        <div class="n-group"><th:block th:insert="~{assets/categories/fragments/category-table :: table}"/></div>
     </section>
-    <script th:attr="nonce=${cspNonce}">
-        document.addEventListener('submit', function(e) {
-            if (e.target.matches('.form-delete-category') && !confirm('Hapus kategori ini?')) e.preventDefault();
-        });
-    </script>
 </body>
 </html>

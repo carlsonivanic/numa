@@ -54,7 +54,7 @@ class JournalEntryUiTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/transactions/journal-entry/new");
-        assertThat(page.locator("#page-title")).hasText("Jurnal Manual");
+        assertThat(page.locator("#page-title")).hasText("New journal entry");
         assertThat(page.locator("#transactionDate")).hasValue(LocalDate.now().toString());
         assertThat(page.locator("#description")).hasValue("");
         assertThat(page.locator("#category")).hasValue("");
@@ -85,19 +85,19 @@ class JournalEntryUiTest extends PlaywrightTestBase {
     void shouldShowValidationErrors() {
         String description = unique("Validasi");
         openForm();
-        Locator error = page.locator("div[x-text='errorMessage']");
+        Locator error = page.locator("[x-text='errorMessage']");
 
         page.locator("#btn-save-draft").click();
-        assertThat(error).hasText("Deskripsi wajib diisi");
+        assertThat(error).hasText("Enter a description");
 
         page.locator("#description").fill(description);
         page.locator("#btn-save-draft").click();
-        assertThat(error).hasText("Baris 1: pilih akun");
+        assertThat(error).hasText("Line 1: choose an account");
 
         pickAccount(0, "5.1.07");
         pickAccount(1, "1.1.02");
         page.locator("#btn-save-draft").click();
-        assertThat(error).hasText("Baris 1: isi debit atau kredit");
+        assertThat(error).hasText("Line 1: enter a debit or a credit");
 
         assertThat(page).hasURL(baseUrl() + "/transactions/journal-entry/new");
         assertThat(countByDescription(description)).isZero();
@@ -145,7 +145,7 @@ class JournalEntryUiTest extends PlaywrightTestBase {
         debit(0, "750000");
         pickAccount(1, "3.2.02");
         credit(1, "750000");
-        assertThat(page.getByText("Selisih:")).isHidden();
+        assertThat(page.getByText("Difference:")).isHidden();
         takeManualScreenshot("journal-entry/form-filled");
 
         page.locator("#btn-save-post").click();
@@ -170,8 +170,8 @@ class JournalEntryUiTest extends PlaywrightTestBase {
         openForm();
         assertThat(page.locator("[data-testid='remove-line-0']")).isHidden();
 
-        page.getByText("Tambah Baris").click();
-        page.getByText("Tambah Baris").click();
+        page.getByText("Add line").click();
+        page.getByText("Add line").click();
         assertThat(page.locator(".journal-line")).hasCount(4);
         page.locator("[data-testid='remove-line-3']").click();
         assertThat(page.locator(".journal-line")).hasCount(3);
@@ -201,11 +201,11 @@ class JournalEntryUiTest extends PlaywrightTestBase {
         pickAccount(1, "1.1.02");
         credit(1, "50000");
 
-        assertThat(page.getByText("Selisih:")).hasText("Selisih: 50.000");
+        assertThat(page.getByText("Difference:")).hasText("Difference: 50.000");
         page.locator("#btn-save-draft").click();
 
-        assertThat(page.locator("div[x-text='errorMessage']"))
-                .hasText("Jurnal tidak seimbang. Total debit harus sama dengan total kredit.");
+        assertThat(page.locator("[x-text='errorMessage']"))
+                .hasText("The journal is not balanced. Total debit must equal total credit.");
         assertThat(page).hasURL(baseUrl() + "/transactions/journal-entry/new");
         assertThat(countByDescription(description)).isZero();
     }
@@ -226,7 +226,7 @@ class JournalEntryUiTest extends PlaywrightTestBase {
         input.click();
         input.fill(code);
         page.locator("[data-testid='journal-line-" + line + "'] [data-testid='account-picker-result']")
-                .filter(new Locator.FilterOptions().setHasText(Pattern.compile("^\\s*" + code.replace(".", "\\.") + "\\s+—")))
+                .filter(new Locator.FilterOptions().setHas(page.locator("span:text-is('" + code + "')")))
                 .click();
         assertThat(input).hasValue(Pattern.compile("^" + code.replace(".", "\\.") + " - .+"));
     }

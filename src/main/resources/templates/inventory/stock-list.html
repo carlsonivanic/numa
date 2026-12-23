@@ -1,98 +1,40 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{layouts/main :: layout('Stok Barang', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
-<head>
-    <title>Stok Barang</title>
-</head>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout('Stock', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
+<head><title>Numa</title></head>
 <body>
-    <h1 id="page-title">Stok Barang</h1>
+    <div id="page-head" class="n-head">
+        <h1 id="page-title">Stock</h1>
+        <div class="n-actions"><a th:href="@{/inventory/transactions}" class="n-btn">Stock entries</a></div>
+    </div>
 
-    <section class="space-y-6">
-        <!-- Summary Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div class="bg-white rounded-lg shadow p-4">
-                <div class="text-sm text-gray-500">Total Nilai Persediaan</div>
-                <div class="text-2xl font-bold text-primary-600" th:text="${#numbers.formatDecimal(totalInventoryValue, 1, 'COMMA', 0, 'POINT')}">0</div>
-            </div>
-            <div class="bg-white rounded-lg shadow p-4">
-                <div class="text-sm text-gray-500">Produk dengan Stok</div>
-                <div class="text-2xl font-bold text-green-600" th:text="${balances.totalElements}">0</div>
-            </div>
-            <div class="bg-white rounded-lg shadow p-4">
-                <div class="text-sm text-gray-500">Stok Minimum</div>
-                <div class="text-2xl font-bold" th:classappend="${#lists.size(lowStockProducts) > 0} ? 'text-red-600' : 'text-gray-600'" th:text="${#lists.size(lowStockProducts)}">0</div>
-            </div>
+    <section class="n-stack">
+        <div class="n-group n-stats max-sm:grid-flow-row max-sm:grid-cols-2 max-sm:[&>:nth-child(odd)]:border-l-0 max-sm:[&>:nth-child(n+3)]:border-t max-sm:[&>*]:border-line">
+            <div class="n-stat"><div>Stock value</div><div id="stock-total-value" th:text="${@ui.money(totalInventoryValue)}">Rp 0</div></div>
+            <div class="n-stat"><div>Products</div><div th:text="${balances.totalElements}">0</div></div>
+            <div class="n-stat"><div>Low stock</div><div th:classappend="${#lists.size(lowStockProducts) > 0} ? 'text-bad'" th:text="${#lists.size(lowStockProducts)}">0</div></div>
         </div>
-
-        <!-- Low Stock Alert -->
-        <div th:if="${#lists.size(lowStockProducts) > 0}" class="bg-red-50 border border-red-200 rounded-lg p-4">
-            <div class="flex items-center gap-2 text-red-800 font-semibold mb-2">
-                <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                </svg>
-                Produk di bawah stok minimum
-            </div>
-            <div class="space-y-1">
-                <div th:each="item : ${lowStockProducts}" class="flex justify-between text-sm" th:data-testid="'low-stock-' + ${item.product.code}">
-                    <span th:text="${item.product.code + ' - ' + item.product.name}">Product</span>
-                    <span class="text-red-600" th:text="|${#numbers.formatDecimal(item.quantity, 1, 'COMMA', 2, 'POINT')} ${item.product.unit} (min: ${#numbers.formatDecimal(item.product.minimumStock, 1, 'COMMA', 2, 'POINT')})|">Qty</span>
+        <div class="n-section" th:if="${#lists.size(lowStockProducts) > 0}">
+            <h2>Below minimum stock</h2>
+            <div class="n-group">
+                <div th:each="item : ${lowStockProducts}" class="n-row n-wrap" th:data-testid="'low-stock-' + ${item.product.code}">
+                    <span class="n-row-main" th:text="${item.product.code + ' - ' + item.product.name}">Product</span>
+                    <span class="num text-bad" th:text="|${#numbers.formatDecimal(item.quantity, 1, 'POINT', 2, 'COMMA')} ${item.product.unit} (min: ${#numbers.formatDecimal(item.product.minimumStock, 1, 'POINT', 2, 'COMMA')})|">0</span>
                 </div>
             </div>
         </div>
-
-        <!-- Header -->
-        <div class="flex items-center justify-between flex-wrap gap-4">
-            <div id="stock-filters" class="flex items-center gap-4 flex-wrap">
-                <!-- Search -->
-                <div class="relative">
-                    <label for="search-input" class="sr-only">Cari produk</label>
-                    <input type="text"
-                           id="search-input"
-                           name="search"
-                           th:value="${search}"
-                           placeholder="Cari produk..."
-                           class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                           hx-get="/inventory/stock/table"
-                           hx-trigger="keyup changed delay:300ms"
-                           hx-target="#stock-table"
-                        hx-sync="#stock-filters:replace"
-                           hx-swap="outerHTML"
-                           hx-include="[name='categoryId']">
-                    <svg aria-hidden="true" class="absolute left-3 top-2.5 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                    </svg>
-                </div>
-
-                <!-- Filter Category -->
-                <label for="category-filter" class="sr-only">Filter kategori</label>
-                <select id="category-filter"
-                        name="categoryId"
-                        class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                        hx-get="/inventory/stock/table"
-                        hx-trigger="change"
-                        hx-target="#stock-table"
-                        hx-sync="#stock-filters:replace"
-                        hx-swap="outerHTML"
-                        hx-include="[name='search']">
-                    <option value="" th:selected="${categoryId == null}">Semua Kategori</option>
-                    <option th:each="cat : ${categories}"
-                            th:value="${cat.id}"
-                            th:text="${cat.code + ' - ' + cat.name}"
-                            th:selected="${categoryId != null && categoryId.equals(cat.id)}">Kategori</option>
-                </select>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <a th:href="@{/inventory/transactions}" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50">
-                    Riwayat Transaksi
-                </a>
-            </div>
+        <div id="stock-filters" class="flex flex-wrap items-end gap-3">
+            <div class="n-search flex-1 basis-60"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#magnifying-glass"/></svg>
+                <input type="search" id="search-input" name="search" th:value="${search}" placeholder="Search product" aria-label="Search product"
+                       hx-get="/inventory/stock/table" hx-trigger="keyup changed delay:300ms, search" hx-target="#stock-table" hx-sync="#stock-filters:replace" hx-swap="outerHTML" hx-include="[name='categoryId']"></div>
+            <select id="category-filter" name="categoryId" class="n-select w-auto max-sm:w-full" aria-label="Category"
+                    hx-get="/inventory/stock/table" hx-trigger="change" hx-target="#stock-table" hx-sync="#stock-filters:replace" hx-swap="outerHTML" hx-include="[name='search']">
+                <option value="" th:selected="${categoryId == null}">All categories</option>
+                <option th:each="cat : ${categories}" th:value="${cat.id}" th:text="${cat.code + ' - ' + cat.name}" th:selected="${categoryId != null && categoryId.equals(cat.id)}">Category</option>
+            </select>
         </div>
-
-        <!-- Stock Table -->
-        <div class="bg-white rounded-lg shadow">
+        <div class="n-group">
             <th:block th:insert="~{inventory/fragments/stock-table :: stockTable}"/>
         </div>
     </section>

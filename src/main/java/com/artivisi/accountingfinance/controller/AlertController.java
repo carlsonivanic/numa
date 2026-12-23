@@ -48,7 +48,7 @@ public class AlertController {
     @PreAuthorize("hasAuthority('" + Permission.ALERT_ACKNOWLEDGE + "')")
     public String acknowledge(@PathVariable UUID id, Authentication authentication, RedirectAttributes redirectAttributes) {
         alertService.acknowledge(id, authentication.getName());
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Peringatan telah dikonfirmasi");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Alert acknowledged");
         return "redirect:/alerts";
     }
 
@@ -70,8 +70,8 @@ public class AlertController {
             @RequestParam(required = false) Boolean enabled,
             RedirectAttributes redirectAttributes) {
         alertService.updateRule(id, threshold, Boolean.TRUE.equals(enabled));
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Konfigurasi peringatan berhasil diperbarui");
-        return "redirect:/alerts/config";
+        redirectAttributes.addFlashAttribute("savedId", id);
+        return "redirect:/alerts/config#rule-" + id;
     }
 
     @GetMapping("/alerts/history")

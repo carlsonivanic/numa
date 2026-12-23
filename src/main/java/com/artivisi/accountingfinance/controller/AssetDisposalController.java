@@ -67,9 +67,9 @@ public class AssetDisposalController {
                           @RequestParam(required = false) BigDecimal proceeds,
                           Model model) {
         if (disposalType == DisposalType.SOLD && proceeds == null) {
-            model.addAttribute(ATTR_PROMPT, "Isi hasil penjualan untuk melihat laba/rugi.");
+            model.addAttribute(ATTR_PROMPT, "Enter the proceeds to see the gain or loss.");
         } else if (disposalType == null) {
-            model.addAttribute(ATTR_PROMPT, "Pilih tipe pelepasan untuk melihat laba/rugi dan pengaruh pajak.");
+            model.addAttribute(ATTR_PROMPT, "Choose a disposal type to see the gain or loss and tax effect.");
         } else {
             try {
                 model.addAttribute("effect", disposalService.preview(id, disposalType,
@@ -96,8 +96,8 @@ public class AssetDisposalController {
         try {
             AssetDisposal disposal = disposalService.create(new AssetDisposalService.CreateDisposal(
                     id, disposalType, disposalDate, proceeds, proceedsAccount, counterparty, reason, authentication.getName()));
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Catatan pelepasan " + disposal.getRecordNumber()
-                    + " dibuat. Aset berstatus Dilepas setelah draf jurnalnya diposting.");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Disposal record " + disposal.getRecordNumber()
+                    + " created. The equipment is Disposed after its draft entry is posted.");
             return REDIRECT_DISPOSALS + disposal.getId();
         } catch (IllegalArgumentException | IllegalStateException e) {
             model.addAttribute(ATTR_ERROR, e.getMessage());
@@ -140,7 +140,7 @@ public class AssetDisposalController {
     public String cancel(@PathVariable UUID disposalId, RedirectAttributes redirectAttributes) {
         try {
             disposalService.cancel(disposalId);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Pelepasan dibatalkan dan draf jurnalnya dihapus.");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Disposal cancelled and its draft entry deleted.");
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR, e.getMessage());
         }

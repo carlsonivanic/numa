@@ -134,9 +134,9 @@ class DecisionRequestTest extends PlaywrightTestBase {
         page.locator("#answer-option-A").check();
         page.locator("#answer-option-text").fill("Pembayar orang pribadi, bupot tidak akan terbit");
         page.locator("#btn-answer-option").click();
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Jawaban disimpan");
-        assertThat(page.locator("[data-testid='decision-status']")).hasText("Dijawab");
-        assertThat(page.locator("[data-testid='answer-option']")).hasText("opsi A");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Answer saved");
+        assertThat(page.locator("[data-testid='decision-status']")).hasText("Answered");
+        assertThat(page.locator("[data-testid='answer-option']")).hasText("option A");
         assertThat(page.locator("[data-testid='decision-transaction']")).hasAttribute("data-status", "DRAFT");
         assertThat(page.locator("[data-testid='pending-draft']")).isVisible();
         assertThat(page.locator("[data-testid='answer-panel']")).hasCount(0);
@@ -148,7 +148,7 @@ class DecisionRequestTest extends PlaywrightTestBase {
                 .setForm(FormData.create().set("_csrf", csrf).set("kind", "OPTION").set("option", "B")));
         assertThat(second.status()).isEqualTo(302);
         navigateTo("/decisions/" + id);
-        assertThat(page.locator("[data-testid='flash-error']")).hasText("Permintaan sudah dijawab; jawaban kedua ditolak");
+        assertThat(page.locator("[data-testid='flash-error']")).hasText("The request is already answered; a second answer is not allowed");
 
         JsonNode answered = read(get("/api/decisions/" + id));
         assertThat(answered.get("status").asText()).isEqualTo("ANSWERED");
@@ -164,7 +164,7 @@ class DecisionRequestTest extends PlaywrightTestBase {
         // The preparer cannot reopen or withdraw while the draft exists
         APIResponse challenge = post("/api/decisions/" + id + "/challenge", Map.of("text", "Pakai opsi B"));
         assertThat(challenge.status()).as(challenge.text()).isEqualTo(409);
-        assertThat(read(challenge).get("message").asText()).contains("hapus draft itu dulu");
+        assertThat(read(challenge).get("message").asText()).contains("delete that draft before you");
 
         APIResponse posted = post("/api/transactions/" + draftId + "/post", Map.of());
         assertThat(posted.status()).as(posted.text()).isEqualTo(200);
@@ -198,8 +198,8 @@ class DecisionRequestTest extends PlaywrightTestBase {
         assertThat(page.locator("[data-testid='subject-changed']")).isVisible();
         page.locator("#answer-text").fill("Termasuk jasa teknik");
         page.locator("#btn-answer-text").click();
-        assertThat(page.locator("[data-testid='flash-error']")).containsText("berubah sejak permintaan dibuat");
-        assertThat(page.locator("[data-testid='decision-status']")).hasText("Terbuka");
+        assertThat(page.locator("[data-testid='flash-error']")).containsText("changed after the request was made");
+        assertThat(page.locator("[data-testid='decision-status']")).hasText("Open");
 
         Map<String, Object> revise = new HashMap<>();
         revise.put("title", request.get("title"));
@@ -214,7 +214,7 @@ class DecisionRequestTest extends PlaywrightTestBase {
         navigateTo("/decisions/" + id);
         page.locator("#answer-text").fill("Termasuk jasa teknik");
         page.locator("#btn-answer-text").click();
-        assertThat(page.locator("[data-testid='decision-status']")).hasText("Dijawab");
+        assertThat(page.locator("[data-testid='decision-status']")).hasText("Answered");
         assertThat(page.locator("[data-testid='answer-text']")).hasText("Termasuk jasa teknik");
 
         APIResponse completeWithoutNote = post("/api/decisions/" + id + "/complete", Map.of("text", " "));
@@ -245,7 +245,7 @@ class DecisionRequestTest extends PlaywrightTestBase {
         duplicate.put("options", List.of(valueOption("Satu", "24-104-01"), valueOption("Dua", "24-104-01")));
         APIResponse duplicateCreated = post("/api/decisions", duplicate);
         assertThat(duplicateCreated.status()).as(duplicateCreated.text()).isEqualTo(400);
-        assertThat(read(duplicateCreated).get("message").asText()).isEqualTo("Opsi B: nilai 24-104-01 sudah ada di opsi lain");
+        assertThat(read(duplicateCreated).get("message").asText()).isEqualTo("Option B: value 24-104-01 is already in another option");
 
         Map<String, Object> proposal = base("PROPOSAL_REVIEW", "ACCOUNT", accountId("1.1.26"), null, "CONSULTANT");
         proposal.put("options", List.of(dataOption("Hapus baris 3 lampiran", Map.of("row", 3, "action", "delete"))));
@@ -256,7 +256,7 @@ class DecisionRequestTest extends PlaywrightTestBase {
         User auditor = createUser(Role.AUDITOR);
         loginAs(auditor);
         navigateTo("/decisions/" + valueId);
-        assertThat(page.locator("[data-testid='decision-status']")).hasText("Terbuka");
+        assertThat(page.locator("[data-testid='decision-status']")).hasText("Open");
         assertThat(page.locator("[data-testid='answer-panel']")).hasCount(0);
         assertThat(page.locator("[data-testid='manage-panel']")).hasCount(0);
 
@@ -274,7 +274,7 @@ class DecisionRequestTest extends PlaywrightTestBase {
         assertThat(page.locator("[data-testid='option-data']")).containsText("delete");
         page.locator("#answer-correction").fill("Baris 3 dipindah ke baris 5, bukan dihapus");
         page.locator("#btn-answer-correction").click();
-        assertThat(page.locator("[data-testid='answer-kind']")).hasText("Mengoreksi usulan");
+        assertThat(page.locator("[data-testid='answer-kind']")).hasText("Corrected the proposal");
 
         JsonNode value = read(get("/api/decisions/" + valueId));
         assertThat(value.get("answer").get("kind").asText()).isEqualTo("VALUE");
@@ -294,7 +294,7 @@ class DecisionRequestTest extends PlaywrightTestBase {
 
         navigateTo("/decisions/" + proposalId);
         page.locator("#btn-answer-accept").click();
-        assertThat(page.locator("[data-testid='answer-kind']")).hasText("Menerima usulan");
+        assertThat(page.locator("[data-testid='answer-kind']")).hasText("Accepted the proposal");
         JsonNode accepted = read(get("/api/decisions/" + proposalId));
         assertThat(accepted.get("status").asText()).isEqualTo("ANSWERED");
         assertThat(accepted.get("transactions")).isEmpty();
@@ -316,6 +316,7 @@ class DecisionRequestTest extends PlaywrightTestBase {
                 Map.of("1.1.26", "80000", "1.1.02", "3920000"), Map.of("1.1.10", "4000000"));
         loginAsAdmin();
         navigateTo("/transactions/" + receipt);
+        page.locator("summary[aria-label='More actions']").first().click();
         page.locator("#btn-ask-consultant").click();
         page.waitForURL(java.util.regex.Pattern.compile(".*/decisions/new\\?.*"));
         assertThat(page.locator("#decision-subject-type")).hasValue("TRANSACTION");
@@ -333,13 +334,13 @@ class DecisionRequestTest extends PlaywrightTestBase {
         fillOption(1, "Tagih pelanggan", "1.1.10", "1.1.26", "80000", "70000");
         page.locator("#btn-save-decision").click();
         assertThat(page.locator("[data-testid='flash-error']"))
-                .hasText("Opsi B: Journal entry is unbalanced: total debits=80000, total credits=70000");
+                .hasText("Option B: Journal entry is unbalanced: total debits=80000, total credits=70000");
         assertThat(page.locator("#decision-title")).hasValue(title);
         assertThat(page.locator("#option-label-1")).hasValue("Tagih pelanggan");
 
         page.locator("#option-1-credit-1").fill("80000");
         page.locator("#btn-save-decision").click();
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Permintaan keputusan dibuat: " + title);
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Decision request created: " + title);
         assertThat(page.locator("[data-testid='decision-option']")).hasCount(2);
         assertThat(page.locator("[data-testid='decision-option'][data-key='B'] [data-testid='option-label']")).hasText("B. Tagih pelanggan");
         assertThat(page.locator("[data-testid='decision-option'][data-key='B'] [data-testid='journal-line'][data-account='1.1.10'] [data-testid='line-debit']"))
@@ -352,17 +353,17 @@ class DecisionRequestTest extends PlaywrightTestBase {
     private void rejectsInvalidOptions(UUID receipt) throws Exception {
         Map<String, Object> single = writeOffRequest(receipt, "satu opsi");
         single.put("options", List.of(((List<?>) single.get("options")).get(0)));
-        assertBadRequest(single, "JOURNAL_OPTIONS memerlukan minimal 2 opsi; satu usulan menggunakan PROPOSAL_REVIEW");
+        assertBadRequest(single, "JOURNAL_OPTIONS needs at least 2 options; for one proposal use PROPOSAL_REVIEW");
 
         Map<String, Object> unbalanced = writeOffRequest(receipt, "tidak seimbang");
         replaceOption(unbalanced, 1, journalOption("Tagih", "1999-03-31", "Tagih pelanggan",
                 List.of(line("1.1.10", "120000", "0"), line("1.1.26", "0", "100000"))));
-        assertBadRequest(unbalanced, "Opsi B: Journal entry is unbalanced: total debits=120000, total credits=100000");
+        assertBadRequest(unbalanced, "Option B: Journal entry is unbalanced: total debits=120000, total credits=100000");
 
         Map<String, Object> header = writeOffRequest(receipt, "akun induk");
         replaceOption(header, 1, journalOption("Induk", "1999-03-31", "Akun induk",
                 List.of(line("1.1", "120000", "0"), line("1.1.26", "0", "120000"))));
-        assertBadRequest(header, "Opsi B: Line 1: account '1.1' is a header account and cannot be used in journal entries");
+        assertBadRequest(header, "Option B: Line 1: account '1.1' is a header account and cannot be used in journal entries");
 
         FiscalPeriod closed = asAdmin(() -> {
             FiscalPeriod period = fiscalPeriodService.getOrCreate(2030, 1);
@@ -371,17 +372,17 @@ class DecisionRequestTest extends PlaywrightTestBase {
         Map<String, Object> closedPeriod = writeOffRequest(receipt, "periode tutup");
         replaceOption(closedPeriod, 0, journalOption("Hapus", "2030-01-15", "Periode tutup",
                 List.of(line("5.8.04", "120000", "0"), line("1.1.26", "0", "120000"))));
-        assertBadRequest(closedPeriod, "Opsi A: tanggal jurnal 2030-01-15 jatuh di periode Januari 2030 yang berstatus "
-                + closed.getStatus().getIndonesianName() + "; jurnal hanya untuk periode terbuka");
+        assertBadRequest(closedPeriod, "Option A: journal date 2030-01-15 is in period Januari 2030 with status "
+                + closed.getStatus().name().toLowerCase() + "; journals are only for open periods");
 
         Map<String, Object> future = writeOffRequest(receipt, "masa depan");
         replaceOption(future, 0, journalOption("Hapus", "2031-01-15", "Masa depan",
                 List.of(line("5.8.04", "120000", "0"), line("1.1.26", "0", "120000"))));
-        assertBadRequest(future, "Opsi A: tanggal jurnal 2031-01-15 di masa depan");
+        assertBadRequest(future, "Option A: journal date 2031-01-15 is in the future");
 
         Map<String, Object> badRecommendation = writeOffRequest(receipt, "rekomendasi");
         badRecommendation.put("recommendation", "C");
-        assertBadRequest(badRecommendation, "Rekomendasi C bukan kunci opsi (A, B, ...)");
+        assertBadRequest(badRecommendation, "Recommendation C is not an option key (A, B, ...)");
     }
 
     private void assertDraft(UUID draftId, UUID requestId, String description) {

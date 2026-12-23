@@ -98,12 +98,12 @@ public class ChartOfAccountsController {
     static class AccountForm {
         private UUID id;
 
-        @NotBlank(message = "Kode akun harus diisi")
-        @Size(max = 20, message = "Kode akun maksimal 20 karakter")
+        @NotBlank(message = "Enter the account code")
+        @Size(max = 20, message = "The account code can have 20 characters at most")
         private String accountCode;
 
-        @NotBlank(message = "Nama akun harus diisi")
-        @Size(max = 255, message = "Nama akun maksimal 255 karakter")
+        @NotBlank(message = "Enter the account name")
+        @Size(max = 255, message = "The account name can have 255 characters at most")
         private String accountName;
 
         private AccountType accountType;
@@ -173,7 +173,7 @@ public class ChartOfAccountsController {
                        Model model,
                        RedirectAttributes redirectAttributes) {
         if (parentId == null && form.getAccountType() == null) {
-            bindingResult.rejectValue(ATTR_ACCOUNT_TYPE, "required", "Tipe akun harus diisi untuk akun tanpa induk");
+            bindingResult.rejectValue(ATTR_ACCOUNT_TYPE, "required", "Choose a type for an account without a parent");
         }
         if (bindingResult.hasErrors()) {
             model.addAttribute(ATTR_CURRENT_PAGE, PAGE_ACCOUNTS);
@@ -225,7 +225,7 @@ public class ChartOfAccountsController {
             return VIEW_FORM;
         }
 
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Akun berhasil ditambahkan");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Account added");
         return REDIRECT_ACCOUNTS;
     }
 
@@ -262,7 +262,7 @@ public class ChartOfAccountsController {
             form.setAccountType(existing.getAccountType());
         }
         if (!hasParent && form.getAccountType() == null) {
-            bindingResult.rejectValue(ATTR_ACCOUNT_TYPE, "required", "Tipe akun harus diisi untuk akun tanpa induk");
+            bindingResult.rejectValue(ATTR_ACCOUNT_TYPE, "required", "Choose a type for an account without a parent");
         }
         if (bindingResult.hasErrors()) {
             form.setId(id);
@@ -334,7 +334,7 @@ public class ChartOfAccountsController {
             return VIEW_FORM;
         }
 
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Akun berhasil diperbarui");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Account saved");
         return REDIRECT_ACCOUNTS;
     }
 
@@ -342,7 +342,7 @@ public class ChartOfAccountsController {
     @PreAuthorize("hasAuthority('" + Permission.ACCOUNT_EDIT + "')")
     public String activate(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
         chartOfAccountService.activate(id);
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Akun berhasil diaktifkan");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Account activated");
         return REDIRECT_ACCOUNTS;
     }
 
@@ -351,7 +351,7 @@ public class ChartOfAccountsController {
     public String deactivate(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
         try {
             chartOfAccountService.deactivate(id);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Akun berhasil dinonaktifkan");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Account deactivated");
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, e.getMessage());
         }
@@ -363,7 +363,7 @@ public class ChartOfAccountsController {
     public String delete(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
         try {
             chartOfAccountService.delete(id);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Akun berhasil dihapus");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Account deleted");
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, e.getMessage());
         }

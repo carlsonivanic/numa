@@ -39,16 +39,16 @@ class AlertConfigTest extends PlaywrightTestBase {
         navigateTo("/alerts/config");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title, h1").first()).containsText("Konfigurasi Peringatan");
+        assertThat(page.locator("#page-title, h1").first()).containsText("Alert rules");
 
         // Verify all 7 alert types are listed (use exact text match on heading elements)
-        assertThat(page.locator(".font-medium:text-is('Kas Rendah')")).isVisible();
-        assertThat(page.locator(".font-medium:text-is('Piutang Jatuh Tempo')")).isVisible();
-        assertThat(page.locator(".font-medium:text-is('Lonjakan Biaya')")).isVisible();
-        assertThat(page.locator(".font-medium:text-is('Proyek Melebihi Anggaran')")).isVisible();
-        assertThat(page.locator(".font-medium:text-is('Margin Proyek Turun')")).isVisible();
-        assertThat(page.locator(".font-medium:text-is('Penagihan Melambat')")).isVisible();
-        assertThat(page.locator(".font-medium:text-is('Konsentrasi Klien')")).isVisible();
+        assertThat(page.locator(".font-medium:text-is('Cash low')")).isVisible();
+        assertThat(page.locator(".font-medium:text-is('Receivables overdue')")).isVisible();
+        assertThat(page.locator(".font-medium:text-is('Cost spike')")).isVisible();
+        assertThat(page.locator(".font-medium:text-is('Project over budget')")).isVisible();
+        assertThat(page.locator(".font-medium:text-is('Project margin drop')")).isVisible();
+        assertThat(page.locator(".font-medium:text-is('Slow collection')")).isVisible();
+        assertThat(page.locator(".font-medium:text-is('Customer concentration')")).isVisible();
 
         takeManualScreenshot("alerts/config");
     }
@@ -56,19 +56,13 @@ class AlertConfigTest extends PlaywrightTestBase {
     @Test
     @DisplayName("Should navigate to alerts from sidebar")
     void shouldNavigateFromSidebar() {
-        navigateTo("/");
+        navigateTo("/alerts/history");
         waitForPageLoad();
 
-        // Open Laporan collapsible section
-        page.locator("#nav-group-laporan").click();
-        page.waitForTimeout(300);
-
-        var sidebarLink = page.locator("#nav-alerts");
-        assertThat(sidebarLink).isVisible();
-        sidebarLink.click();
+        page.locator("nav[aria-label='Alerts'] a:text-is('Active')").click();
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title, h1").first()).containsText("Peringatan Aktif");
+        assertThat(page.locator("#page-title, h1").first()).containsText("Alerts");
     }
 
     @Test
@@ -83,11 +77,11 @@ class AlertConfigTest extends PlaywrightTestBase {
             waitForPageLoad();
 
             page.locator("#threshold-" + rule.getId()).fill("20000000");
-            ruleForm(rule).locator("button:has-text('Simpan')").click();
+            page.locator("#threshold-" + rule.getId()).blur(); // saved on change
             waitForPageLoad();
 
-            assertThat(page.locator("body")).containsText("berhasil diperbarui");
-            assertThat(page.locator("#threshold-" + rule.getId())).hasValue("20000000.00");
+            assertThat(ruleForm(rule).getByTestId("rule-saved")).isVisible();
+            assertThat(page.locator("#threshold-" + rule.getId())).hasValue("20.000.000");
             org.assertj.core.api.Assertions.assertThat(
                     alertRuleRepository.findByAlertType(AlertType.CASH_LOW).orElseThrow().getThreshold())
                     .isEqualByComparingTo("20000000");
@@ -112,10 +106,9 @@ class AlertConfigTest extends PlaywrightTestBase {
             waitForPageLoad();
 
             page.locator("#enabled-" + rule.getId()).uncheck();
-            ruleForm(rule).locator("button:has-text('Simpan')").click();
             waitForPageLoad();
 
-            assertThat(page.locator("body")).containsText("berhasil diperbarui");
+            assertThat(ruleForm(rule).getByTestId("rule-saved")).isVisible();
             assertThat(page.locator("#enabled-" + rule.getId())).not().isChecked();
             org.assertj.core.api.Assertions.assertThat(
                     alertRuleRepository.findByAlertType(AlertType.CASH_LOW).orElseThrow().isEnabled()).isFalse();
@@ -136,7 +129,7 @@ class AlertConfigTest extends PlaywrightTestBase {
         navigateTo("/alerts/history");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title, h1").first()).containsText("Riwayat Peringatan");
+        assertThat(page.locator("#page-title, h1").first()).containsText("Alert history");
 
         takeManualScreenshot("alerts/history");
     }
@@ -162,7 +155,7 @@ class AlertConfigTest extends PlaywrightTestBase {
         navigateTo("/alerts/history?alertType=CASH_LOW");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title, h1").first()).containsText("Riwayat Peringatan");
+        assertThat(page.locator("#page-title, h1").first()).containsText("Alert history");
     }
 
     @Test
@@ -171,7 +164,7 @@ class AlertConfigTest extends PlaywrightTestBase {
         navigateTo("/alerts/history?severity=WARNING");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title, h1").first()).containsText("Riwayat Peringatan");
+        assertThat(page.locator("#page-title, h1").first()).containsText("Alert history");
     }
 
     @Test
@@ -180,7 +173,7 @@ class AlertConfigTest extends PlaywrightTestBase {
         navigateTo("/alerts/history?acknowledged=false");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title, h1").first()).containsText("Riwayat Peringatan");
+        assertThat(page.locator("#page-title, h1").first()).containsText("Alert history");
     }
 
     @Test
@@ -189,7 +182,7 @@ class AlertConfigTest extends PlaywrightTestBase {
         navigateTo("/alerts/history?alertType=CASH_LOW&severity=WARNING&acknowledged=false");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title, h1").first()).containsText("Riwayat Peringatan");
+        assertThat(page.locator("#page-title, h1").first()).containsText("Alert history");
     }
 
     @Test
@@ -198,7 +191,7 @@ class AlertConfigTest extends PlaywrightTestBase {
         navigateTo("/alerts/history?page=0&size=5");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title, h1").first()).containsText("Riwayat Peringatan");
+        assertThat(page.locator("#page-title, h1").first()).containsText("Alert history");
     }
 
     @Test
@@ -207,6 +200,6 @@ class AlertConfigTest extends PlaywrightTestBase {
         navigateTo("/alerts");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title, h1").first()).containsText("Peringatan Aktif");
+        assertThat(page.locator("#page-title, h1").first()).containsText("Alerts");
     }
 }

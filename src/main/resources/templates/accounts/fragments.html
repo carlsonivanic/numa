@@ -1,139 +1,55 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="id">
-<head><title>Account Fragments</title></head>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+<head><title>Account fragments</title></head>
 <body>
-    <!-- Account Row Fragment (recursive for tree structure) -->
+    <!-- One account and, below it, its sub-accounts (recursive). -->
     <th:block th:fragment="accountRow(account, level)">
         <div x-data="expandableState"
-             th:id="'account-container-' + ${#strings.replace(account.accountCode, '.', '-')}"
-             th:classappend="${!account.active} ? 'opacity-50' : ''">
-            <!-- Account Row -->
-            <div th:id="'account-row-' + ${#strings.replace(account.accountCode, '.', '-')}"
-                 class="grid grid-cols-12 gap-4 py-3 hover:bg-gray-50 transition-colors items-center"
-                 th:classappend="(${account.isHeader} ? 'bg-gray-50 font-medium ' : '') + (${level == 0} ? 'pl-4' : (${level == 1} ? 'pl-10' : (${level == 2} ? 'pl-16' : (${level == 3} ? 'pl-24' : (${level == 4} ? 'pl-32' : 'pl-40')))))">
+             th:with="key=${#strings.replace(account.accountCode, '.', '-')}, parent=${!#lists.isEmpty(account.children)}"
+             th:id="'account-container-' + ${key}">
+            <div th:id="'account-row-' + ${key}" class="n-row n-wrap"
+                 th:classappend="${level == 0 ? '' : (level == 1 ? 'pl-8' : (level == 2 ? 'pl-12' : 'pl-16'))}">
+                <button th:if="${parent}" type="button" class="n-icon-btn n-sm" aria-label="Show sub-accounts"
+                        th:id="'btn-expand-' + ${key}" @click="toggleExpanded" :aria-expanded="expanded">
+                    <svg class="n-icon transition-transform" :class="{ 'rotate-90': expanded }" aria-hidden="true"><use href="/img/icons.svg#caret-right"/></svg>
+                </button>
+                <span th:unless="${parent}" class="w-11 flex-none md:w-8"></span>
 
-                <!-- Code -->
-                <div th:id="'account-code-' + ${#strings.replace(account.accountCode, '.', '-')}"
-                     class="col-span-1 text-sm"
-                     th:classappend="${account.isHeader} ? 'font-bold' : 'text-gray-600'">
-                    <span th:text="${account.accountCode}">1.1.01</span>
-                </div>
-
-                <!-- Name with expand toggle -->
-                <div class="col-span-5 flex items-center">
-                    <!-- Expand/Collapse toggle for accounts with children -->
-                    <button aria-label="Tampilkan sub-akun" th:if="${!#lists.isEmpty(account.children)}"
-                            th:id="'btn-expand-' + ${#strings.replace(account.accountCode, '.', '-')}"
-                            @click="toggleExpanded"
-                            type="button"
-                            class="mr-2 p-0.5 text-gray-400 hover:text-gray-600 rounded">
-                        <svg aria-hidden="true" class="w-4 h-4 transition-transform" :class="{ 'rotate-90': expanded }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                        </svg>
-                    </button>
-                    <span th:if="${#lists.isEmpty(account.children)}" class="w-5 mr-2"></span>
-
-                    <span th:id="'account-name-' + ${#strings.replace(account.accountCode, '.', '-')}"
-                          th:text="${account.accountName}"
-                          th:classappend="${account.isHeader} ? 'font-semibold' : 'text-gray-800'">Kas</span>
-
-                    <!-- Inactive badge -->
-                    <span th:if="${!account.active}"
-                          class="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-500">
-                        Non-aktif
+                <span class="n-row-main" th:classappend="${!account.active} ? 'opacity-60'">
+                    <span class="n-row-title"><span th:id="'account-code-' + ${key}" class="num mr-2 text-muted" th:text="${account.accountCode}">1.1.01</span><span
+                          th:id="'account-name-' + ${key}" th:text="${account.accountName}">Cash</span></span>
+                    <span class="n-row-sub">
+                        <span th:id="'account-type-' + ${key}" th:text="${@ui.label(account.accountType)}">Asset</span>,
+                        <span th:text="'normal balance ' + ${#strings.toLowerCase(account.normalBalance.displayName)}">normal balance debit</span><th:block
+                            th:if="${account.isCashBank}">, <span th:id="'account-cash-bank-' + ${key}">cash or bank</span></th:block><th:block
+                            th:if="${account.fiscalTreatment != null}">, tax: <span th:id="'fiscal-treatment-' + ${key}" th:text="${@ui.label(account.fiscalTreatment)}">Deductible</span></th:block>
                     </span>
+                </span>
+                <span th:unless="${account.active}" class="n-status">Not active</span>
 
-                    <!-- Fiscal treatment badge -->
-                    <span th:if="${account.fiscalTreatment != null}"
-                          th:id="'fiscal-treatment-' + ${#strings.replace(account.accountCode, '.', '-')}"
-                          class="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium"
-                          th:classappend="${account.fiscalTreatment.name() == 'DEDUCTIBLE'} ? 'bg-green-100 text-green-700' : (${account.fiscalTreatment.name() == 'CONDITIONAL'} ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-700')"
-                          th:text="${account.fiscalTreatment.indonesianName}"></span>
-
-                    <!-- Header badge -->
-                    <span th:if="${account.isHeader}"
-                          class="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-700">
-                        Header
-                    </span>
-
-                    <!-- Cash/Bank badge -->
-                    <span th:if="${account.isCashBank}"
-                          th:id="'account-cash-bank-' + ${#strings.replace(account.accountCode, '.', '-')}"
-                          class="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-emerald-100 text-emerald-800">
-                        Kas/Bank
-                    </span>
-                </div>
-
-                <!-- Type -->
-                <div th:id="'account-type-' + ${#strings.replace(account.accountCode, '.', '-')}" class="col-span-2">
-                    <span th:switch="${account.accountType.name()}">
-                        <span th:case="'ASSET'" class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">Aset</span>
-                        <span th:case="'LIABILITY'" class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">Liabilitas</span>
-                        <span th:case="'EQUITY'" class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-800">Ekuitas</span>
-                        <span th:case="'REVENUE'" class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">Pendapatan</span>
-                        <span th:case="'EXPENSE'" class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800">Beban</span>
-                    </span>
-                </div>
-
-                <!-- Normal Balance -->
-                <div class="col-span-2 text-sm text-gray-600">
-                    <span th:text="${account.normalBalance.displayName}">Debit</span>
-                </div>
-
-                <!-- Actions -->
-                <div class="col-span-2 flex justify-center space-x-1">
-                    <!-- Edit -->
-                    <a sec:authorize="hasAuthority('ACCOUNT_EDIT')" th:id="'btn-edit-' + ${#strings.replace(account.accountCode, '.', '-')}"
-                       th:href="@{/accounts/{id}/edit(id=${account.id})}"
-                       class="p-1.5 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded transition-colors"
-                       title="Edit">
-                        <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                        </svg>
-                    </a>
-
-                    <!-- Activate/Deactivate -->
-                    <form sec:authorize="hasAuthority('ACCOUNT_EDIT')" th:if="${account.active}" th:action="@{/accounts/{id}/deactivate(id=${account.id})}" method="post" class="inline form-deactivate-account">
-                        <button th:id="'btn-deactivate-' + ${#strings.replace(account.accountCode, '.', '-')}"
-                                type="submit"
-                                class="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded transition-colors"
-                                title="Nonaktifkan">
-                            <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
-                            </svg>
-                        </button>
-                    </form>
-                    <form sec:authorize="hasAuthority('ACCOUNT_EDIT')" th:if="${!account.active}" th:action="@{/accounts/{id}/activate(id=${account.id})}" method="post" class="inline">
-                        <button th:id="'btn-activate-' + ${#strings.replace(account.accountCode, '.', '-')}"
-                                type="submit"
-                                class="p-1.5 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded transition-colors"
-                                title="Aktifkan">
-                            <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                            </svg>
-                        </button>
-                    </form>
-
-                    <!-- Delete (only if no children) -->
-                    <form sec:authorize="hasAuthority('ACCOUNT_DELETE')" th:if="${#lists.isEmpty(account.children)}"
-                          th:action="@{/accounts/{id}/delete(id=${account.id})}"
-                          method="post"
-                          class="inline form-delete-account">
-                        <button th:id="'btn-delete-' + ${#strings.replace(account.accountCode, '.', '-')}"
-                                type="submit"
-                                class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
-                                title="Hapus">
-                            <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                            </svg>
-                        </button>
-                    </form>
-                </div>
+                <details class="n-menu" sec:authorize="hasAnyAuthority('ACCOUNT_EDIT', 'ACCOUNT_DELETE')">
+                    <summary class="n-icon-btn n-sm" aria-label="More actions" th:id="'btn-menu-' + ${key}"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#dots-three"/></svg></summary>
+                    <div class="n-menu-panel">
+                        <th:block sec:authorize="hasAuthority('ACCOUNT_EDIT')">
+                            <a class="n-menu-item" th:id="'btn-edit-' + ${key}" th:href="@{/accounts/{id}/edit(id=${account.id})}">Edit</a>
+                            <form th:if="${account.active}" th:action="@{/accounts/{id}/deactivate(id=${account.id})}" method="post"
+                                  data-confirm="Deactivate this account?" data-confirm-text="You cannot choose it in new entries. Old entries stay." data-confirm-label="Deactivate">
+                                <button type="submit" class="n-menu-item" th:id="'btn-deactivate-' + ${key}">Deactivate</button>
+                            </form>
+                            <form th:unless="${account.active}" th:action="@{/accounts/{id}/activate(id=${account.id})}" method="post">
+                                <button type="submit" class="n-menu-item" th:id="'btn-activate-' + ${key}">Activate</button>
+                            </form>
+                        </th:block>
+                        <form th:unless="${parent}" sec:authorize="hasAuthority('ACCOUNT_DELETE')" th:action="@{/accounts/{id}/delete(id=${account.id})}" method="post"
+                              data-confirm="Delete this account?" data-confirm-text="You can delete only an account without entries." data-confirm-label="Delete account">
+                            <button type="submit" class="n-menu-item n-danger" th:id="'btn-delete-' + ${key}">Delete</button>
+                        </form>
+                    </div>
+                </details>
             </div>
 
-            <!-- Children (recursive) -->
-            <div :class="{ 'hidden': !expanded }" x-cloak th:if="${!#lists.isEmpty(account.children)}"
-                 th:data-testid="'account-children-' + ${#strings.replace(account.accountCode, '.', '-')}">
+            <div th:if="${parent}" class="divide-y divide-line border-t border-line" :class="{ 'hidden': !expanded }" x-cloak
+                 th:attr="data-testid='account-children-' + ${key}">
                 <th:block th:each="child : ${account.children}">
                     <div th:replace="~{accounts/fragments :: accountRow(account=${child}, level=${level + 1})}"></div>
                 </th:block>

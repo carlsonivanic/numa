@@ -127,7 +127,7 @@ class ServiceReportsTest extends PlaywrightTestBase {
         assertEquals(-163_500_000L, delta(before, after, "4.1.01"));
         assertEquals(3_330_000L, delta(before, after, "5.1.21"));
         assertEquals(5_550_000L, delta(before, after, "5.1.20"));
-        assertThat(page.locator("#balance-status")).hasText("Balance");
+        assertThat(page.locator("#balance-status")).hasText("Balanced");
         assertEquals(amount(page.locator("#total-debit")), amount(page.locator("#total-credit")));
 
         takeManualScreenshot("service/report-trial-balance");
@@ -243,9 +243,9 @@ class ServiceReportsTest extends PlaywrightTestBase {
                 .verifyPageTitle()
                 .verifyAccountNameVisible("1.1.02", bank.getAccountName());
 
-        assertThat(page.locator("#entry-count-debit")).hasText("5 entri");
-        assertThat(page.locator("#total-debit")).hasText("859,700,000");
-        assertThat(page.locator("#total-credit")).hasText("8,880,000");
+        assertThat(page.locator("#entry-count-debit")).containsText("5 entries");
+        assertThat(page.locator("#total-debit")).hasText("Rp 859.700.000");
+        assertThat(page.locator("#total-credit")).hasText("Rp 8.880.000");
         for (String number : transactionNumbers) {
             assertThat(page.locator("#entries-content")).containsText(number);
         }
@@ -262,12 +262,12 @@ class ServiceReportsTest extends PlaywrightTestBase {
         navigateTo("/reports/fiscal-closing?year=" + YEAR);
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Penutupan Tahun Buku");
-        assertThat(page.locator("#status-open")).containsText("Tahun " + YEAR + " belum ditutup");
-        assertThat(page.locator("#card-revenue")).containsText("359,700,000");
-        assertThat(page.locator("#card-expense")).containsText("8,880,000");
-        assertThat(page.locator("#card-net-income")).containsText("Laba Bersih");
-        assertThat(page.locator("#card-net-income")).containsText("350,820,000");
+        assertThat(page.locator("#page-title")).hasText("Year-end closing");
+        assertThat(page.locator("#status-open")).containsText(YEAR + " is not closed");
+        assertThat(page.locator("#card-revenue")).containsText("359.700.000");
+        assertThat(page.locator("#card-expense")).containsText("8.880.000");
+        assertThat(page.locator("#card-net-income")).containsText("Net profit");
+        assertThat(page.locator("#card-net-income")).containsText("350.820.000");
         assertThat(page.locator("#preview-section")).containsText("4.1.02");
         assertThat(page.locator("#preview-section")).containsText("5.1.20");
 
@@ -293,23 +293,24 @@ class ServiceReportsTest extends PlaywrightTestBase {
         navigateTo("/reports/depreciation?year=" + YEAR);
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Laporan Penyusutan");
+        assertThat(page.locator("#page-title")).hasText("Depreciation report");
         Locator row = page.locator("#depreciation-table tbody tr").filter(new Locator.FilterOptions().setHasText(assetCode));
         assertThat(row).hasCount(1);
         Locator cells = row.locator("td");
         assertThat(cells.nth(2)).hasText(komputer.getName());
-        assertThat(cells.nth(3)).hasText("15/01/" + YEAR);
-        assertThat(cells.nth(4)).hasText("24,000,000");
-        assertThat(cells.nth(5)).hasText("4 tahun");
-        assertThat(cells.nth(6)).hasText("Garis Lurus");
-        assertThat(cells.nth(7)).hasText("6,000,000");
+        assertThat(cells.nth(3)).hasText("15 Jan " + YEAR);
+        assertThat(cells.nth(4)).hasText("24.000.000");
+        assertThat(cells.nth(5)).hasText("4 years");
+        assertThat(cells.nth(6)).hasText("Straight line");
+        assertThat(cells.nth(7)).hasText("6.000.000");
         assertThat(cells.nth(8)).hasText("0");
-        assertThat(cells.nth(9)).hasText("24,000,000");
+        assertThat(cells.nth(9)).hasText("24.000.000");
 
         takeManualScreenshot("reports-depreciation");
     }
 
     private void submitRange(String startDate, String endDate) {
+        page.locator("#period-select").selectOption("custom");
         page.locator("#startDate").fill(startDate);
         page.locator("#endDate").fill(endDate);
         page.locator("#btn-generate").click();
@@ -320,7 +321,7 @@ class ServiceReportsTest extends PlaywrightTestBase {
     private Map<String, Long> trialBalance(String asOfDate) {
         navigateTo("/reports/trial-balance?asOfDate=" + asOfDate);
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).containsText("Neraca Saldo");
+        assertThat(page.locator("#page-title")).containsText("Trial balance");
         Map<String, Long> balances = new HashMap<>();
         Locator rows = page.locator("#trial-balance-table tr.trial-balance-row");
         for (int i = 0; i < rows.count(); i++) {
@@ -358,7 +359,7 @@ class ServiceReportsTest extends PlaywrightTestBase {
             throw new IllegalStateException("Not an amount: '" + text + "'");
         }
         long value = Long.parseLong(digits);
-        return text.startsWith("(") || text.startsWith("-") ? -value : value;
+        return text.startsWith("(") || text.startsWith("-") || text.startsWith("\u2212") ? -value : value;
     }
 
     private ChartOfAccount account(String code) {

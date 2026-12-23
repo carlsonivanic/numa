@@ -68,7 +68,6 @@ class QuotationControllerFunctionalTest extends PlaywrightTestBase {
         loginAsAdmin();
         csrfHeader = page.locator("meta[name='_csrf_header']").getAttribute("content");
         csrfToken = page.locator("meta[name='_csrf']").getAttribute("content");
-        page.onDialog(dialog -> dialog.accept());
     }
 
     @AfterEach
@@ -116,13 +115,15 @@ class QuotationControllerFunctionalTest extends PlaywrightTestBase {
         assertTrue(number.matches("QUO-\\d{6}-\\d{4}"), number);
 
         page.click("#form-send button");
+        page.click("#n-confirm [data-confirm-ok]");
         waitForPageLoad();
         assertThat(page.locator("[data-testid='quotation-status']")).hasText("Terkirim");
 
         page.click("#form-convert button");
+        page.click("#n-confirm [data-confirm-ok]");
         waitForPageLoad();
         assertTrue(page.url().contains("/invoices/INV-"), page.url());
-        assertThat(page.locator("[data-testid='invoice-status']")).hasText("Draf");
+        assertThat(page.locator("[data-testid='invoice-status']")).hasText("Draft");
         assertThat(page.locator("[data-testid='source-quotation']")).containsText(number);
         assertThat(page.locator("tbody tr", new Page.LocatorOptions().setHasText("Analisis kebutuhan"))).hasCount(1);
         assertThat(page.locator("tbody tr", new Page.LocatorOptions().setHasText("Pengembangan"))).hasCount(1);
@@ -216,6 +217,7 @@ class QuotationControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(page.locator("[data-testid='quotation-detail']")).containsText("Perihal baru");
 
         page.click("#form-delete button");
+        page.click("#n-confirm [data-confirm-ok]");
         waitForPageLoad();
         assertTrue(page.url().endsWith("/quotations"), page.url());
         assertTrue(quotationRepository.findByQuotationNumber(q.getQuotationNumber()).isEmpty());

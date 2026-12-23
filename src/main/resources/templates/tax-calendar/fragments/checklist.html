@@ -1,103 +1,83 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="id">
-<head><title>checklist Fragment</title></head>
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+<head><title>Checklist</title></head>
 <body>
-<div th:fragment="checklist" id="checklist-container" class="bg-white rounded-lg shadow overflow-hidden">
-    <div class="px-6 py-4 border-b border-gray-200">
-        <h3 data-testid="checklist-title" class="text-lg font-medium text-gray-900"
-            th:text="'Checklist Kewajiban Pajak - ' + ${monthNames[summary.month]} + ' ' + ${summary.year}">
-            Checklist Kewajiban Pajak - November 2024
-        </h3>
+<div th:fragment="checklist" id="checklist-container" class="n-stack">
+    <div>
+        <h2 data-testid="checklist-title" class="text-section" th:text="|Taxes for ${monthNames[summary.month]} ${summary.year}|">Taxes for November 2026</h2>
+        <p class="text-caption text-muted">Taxes of one month are paid and filed in the month after it. SPT Masa is the monthly tax return.</p>
     </div>
 
-    <div class="divide-y divide-gray-200">
-        <div th:each="status : ${summary.deadlines}" class="deadline-row p-4 hover:bg-gray-50"
-             th:attr="data-testid=|deadline-${status.deadline.deadlineType}|">
-            <div class="flex items-start justify-between">
-                <div class="flex items-start gap-4">
-                    <!-- Status Icon -->
-                    <div th:if="${status.completed}"
-                         class="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0 mt-1">
-                        <svg aria-hidden="true" class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                        </svg>
-                    </div>
-                    <div th:if="${status.overdue}"
-                         class="w-8 h-8 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0 mt-1">
-                        <svg aria-hidden="true" class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                        </svg>
-                    </div>
-                    <div th:if="${status.dueSoon}"
-                         class="w-8 h-8 rounded-full bg-yellow-100 flex items-center justify-center flex-shrink-0 mt-1">
-                        <svg aria-hidden="true" class="w-5 h-5 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
-                    </div>
-                    <div th:if="${!status.completed and !status.overdue and !status.dueSoon}"
-                         class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0 mt-1">
-                        <svg aria-hidden="true" class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
-                    </div>
+    <p th:if="${#lists.isEmpty(summary.deadlines)}" class="n-group n-pad text-muted">No tax deadlines for this month.</p>
+    <p th:if="${!#lists.isEmpty(summary.deadlines) and #maps.isEmpty(openGroups)}" class="n-notice n-good"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#check-circle"/></svg><span>All done for this month.</span></p>
 
-                    <!-- Details -->
-                    <div>
-                        <div class="font-medium text-gray-900" th:text="${status.deadline.name}">Setor PPh 21</div>
-                        <div class="text-sm text-gray-500" th:text="${status.deadline.description}">
-                            Pembayaran PPh Pasal 21 atas gaji karyawan
-                        </div>
-                        <div class="flex items-center gap-4 mt-2 text-xs">
-                            <span class="text-gray-500">
-                                Jatuh tempo: <span class="due-date" th:text="${#temporals.format(status.dueDate, 'd MMMM yyyy')}">10 Desember 2024</span>
-                            </span>
-                            <span th:if="${status.completed}" class="text-green-600">
-                                Selesai: <span class="completed-date" th:text="${#temporals.format(status.completion.completedDate, 'd MMMM yyyy')}">8 Desember 2024</span>
-                            </span>
-                            <span th:if="${!status.completed and status.daysUntilDue > 0}" class="days-left text-gray-500"
-                                  th:text="${status.daysUntilDue + ' hari lagi'}">5 hari lagi</span>
-                            <span th:if="${!status.completed and status.daysUntilDue < 0}" class="days-left text-red-600"
-                                  th:text="'Terlambat ' + ${-status.daysUntilDue} + ' hari'">Terlambat 3 hari</span>
-                            <span th:if="${!status.completed and status.daysUntilDue == 0}" class="text-yellow-600">Hari ini</span>
-                        </div>
-                        <div th:if="${status.completed and !#strings.isEmpty(status.completion.referenceNumber)}" class="text-xs text-gray-500 mt-1">
-                            Referensi: <span class="reference-number" th:text="${status.completion.referenceNumber}">NTPN-12345</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Action Button -->
-                <div>
-                    <div th:if="${!status.completed}">
-                        <button sec:authorize="hasAuthority('TAX_CALENDAR_MANAGE')" type="button"
-                                class="btn-mark-complete px-3 py-1.5 bg-primary-600 text-white text-sm rounded-lg hover:bg-primary-700 transition-colors"
-                                th:data-deadline-id="${status.deadline.id}"
-                                th:data-year="${status.year}"
-                                th:data-month="${status.month}">
-                            Tandai Selesai
-                        </button>
-                    </div>
-                    <div th:if="${status.completed}">
-                        <form sec:authorize="hasAuthority('TAX_CALENDAR_MANAGE')" th:action="@{/tax-calendar/uncomplete/{id}(id=${status.completion.id})}" method="post"
-                              class="form-uncomplete">
-                            <input type="hidden" name="year" th:value="${status.year}">
-                            <input type="hidden" name="month" th:value="${status.month}">
-                            <button type="submit"
-                                    class="px-3 py-1.5 bg-gray-100 text-gray-700 text-sm rounded-lg hover:bg-gray-200 transition-colors">
-                                Batalkan
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            </div>
+    <div th:each="group : ${openGroups}" class="n-section">
+        <h2 th:classappend="${group.value[0].overdue} ? 'text-bad'"
+            th:text="|${group.value[0].overdue ? 'Late, was due' : 'Due'} ${@ui.date(group.key)}|">Due 15 Dec 2026</h2>
+        <div class="n-group divide-y divide-line">
+            <th:block th:each="status : ${group.value}"><div th:replace="~{::row(${status})}"></div></th:block>
         </div>
     </div>
 
-    <div th:if="${#lists.isEmpty(summary.deadlines)}" class="p-8 text-center text-gray-500">
-        Tidak ada kewajiban pajak untuk periode ini
+    <div th:if="${!#lists.isEmpty(done)}" class="n-section">
+        <h2>Done</h2>
+        <div class="n-group divide-y divide-line">
+            <th:block th:each="status : ${done}"><div th:replace="~{::row(${status})}"></div></th:block>
+        </div>
     </div>
 </div>
 
+<div th:fragment="row(status)" class="deadline-row px-4 py-3" th:attr="data-testid=|deadline-${status.deadline.deadlineType}|"
+     th:with="type=${status.deadline.deadlineType.name()}">
+    <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+            <p class="font-medium" th:text="${@ui.label(status.deadline.deadlineType)}">Pay PPh 21</p>
+            <p class="text-caption text-muted">Due <span class="due-date" th:text="${@ui.date(status.dueDate)}">10 Dec 2026</span></p>
+            <p th:if="${status.completed}" class="text-caption text-muted">
+                Done <span class="completed-date" th:text="${@ui.date(status.completion.completedDate)}">8 Dec 2026</span><span
+                    th:if="${!#strings.isEmpty(status.completion.referenceNumber)}">, reference <span class="reference-number break-all" th:text="${status.completion.referenceNumber}">NTPN-1</span></span>
+            </p>
+        </div>
+        <div class="flex shrink-0 flex-col items-end gap-1">
+            <span th:if="${status.completed}" class="n-status n-good">Done</span>
+            <span th:if="${!status.completed and status.daysUntilDue < 0}" class="n-status n-bad days-left" th:text="|Overdue by ${-status.daysUntilDue} days|">Overdue by 3 days</span>
+            <span th:if="${!status.completed and status.daysUntilDue > 0}" class="n-status days-left" th:classappend="${status.dueSoon} ? 'n-warn'" th:text="|${status.daysUntilDue} days left|">5 days left</span>
+            <span th:if="${!status.completed and status.daysUntilDue == 0}" class="n-status n-warn">Due today</span>
+        </div>
+    </div>
+
+    <div class="mt-2 flex flex-wrap items-start gap-2">
+        <th:block sec:authorize="hasAuthority('TAX_REPORT_VIEW')" th:with="masa=${#temporals.format(status.dueDate.minusMonths(1), 'yyyy-MM')}">
+            <a th:if="${type == 'PPH_23_PAYMENT' or type == 'PPH_26_PAYMENT'}" th:href="@{/withholding(masa=${masa})}" class="n-btn n-sm">See amount</a>
+            <a th:if="${type == 'PPN_PAYMENT'}" th:href="@{/reports/ppn-summary(startDate=${masa + '-01'}, endDate=${status.dueDate.withDayOfMonth(1).minusDays(1)})}" class="n-btn n-sm">See amount</a>
+        </th:block>
+
+        <th:block sec:authorize="hasAuthority('TAX_CALENDAR_MANAGE')">
+            <details th:if="${!status.completed}" class="min-w-0 open:w-full">
+                <summary class="n-btn n-sm n-btn-soft btn-mark-complete list-none">Mark as done</summary>
+                <form th:action="@{/tax-calendar/complete/{id}(id=${status.deadline.id})}" method="post" class="n-form mt-3">
+                    <input type="hidden" name="year" th:value="${status.year}">
+                    <input type="hidden" name="month" th:value="${status.month}">
+                    <label class="n-field"><span class="n-label">Date done</span>
+                        <input type="date" th:id="|completedDate-${type}|" name="completedDate" class="n-input" required
+                               th:value="${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd')}"></label>
+                    <label class="n-field"><span class="n-label">Reference number (NTPN or BPE)</span>
+                        <input type="text" th:id="|referenceNumber-${type}|" name="referenceNumber" class="n-input" placeholder="Optional">
+                        <span class="n-hint">NTPN is the receipt of a tax payment. BPE is the receipt of a filed return.</span></label>
+                    <label class="n-field"><span class="n-label">Note</span>
+                        <textarea th:id="|notes-${type}|" name="notes" rows="2" class="n-textarea" placeholder="Optional"></textarea></label>
+                    <button type="submit" class="n-btn n-btn-primary btn-save-complete">Save</button>
+                </form>
+            </details>
+            <form th:if="${status.completed}" th:action="@{/tax-calendar/uncomplete/{id}(id=${status.completion.id})}" method="post" class="form-uncomplete"
+                  data-confirm="Mark as not done?" data-confirm-text="The date, reference number and note of this deadline are removed." data-confirm-label="Undo">
+                <input type="hidden" name="year" th:value="${status.year}">
+                <input type="hidden" name="month" th:value="${status.month}">
+                <button type="submit" class="n-btn n-sm">Undo</button>
+            </form>
+        </th:block>
+    </div>
+</div>
 </body>
 </html>

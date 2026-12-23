@@ -49,15 +49,15 @@ public class ProductCategoryController {
     static class ProductCategoryForm {
         private UUID id;
 
-        @NotBlank(message = "Kode kategori wajib diisi")
-        @Size(max = 20, message = "Kode kategori maksimal 20 karakter")
+        @NotBlank(message = "Enter a code")
+        @Size(max = 20, message = "Code: at most 20 characters")
         private String code;
 
-        @NotBlank(message = "Nama kategori wajib diisi")
-        @Size(max = 100, message = "Nama kategori maksimal 100 karakter")
+        @NotBlank(message = "Enter a name")
+        @Size(max = 100, message = "Name: at most 100 characters")
         private String name;
 
-        @Size(max = 255, message = "Deskripsi maksimal 255 karakter")
+        @Size(max = 255, message = "Description: at most 255 characters")
         private String description;
 
         private UUID parent;
@@ -132,7 +132,7 @@ public class ProductCategoryController {
         try {
             ProductCategory category = toEntity(form);
             categoryService.create(category);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Kategori produk berhasil ditambahkan");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Product category added");
             return REDIRECT_PRODUCT_CATEGORIES;
         } catch (IllegalArgumentException e) {
             if (e.getMessage().contains("Kode")) {
@@ -175,7 +175,7 @@ public class ProductCategoryController {
         try {
             ProductCategory category = toEntity(form);
             categoryService.update(id, category);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Kategori produk berhasil diubah");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Product category saved");
             return REDIRECT_PRODUCT_CATEGORIES;
         } catch (IllegalArgumentException e) {
             if (e.getMessage().contains("Kode")) {
@@ -194,7 +194,7 @@ public class ProductCategoryController {
     public String delete(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
         try {
             categoryService.delete(id);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Kategori produk berhasil dihapus");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Product category deleted");
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         }

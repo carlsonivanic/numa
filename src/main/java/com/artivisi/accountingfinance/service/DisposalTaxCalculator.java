@@ -37,10 +37,10 @@ public class DisposalTaxCalculator {
 
     public DisposalTaxEffect calculate(DisposalType type, BigDecimal proceeds, BigDecimal bookValue) {
         if (type == null) {
-            throw new IllegalArgumentException("Tipe pelepasan wajib diisi");
+            throw new IllegalArgumentException("Choose how the equipment left");
         }
         if (bookValue == null) {
-            throw new IllegalArgumentException("Nilai buku wajib diisi");
+            throw new IllegalArgumentException("The book value is required");
         }
         BigDecimal loss = bookValue.negate();
         return switch (type) {
@@ -48,40 +48,40 @@ public class DisposalTaxCalculator {
             case GIFTED -> {
                 requireNoProceeds(type, proceeds);
                 yield new DisposalTaxEffect(type, BigDecimal.ZERO, bookValue, loss, BigDecimal.ZERO, bookValue, null,
-                        "Hibah tidak menghasilkan penerimaan. Seluruh nilai buku menjadi rugi dan tidak dapat dikurangkan, "
-                                + "sehingga koreksi fiskal positif sebesar nilai buku (Pasal 9 ayat (1) huruf g UU PPh, belum diverifikasi). "
-                                + "PPN atas hibah dihitung dari harga pasar wajar yang tidak tercatat di sini "
-                                + "(Pasal 16D UU PPN, belum diverifikasi).");
+                        "A gift brings no proceeds. The full book value is a loss that you cannot deduct, "
+                                + "so the positive fiscal correction equals the book value (UU PPh art. 9(1)(g), not yet verified). "
+                                + "PPN on a gift is based on the fair market price, which is not recorded here "
+                                + "(UU PPN art. 16D, not yet verified).");
             }
             case WRITTEN_OFF -> {
                 requireNoProceeds(type, proceeds);
                 yield new DisposalTaxEffect(type, BigDecimal.ZERO, bookValue, loss, loss, BigDecimal.ZERO, null,
-                        "Nilai buku dibebankan sebagai kerugian (Pasal 11 ayat (7) UU PPh, belum diverifikasi).");
+                        "The book value is a loss (UU PPh art. 11(7), not yet verified).");
             }
             case TRANSFERRED -> {
                 requireNoProceeds(type, proceeds);
                 yield new DisposalTaxEffect(type, BigDecimal.ZERO, bookValue, loss, null, null, null,
-                        "Perlakuan fiskal pemindahan bergantung pada hubungan para pihak dan dasar pengalihan. "
-                                + "Aplikasi tidak menghitungnya; perlu ditinjau konsultan pajak.");
+                        "The tax treatment of a transfer depends on the relation of the parties and the reason for it. "
+                                + "The app does not calculate it. Ask your tax consultant.");
             }
         };
     }
 
     private DisposalTaxEffect sale(BigDecimal proceeds, BigDecimal bookValue) {
         if (proceeds == null || proceeds.signum() <= 0) {
-            throw new IllegalArgumentException("Hasil penjualan wajib diisi dan lebih dari nol");
+            throw new IllegalArgumentException("Enter the sale amount, more than zero");
         }
         BigDecimal gainLoss = proceeds.subtract(bookValue);
         BigDecimal ppn = proceeds.multiply(ppnRatePercent).divide(HUNDRED, 2, RoundingMode.HALF_UP);
         return new DisposalTaxEffect(DisposalType.SOLD, proceeds, bookValue, gainLoss, gainLoss, BigDecimal.ZERO, ppn,
-                "Selisih hasil penjualan dan nilai buku masuk penghasilan kena pajak (Pasal 4 ayat (1) huruf d UU PPh, belum diverifikasi). "
-                        + "PPN indikatif berlaku jika perusahaan PKP dan PPN masukan aset pernah dikreditkan (Pasal 16D UU PPN, belum diverifikasi); "
-                        + "kendaraan bermotor bekas punya aturan DPP tersendiri. Jurnal pelepasan tidak mencatat PPN.");
+                "The proceeds minus the book value count as taxable income (UU PPh art. 4(1)(d), not yet verified). "
+                        + "The estimated PPN applies if the company is PKP and credited the input PPN of this equipment (UU PPN art. 16D, not yet verified). "
+                        + "Used vehicles have their own DPP rule. The disposal journal does not record PPN.");
     }
 
     private void requireNoProceeds(DisposalType type, BigDecimal proceeds) {
         if (proceeds != null && proceeds.signum() != 0) {
-            throw new IllegalArgumentException("Hasil penjualan hanya untuk tipe SOLD, bukan " + type);
+            throw new IllegalArgumentException("A sale amount is only for the type SOLD, not " + type);
         }
     }
 }

@@ -82,69 +82,65 @@ class PeriodReportTest extends PlaywrightTestBase {
     }
 
     @Test
-    @DisplayName("Without a period the page offers the year's presets and asks for a period")
+    @DisplayName("Without a period the page offers the year's periods and shows this year")
     void shouldDisplayPeriodSelector() {
         navigateTo("/reports/period");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Laporan Periode");
-        assertThat(yearRow().locator("button.period-preset")).hasText(new String[] {"Tahun", "Q1", "Q2", "Q3", "Q4"});
-        assertThat(page.locator("#startDate")).hasValue("");
-        assertThat(page.locator("#endDate")).hasValue("");
-        assertThat(page.getByText("Pilih periode untuk menampilkan laporan keuangan")).isVisible();
-        assertThat(page.getByText("LAPORAN LABA RUGI")).hasCount(0);
+        assertThat(page.locator("#page-title")).hasText("Period report");
+        assertThat(page.locator("#period-select option[value^='" + YEAR + "-Q']")).hasCount(4);
+        assertThat(page.locator("#period-select option[value='" + YEAR + "']")).hasCount(1);
+        LocalDate today = LocalDate.now();
+        assertThat(page.locator("#startDate")).hasValue(today.withDayOfYear(1).toString());
+        assertThat(page.locator("#endDate")).hasValue(today.toString());
+        assertThat(page.locator("#income-statement")).isVisible();
     }
 
     @Test
-    @DisplayName("Tahun preset reports the full year's revenue and expenses without the closing journal")
+    @DisplayName("Year option reports the full year's revenue and expenses without the closing journal")
     void shouldGenerateYearlyReportViaPreset() {
         navigateTo("/reports/period");
         waitForPageLoad();
 
-        yearRow().locator("button.period-preset:text-is('Tahun')").click();
+        page.locator("#period-select").selectOption(String.valueOf(YEAR));
         waitForPageLoad();
 
         assertThat(page.locator("#startDate")).hasValue(YEAR + "-01-01");
         assertThat(page.locator("#endDate")).hasValue(YEAR + "-12-31");
         assertIncomeStatement(Map.of("4.1.01", "50.000.000"), Map.of("5.1.07", "(3.000.000)", "5.1.05", "(5.000.000)"),
-                "50.000.000", "(8.000.000)", "LABA BERSIH", "42.000.000");
-        assertThat(page.getByText("Per 31 Desember " + YEAR)).isVisible();
+                "50.000.000", "(8.000.000)", "Net profit", "42.000.000");
+        assertThat(page.getByText("Balance sheet on 31 Dec " + YEAR)).isVisible();
         assertThat(page.locator("[data-testid='total-liabilities-equity']"))
                 .hasText(page.locator("[data-testid='total-assets']").textContent());
     }
 
     @Test
-    @DisplayName("Q1 preset reports January to March")
+    @DisplayName("Q1 option reports January to March")
     void shouldGenerateQuarterlyReportViaPreset() {
         navigateTo("/reports/period");
         waitForPageLoad();
 
-        yearRow().locator("button.period-preset:text-is('Q1')").click();
+        page.locator("#period-select").selectOption(YEAR + "-Q1");
         waitForPageLoad();
 
         assertThat(page.locator("#startDate")).hasValue(YEAR + "-01-01");
         assertThat(page.locator("#endDate")).hasValue(YEAR + "-03-31");
         assertIncomeStatement(Map.of("4.1.01", "40.000.000"), Map.of("5.1.07", "(3.000.000)", "5.1.05", "(5.000.000)"),
-                "40.000.000", "(8.000.000)", "LABA BERSIH", "32.000.000");
+                "40.000.000", "(8.000.000)", "Net profit", "32.000.000");
     }
 
     @Test
-    @DisplayName("Month toggle reveals the months; Jan reports January only")
+    @DisplayName("The January option reports January only")
     void shouldGenerateMonthlyReportViaPreset() {
         navigateTo("/reports/period");
         waitForPageLoad();
-        Locator months = page.locator("#months-" + YEAR);
-        assertThat(months).isHidden();
-
-        yearRow().locator("button.month-toggle").click();
-        assertThat(months).isVisible();
-        months.locator("button.period-preset:text-is('Jan')").click();
+        page.locator("#period-select").selectOption(YEAR + "-01");
         waitForPageLoad();
 
         assertThat(page.locator("#startDate")).hasValue(YEAR + "-01-01");
         assertThat(page.locator("#endDate")).hasValue(YEAR + "-01-31");
         assertIncomeStatement(Map.of("4.1.01", "40.000.000"), Map.of("5.1.07", "(3.000.000)"),
-                "40.000.000", "(3.000.000)", "LABA BERSIH", "37.000.000");
+                "40.000.000", "(3.000.000)", "Net profit", "37.000.000");
     }
 
     @Test
@@ -153,15 +149,16 @@ class PeriodReportTest extends PlaywrightTestBase {
         navigateTo("/reports/period");
         waitForPageLoad();
 
+        page.locator("#period-select").selectOption("custom");
         page.locator("#startDate").fill(YEAR + "-02-01");
         page.locator("#endDate").fill(YEAR + "-02-28");
         page.locator("#btn-generate").click();
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/reports/period?startDate=" + YEAR + "-02-01&endDate=" + YEAR + "-02-28");
-        assertThat(page.getByText("Tidak ada pendapatan")).isVisible();
+        assertThat(page.getByText("No revenue")).isVisible();
         assertIncomeStatement(Map.of(), Map.of("5.1.05", "(5.000.000)"),
-                "0", "(5.000.000)", "RUGI BERSIH", "-5.000.000");
+                "0", "(5.000.000)", "Net loss", "\u22125.000.000");
     }
 
     @Test
@@ -170,23 +167,19 @@ class PeriodReportTest extends PlaywrightTestBase {
         navigateTo("/reports/period?startDate=" + YEAR + "-06-01&endDate=" + YEAR + "-06-30");
         waitForPageLoad();
 
-        assertThat(page.getByText("Tidak ada pendapatan")).isVisible();
-        assertThat(page.getByText("Tidak ada beban")).isVisible();
-        assertIncomeStatement(Map.of(), Map.of(), "0", "(0)", "LABA BERSIH", "0");
-    }
-
-    private Locator yearRow() {
-        return page.locator("div.flex:has(> span.text-xs:text-is('" + YEAR + "'))");
+        assertThat(page.getByText("No revenue")).isVisible();
+        assertThat(page.getByText("No expenses")).isVisible();
+        assertIncomeStatement(Map.of(), Map.of(), "0", "(0)", "Net profit", "0");
     }
 
     private void assertIncomeStatement(Map<String, String> revenue, Map<String, String> expense,
                                        String totalRevenue, String totalExpense, String label, String net) {
         assertThat(page.locator("[data-testid^='revenue-']")).hasCount(revenue.size());
         revenue.forEach((code, amount) ->
-                assertThat(page.locator("[data-testid='revenue-" + code + "'] span.font-mono")).hasText(amount));
+                assertThat(page.locator("[data-testid='revenue-" + code + "'] dd.num")).hasText(amount));
         assertThat(page.locator("[data-testid^='expense-']")).hasCount(expense.size());
         expense.forEach((code, amount) ->
-                assertThat(page.locator("[data-testid='expense-" + code + "'] span.font-mono")).hasText(amount));
+                assertThat(page.locator("[data-testid='expense-" + code + "'] dd.num")).hasText(amount));
         assertThat(page.locator("[data-testid='total-revenue']")).hasText(totalRevenue);
         assertThat(page.locator("[data-testid='total-expense']")).hasText(totalExpense);
         assertThat(page.locator("[data-testid='net-income-label']")).hasText(label);

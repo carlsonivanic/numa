@@ -15,7 +15,6 @@ public class IncomeStatementPage {
 
     // Locators - using IDs only
     private static final String PAGE_TITLE = "#page-title";
-    private static final String REPORT_TITLE = "#report-title";
     private static final String REPORT_PERIOD = "#report-period";
     private static final String START_DATE = "#startDate";
     private static final String END_DATE = "#endDate";
@@ -66,6 +65,7 @@ public class IncomeStatementPage {
      * Fill date range and generate report.
      */
     public IncomeStatementPage generateReport(String startDate, String endDate) {
+        page.locator("#period-select").selectOption("custom");
         page.locator(START_DATE).fill(startDate);
         page.locator(END_DATE).fill(endDate);
         page.locator(BTN_GENERATE).click();
@@ -77,18 +77,13 @@ public class IncomeStatementPage {
      * Verify page title.
      */
     public IncomeStatementPage verifyPageTitle() {
-        assertThat(page.locator(PAGE_TITLE)).containsText("Laba Rugi");
+        assertThat(page.locator(PAGE_TITLE)).containsText("Income statement");
         return this;
     }
 
     /**
      * Verify report title.
      */
-    public IncomeStatementPage verifyReportTitle() {
-        assertThat(page.locator(REPORT_TITLE)).containsText("LAPORAN LABA RUGI");
-        return this;
-    }
-
     /**
      * Verify revenue section is visible.
      */
@@ -162,7 +157,7 @@ public class IncomeStatementPage {
      * Verify profit status shows profit (laba).
      */
     public IncomeStatementPage verifyProfitStatus() {
-        assertThat(page.locator(PROFIT_STATUS)).containsText("laba");
+        assertThat(page.locator(PROFIT_STATUS)).containsText("profit");
         return this;
     }
 

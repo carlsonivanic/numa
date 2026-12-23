@@ -101,6 +101,7 @@ public class TransactionDetailPage {
      */
     public TransactionDetailPage clickPost() {
         page.locator(BTN_POST).click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         page.waitForLoadState();
         return this;
     }

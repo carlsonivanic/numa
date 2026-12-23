@@ -30,6 +30,8 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Locale;
+import java.time.format.DateTimeFormatter;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -124,17 +126,18 @@ class TaxExportFunctionalTest extends PlaywrightTestBase {
     }
 
     @Test
-    @DisplayName("Without parameters the page shows the current month, selectable among the last 24 months, and links its downloads")
-    void shouldDefaultToCurrentMonth() {
+    @DisplayName("Without parameters the page shows the last month (the one due now), selectable among the last 24 months, and links its downloads")
+    void shouldDefaultToLastMonth() {
         navigateTo("/reports/tax-export");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Export Data Pajak untuk Coretax");
+        assertThat(page.locator("#page-title")).hasText("Coretax export");
         YearMonth current = YearMonth.now();
         List<String> expected = new ArrayList<>();
         for (int i = 0; i < 24; i++) {
             expected.add(current.minusMonths(i).toString());
         }
+        current = current.minusMonths(1);
         assertThat(page.locator("#startMonth option").evaluateAll("os => os.map(o => o.value)")).isEqualTo(expected);
         assertThat(page.locator("#endMonth option").evaluateAll("os => os.map(o => o.value)")).isEqualTo(expected);
         assertThat(page.locator("#startMonth")).hasValue(current.toString());
@@ -155,18 +158,17 @@ class TaxExportFunctionalTest extends PlaywrightTestBase {
 
         assertThat(page.locator("#startMonth")).hasValue(MARCH);
         assertThat(page.locator("#endMonth")).hasValue(APRIL);
-        assertThat(page.locator("#period-start")).hasText("01 Maret " + YEAR);
-        assertThat(page.locator("#period-end")).hasText("30 April " + YEAR);
-        assertStatistics("2 faktur", "3.080.000", "1 faktur", "330.000", "2 bupot", "170.000");
+        assertThat(page.locator("#period-start")).hasText("1 Mar " + YEAR);
+        assertThat(page.locator("#period-end")).hasText("30 Apr " + YEAR);
+        assertStatistics("2 faktur", "Rp 3.080.000", "1 faktur", "Rp 330.000", "2 bupot", "Rp 170.000");
 
         page.locator("#endMonth").selectOption(MARCH);
-        page.locator("button:has-text('Tampilkan')").click();
         page.waitForURL(url -> url.endsWith("/reports/tax-export?startMonth=" + MARCH + "&endMonth=" + MARCH));
         waitForPageLoad();
 
         assertThat(page.locator("#endMonth")).hasValue(MARCH);
-        assertThat(page.locator("#period-end")).hasText("31 Maret " + YEAR);
-        assertStatistics("1 faktur", "2.200.000", "1 faktur", "330.000", "1 bupot", "120.000");
+        assertThat(page.locator("#period-end")).hasText("31 Mar " + YEAR);
+        assertStatistics("1 faktur", "Rp 2.200.000", "1 faktur", "Rp 330.000", "1 bupot", "Rp 120.000");
         for (String type : List.of("efaktur-keluaran", "efaktur-masukan", "bupot-unifikasi")) {
             assertThat(page.locator("#btn-download-" + type)).hasAttribute("href",
                     "/reports/tax-export/" + type + "?startMonth=" + MARCH + "&endMonth=" + MARCH);
@@ -198,24 +200,20 @@ class TaxExportFunctionalTest extends PlaywrightTestBase {
         navigateTo("/reports/tax-export?startMonth=" + YEAR + "-06&endMonth=" + YEAR + "-06");
         waitForPageLoad();
 
-        assertStatistics("0 faktur", "0", "0 faktur", "0", "0 bupot", "0");
+        assertStatistics("0 faktur", "Rp 0", "0 faktur", "Rp 0", "0 bupot", "Rp 0");
         for (String type : List.of("efaktur-keluaran", "efaktur-masukan", "bupot-unifikasi")) {
             assertThat(page.locator("#btn-download-" + type)).hasClass(Pattern.compile(".*pointer-events-none.*"));
         }
     }
 
     @Test
-    @DisplayName("Sidebar opens the page with its menu entry highlighted; page links to company settings and the DJP converter")
+    @DisplayName("Page links to company settings and the DJP converter")
     void shouldNavigateAndLinkRelatedPages() {
-        navigateTo("/dashboard");
+        navigateTo("/reports/tax-export");
         waitForPageLoad();
-        page.locator("#nav-group-laporan").click();
-        page.locator("#nav-tax-export").click();
-        page.waitForURL(url -> url.endsWith("/reports/tax-export"));
 
-        assertThat(page.locator("#page-title")).hasText("Export Data Pajak untuk Coretax");
-        assertThat(page.locator("#nav-tax-export")).hasClass(Pattern.compile(".*bg-primary-600.*"));
-        assertThat(page.locator("main a[href='/settings/company']")).hasText("Pengaturan Perusahaan");
+        assertThat(page.locator("#page-title")).hasText("Coretax export");
+        assertThat(page.locator("main a[href='/preferences/company']")).hasText("Company settings");
         String converter = "https://www.pajak.go.id/reformdjp/coretax/template-xml-dan-converter-excel-ke-xml";
         assertThat(page.locator("main a[href='" + converter + "']")).hasCount(2);
         for (int i = 0; i < 2; i++) {
@@ -251,9 +249,7 @@ class TaxExportFunctionalTest extends PlaywrightTestBase {
     }
 
     private static String dayMonthYear(LocalDate date) {
-        String[] months = {"Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus",
-                "September", "Oktober", "November", "Desember"};
-        return String.format("%02d %s %d", date.getDayOfMonth(), months[date.getMonthValue() - 1], date.getYear());
+        return DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH).format(date);
     }
 
     private record Line(String accountCode, BigDecimal debit, BigDecimal credit) {}

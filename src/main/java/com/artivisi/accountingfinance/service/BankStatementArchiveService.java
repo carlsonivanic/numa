@@ -88,15 +88,15 @@ public class BankStatementArchiveService {
     public BankStatementArchive archive(UUID bankAccountId, YearMonth month, MultipartFile file, String username,
                                         LocalDate today) throws IOException {
         CompanyBankAccount account = bankAccountRepository.findById(bankAccountId)
-                .orElseThrow(() -> new EntityNotFoundException("Rekening bank tidak ditemukan: " + bankAccountId));
+                .orElseThrow(() -> new EntityNotFoundException("Bank account not found: " + bankAccountId));
         if (month == null) {
-            throw new IllegalArgumentException("Bulan rekening koran wajib diisi");
+            throw new IllegalArgumentException("Enter the statement month");
         }
         if (!month.atEndOfMonth().isBefore(today)) {
-            throw new IllegalArgumentException("Rekening koran " + month + " belum dapat diarsipkan: bulan belum berakhir");
+            throw new IllegalArgumentException("You cannot archive statement " + month + " yet: the month has not ended");
         }
         if (file == null || file.isEmpty()) {
-            throw new IllegalArgumentException("File rekening koran wajib diunggah");
+            throw new IllegalArgumentException("Upload the statement file");
         }
         LocalDate period = month.atDay(1);
         Optional<BankStatementArchive> current = archiveRepository
@@ -124,10 +124,10 @@ public class BankStatementArchiveService {
     @Transactional(rollbackFor = IOException.class)
     public void delete(UUID archiveId, LocalDate today) throws IOException {
         BankStatementArchive archive = archiveRepository.findById(archiveId)
-                .orElseThrow(() -> new EntityNotFoundException("Arsip rekening koran tidak ditemukan: " + archiveId));
+                .orElseThrow(() -> new EntityNotFoundException("Archived statement not found: " + archiveId));
         if (archive.isRetainedOn(today)) {
-            throw new IllegalStateException("Rekening koran " + archive.getYearMonth() + " wajib disimpan sampai "
-                    + archive.getRetentionUntil() + "; tidak dapat dihapus sebelum tanggal tersebut");
+            throw new IllegalStateException("Statement " + archive.getYearMonth() + " must be kept until "
+                    + archive.getRetentionUntil() + "; you cannot delete it before that date");
         }
         UUID documentId = archive.getDocument().getId();
         archiveRepository.delete(archive);
@@ -143,7 +143,7 @@ public class BankStatementArchiveService {
     /** Months that should have a statement by {@code asOf} and have none, oldest first per account. */
     public List<MissingStatement> missingStatements(LocalDate asOf, int graceDays) {
         if (graceDays < 0) {
-            throw new IllegalArgumentException("Tenggang hari tidak boleh negatif");
+            throw new IllegalArgumentException("Grace days cannot be negative");
         }
         YearMonth lastDue = lastDueMonth(asOf, graceDays);
         List<MissingStatement> missing = new ArrayList<>();
@@ -192,7 +192,7 @@ public class BankStatementArchiveService {
 
     private static YearMonth lastDueMonth(LocalDate asOf, int graceDays) {
         if (asOf == null) {
-            throw new IllegalArgumentException("Tanggal acuan wajib diisi");
+            throw new IllegalArgumentException("Enter the reference date");
         }
         YearMonth month = YearMonth.from(asOf);
         while (!month.atEndOfMonth().plusDays(graceDays).isBefore(asOf)) {

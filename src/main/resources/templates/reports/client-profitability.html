@@ -1,149 +1,70 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/main :: layout('Profitabilitas Klien', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
-<head>
-    <title>Profitabilitas Klien</title>
-</head>
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout('Profit per customer', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
+<head><title>Profit per customer</title></head>
 <body>
-    <h1 id="page-title">Profitabilitas Klien</h1>
+    <div id="page-head" class="n-head">
+        <a data-back class="n-back" th:href="@{/reports}"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg>All reports</a>
+        <h1 id="page-title">Profit per customer</h1>
+        <nav th:replace="~{fragments/tool-tabs :: customers('profit')}"></nav>
+    </div>
 
-    <section id="client-profitability-content" class="h-full flex flex-col overflow-y-auto">
-        <div class="max-w-4xl">
-            <!-- Breadcrumb -->
-            <nav class="flex items-center space-x-2 text-sm text-gray-500 mb-6">
-                <a th:href="@{/reports}" class="hover:text-primary-600 transition-colors">Laporan</a>
-                <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-                <span class="text-gray-900">Profitabilitas Klien</span>
-            </nav>
+    <section id="client-profitability-content" class="n-stack n-narrow">
+        <form th:action="@{/reports/client-profitability}" method="get" class="n-stack">
+            <label class="n-field md:max-w-sm"><span class="n-label">Customer</span>
+                <select id="clientId" name="clientId" class="n-select" data-autosubmit>
+                    <option value="">Choose a customer</option>
+                    <option th:each="client : ${clients}" th:value="${client.id}" th:text="${client.code + ' - ' + client.name}"
+                            th:selected="${client.id.equals(selectedClientId)}">Customer</option>
+                </select>
+            </label>
+            <th:block th:replace="~{fragments/kit :: period('range')}"></th:block>
+        </form>
 
-            <!-- Filter Section -->
-            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6">
-                <form th:action="@{/reports/client-profitability}" method="get" class="space-y-3">
-                    <div class="flex-1 min-w-[200px]">
-                        <label for="clientId" class="block text-sm font-medium text-gray-700 mb-1">Klien</label>
-                        <select id="clientId" name="clientId"
-                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-sm">
-                            <option value="">-- Pilih Klien --</option>
-                            <th:block th:each="client : ${clients}">
-                                <option th:value="${client.id}"
-                                        th:text="${client.code + ' - ' + client.name}"
-                                        th:selected="${selectedClientId != null and selectedClientId.equals(client.id)}">Client</option>
-                            </th:block>
-                        </select>
-                    </div>
-                    <div th:replace="~{reports/fragments/period-selector :: period-selector('range')}"></div>
-                </form>
+        <div id="no-client-selected" class="n-group" th:if="${selectedClientId == null}">
+            <th:block th:replace="~{fragments/kit :: empty(${clients.isEmpty()} ? 'No customers yet' : 'Choose a customer to see the profit', null, null, null)}"></th:block>
+        </div>
+        <th:block th:if="${report != null}">
+            <div id="client-summary">
+                <h2 id="client-name" class="text-section font-semibold" th:text="${report.client.name}">Customer</h2>
+                <p class="text-caption text-muted"><span id="client-code" th:text="${report.client.code}">CODE</span> · <span th:text="|${@ui.date(startDate)} to ${@ui.date(endDate)}|">Period</span></p>
             </div>
-
-            <!-- No Client Selected Message -->
-            <div id="no-client-selected" th:if="${selectedClientId == null}" class="bg-white rounded-lg shadow-sm border border-gray-200 p-8 text-center">
-                <svg aria-hidden="true" class="w-16 h-16 mx-auto text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
-                </svg>
-                <p class="text-gray-500">Pilih klien untuk melihat laporan profitabilitas</p>
+            <div id="summary-cards" class="n-group n-stats max-md:!grid-flow-row max-md:divide-y max-md:divide-line max-md:[&>.n-stat]:!border-l-0 max-md:[&>.n-stat]:flex max-md:[&>.n-stat]:items-baseline max-md:[&>.n-stat]:justify-between max-md:[&>.n-stat]:gap-3">
+                <div class="n-stat"><span>Revenue</span><span id="total-revenue" th:text="${@ui.money(report.totalRevenue)}">0</span></div>
+                <div class="n-stat"><span>Profit</span><span id="total-profit" th:classappend="${report.totalProfit.signum() < 0} ? 'text-bad'" th:text="${@ui.money(report.totalProfit)}">0</span></div>
+                <div class="n-stat"><span>Margin</span><span id="overall-margin" th:classappend="${report.overallMargin.signum() < 0} ? 'text-bad'" th:text="|${report.overallMargin}%|">0%</span></div>
+                <div class="n-stat"><span>Projects</span><span id="project-count" th:text="${report.projects.size()}">0</span></div>
             </div>
-
-            <!-- Report Content -->
-            <th:block th:if="${report != null}">
-                <!-- Client Summary -->
-                <div id="client-summary" class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <h3 id="client-name" class="text-lg font-semibold text-gray-900" th:text="${report.client.name}">Client Name</h3>
-                            <p id="client-code" class="text-sm text-gray-500" th:text="${report.client.code}">CLI-001</p>
-                        </div>
-                        <div class="text-right">
-                            <p class="text-sm text-gray-500">Margin Keseluruhan</p>
-                            <p id="overall-margin" class="text-2xl font-bold"
-                               th:classappend="${report.overallMargin.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'text-accent-600' : 'text-red-600'"
-                               th:text="${report.overallMargin + '%'}">0%</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Summary Cards -->
-                <div id="summary-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
-                        <p class="text-sm text-gray-500">Total Pendapatan</p>
-                        <p id="total-revenue" class="text-xl font-bold font-mono text-gray-900" th:text="${#numbers.formatDecimal(report.totalRevenue, 1, 'POINT', 0, 'COMMA')}">0</p>
-                    </div>
-                    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
-                        <p class="text-sm text-gray-500">Total Laba</p>
-                        <p id="total-profit" class="text-xl font-bold font-mono"
-                           th:classappend="${report.totalProfit.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'text-accent-600' : 'text-red-600'"
-                           th:text="${#numbers.formatDecimal(report.totalProfit, 1, 'POINT', 0, 'COMMA')}">0</p>
-                    </div>
-                    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
-                        <p class="text-sm text-gray-500">Jumlah Proyek</p>
-                        <p id="project-count" class="text-xl font-bold text-gray-900" th:text="${#lists.size(report.projects)}">0</p>
-                    </div>
-                </div>
-
-                <!-- Projects Table -->
-                <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-                    <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
-                        <h2 class="text-lg font-bold text-gray-900">Profitabilitas per Proyek</h2>
-                        <p class="text-sm text-gray-500 mt-1"
-                           th:text="'Periode: ' + ${#temporals.format(startDate, 'd MMMM yyyy')} + ' - ' + ${#temporals.format(endDate, 'd MMMM yyyy')}">
-                            Periode: 1 Jan - 31 Dec 2025
-                        </p>
-                    </div>
-
-                    <div th:if="${report.projects.isEmpty()}" class="p-8 text-center">
-                        <p class="text-gray-500">Tidak ada data proyek untuk periode ini</p>
-                    </div>
-
-                    <table id="projects-table" th:if="${!report.projects.isEmpty()}" class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Proyek</th>
-                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Pendapatan</th>
-                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Laba</th>
-                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Margin</th>
-                            </tr>
-                        </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
-                            <tr th:each="prj : ${report.projects}" class="project-row hover:bg-gray-50">
-                                <td class="px-6 py-4">
-                                    <div class="text-sm font-medium text-gray-900" th:text="${prj.project.name}">Project Name</div>
-                                    <div class="text-xs text-gray-500" th:text="${prj.project.code}">PRJ-001</div>
-                                </td>
-                                <td class="px-6 py-4 text-right">
-                                    <span class="text-sm font-mono" th:text="${#numbers.formatDecimal(prj.revenue, 1, 'POINT', 0, 'COMMA')}">0</span>
-                                </td>
-                                <td class="px-6 py-4 text-right">
-                                    <span class="text-sm font-mono"
-                                          th:classappend="${prj.profit.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'text-accent-600' : 'text-red-600'"
-                                          th:text="${#numbers.formatDecimal(prj.profit, 1, 'POINT', 0, 'COMMA')}">0</span>
-                                </td>
-                                <td class="px-6 py-4 text-right">
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"
-                                          th:classappend="${prj.profitMargin.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'bg-accent-100 text-accent-800' : 'bg-red-100 text-red-800'"
-                                          th:text="${prj.profitMargin + '%'}">0%</span>
-                                </td>
+            <div class="n-section">
+                <h2>Profit per project</h2>
+                <div class="n-group">
+                    <p class="n-pad text-center text-muted" th:if="${report.projects.isEmpty()}">No project data in this period</p>
+                    <table id="projects-table" class="n-table" th:if="${!report.projects.isEmpty()}" aria-label="Profit per project">
+                        <thead><tr><th scope="col">Project</th><th scope="col" class="n-num">Revenue</th><th scope="col" class="n-num">Profit</th><th scope="col" class="n-num">Margin</th></tr></thead>
+                        <tbody>
+                            <tr th:each="prj : ${report.projects}" class="project-row">
+                                <td data-slot="title" class="!whitespace-normal"><div th:text="${prj.project.name}">Project</div><div class="text-caption font-normal text-muted" th:text="${prj.project.code}">CODE</div></td>
+                                <td data-slot="value" class="n-num" th:text="${@ui.number(prj.revenue)}">0</td>
+                                <td class="n-num" th:classappend="${prj.profit.signum() < 0} ? 'text-bad'" th:text="${@ui.number(prj.profit)}">0</td>
+                                <td class="n-num" th:text="|${prj.profitMargin}%|">0%</td>
+                                <td data-slot="sub" class="n-phone-only !whitespace-normal" th:text="|Profit ${@ui.money(prj.profit)} · margin ${prj.profitMargin}%|"></td>
                             </tr>
                         </tbody>
-                        <tfoot class="bg-gray-50">
+                        <tfoot>
                             <tr>
-                                <td class="px-6 py-4 font-semibold text-gray-900">Total</td>
-                                <td class="px-6 py-4 text-right font-semibold font-mono" th:text="${#numbers.formatDecimal(report.totalRevenue, 1, 'POINT', 0, 'COMMA')}">0</td>
-                                <td class="px-6 py-4 text-right font-semibold font-mono"
-                                    th:classappend="${report.totalProfit.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'text-accent-600' : 'text-red-600'"
-                                    th:text="${#numbers.formatDecimal(report.totalProfit, 1, 'POINT', 0, 'COMMA')}">0</td>
-                                <td class="px-6 py-4 text-right">
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold"
-                                          th:classappend="${report.overallMargin.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'bg-accent-100 text-accent-800' : 'bg-red-100 text-red-800'"
-                                          th:text="${report.overallMargin + '%'}">0%</span>
-                                </td>
+                                <td data-slot="title">Total</td>
+                                <td data-slot="value" class="n-num" th:text="${@ui.number(report.totalRevenue)}">0</td>
+                                <td class="n-num" th:text="${@ui.number(report.totalProfit)}">0</td>
+                                <td class="n-num" th:text="|${report.overallMargin}%|">0%</td>
+                                <td data-slot="sub" class="n-phone-only !whitespace-normal" th:text="|Profit ${@ui.money(report.totalProfit)} · margin ${report.overallMargin}%|"></td>
                             </tr>
                         </tfoot>
                     </table>
                 </div>
-            </th:block>
-        </div>
+            </div>
+        </th:block>
     </section>
 </body>
 </html>

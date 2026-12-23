@@ -129,7 +129,7 @@ class PayrollBonusFunctionalTest extends PlaywrightTestBase {
         navigateTo("/payroll/reconciliation?year=2014");
         waitForPageLoad();
         Locator february = page.locator("[data-testid='period-2014-02']");
-        assertThat(february.locator("[data-testid='result']")).hasText("Payroll belum diposting");
+        assertThat(february.locator("[data-testid='result']")).hasText("Payroll not posted");
         assertThat(february.locator("[data-testid='ledger-outside']")).hasText("0");
         assertThat(page.locator("[data-testid='outside-2014-02']")).containsText(description);
 
@@ -144,12 +144,12 @@ class PayrollBonusFunctionalTest extends PlaywrightTestBase {
         navigateTo("/payroll/reconciliation?year=2014");
         waitForPageLoad();
         february = page.locator("[data-testid='period-2014-02']");
-        assertThat(february.locator("[data-testid='ledger-outside']")).hasText("7,000,000");
-        assertThat(february.locator("[data-testid='difference']")).hasText("7,000,000");
+        assertThat(february.locator("[data-testid='ledger-outside']")).hasText("7.000.000");
+        assertThat(february.locator("[data-testid='difference']")).hasText("7.000.000");
     }
 
     @Test
-    @DisplayName("Journal on a non-salary account shows no warning; sidebar opens the reconciliation page; posted run matches")
+    @DisplayName("Journal on a non-salary account shows no warning; posted run matches")
     void noWarningAndMatchedRun() {
         PayrollRun run = payrollService.createPayrollRun(YearMonth.of(2014, 3));
         payrollService.calculatePayroll(run.getId(), BASE, 1);
@@ -165,7 +165,7 @@ class PayrollBonusFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/transactions/" + other);
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Detail Transaksi");
+        assertThat(page.locator("#page-title")).hasText("Entry");
         assertThat(page.locator("[data-testid='salary-warning']")).hasCount(0);
 
         Transaction journal = posted.getTransaction();
@@ -175,18 +175,11 @@ class PayrollBonusFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/payroll/reconciliation?year=2014");
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Rekonsiliasi Gaji");
+        assertThat(page.locator("#page-title")).hasText("Payroll reconciliation");
         Locator march = page.locator("[data-testid='period-2014-03']");
-        assertThat(march.locator("[data-testid='result']")).hasText("Sesuai");
+        assertThat(march.locator("[data-testid='result']")).hasText("Matched");
         assertThat(march.locator("[data-testid='difference']")).hasText("0");
-        assertThat(page.locator("[data-testid='period-2014-12'] [data-testid='result']")).hasText("Tidak ada aktivitas");
-
-        navigateTo("/payroll");
-        waitForPageLoad();
-        page.locator("#nav-group-payroll").click();
-        page.locator("#nav-payroll-reconciliation").click();
-        waitForPageLoad();
-        assertThat(page).hasURL(baseUrl() + "/payroll/reconciliation");
+        assertThat(page.locator("[data-testid='period-2014-12'] [data-testid='result']")).hasText("No activity");
     }
 
     private void addAddition(Employee employee, String type, String amount, String description) {
@@ -203,7 +196,7 @@ class PayrollBonusFunctionalTest extends PlaywrightTestBase {
         input.click();
         input.fill(code);
         page.locator("[data-testid='journal-line-" + line + "'] [data-testid='account-picker-result']")
-                .filter(new Locator.FilterOptions().setHasText(Pattern.compile("^\\s*" + code.replace(".", "\\.") + "\\s+—")))
+                .filter(new Locator.FilterOptions().setHas(page.locator("span:text-is('" + code + "')")))
                 .click();
     }
 }

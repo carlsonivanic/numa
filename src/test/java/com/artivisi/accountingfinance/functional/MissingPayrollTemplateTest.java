@@ -51,7 +51,7 @@ class MissingPayrollTemplateTest extends PlaywrightTestBase {
         assertThat(page.locator("[data-testid='reconciliation-not-configured']")).containsText("template payroll tidak ditemukan");
 
         assertThat(page.navigate(baseUrl() + "/reports/self-test?year=2010").status()).isEqualTo(200);
-        assertThat(page.locator("body")).containsText("Belum dikonfigurasi");
+        assertThat(page.locator("body")).containsText("Not set up");
 
         assertThat(page.navigate(baseUrl() + "/tax-audit?year=2010").status()).isEqualTo(200);
         assertThat(page.locator("[data-testid='tax-audit-payroll-not-configured']")).isVisible();

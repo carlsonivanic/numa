@@ -60,7 +60,7 @@ class SalaryComponentControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/salary-components");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Komponen Gaji");
+        assertThat(page.locator("#page-title")).hasText("Salary components");
         assertThat(page.locator("#btn-new-component")).hasAttribute("href", "/salary-components/new");
         assertThat(page.locator("#filter-type")).hasValue("");
         assertThat(page.locator("#filter-active")).hasValue("");
@@ -71,25 +71,25 @@ class SalaryComponentControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(componentRow("GAPOK")).hasCount(1);
         Locator cells = componentRow("GAPOK").locator("td");
         assertThat(cells.nth(1).locator("div.font-medium")).hasText("Gaji Pokok");
-        assertThat(cells.nth(1).locator("div.text-gray-500")).hasText("Gaji pokok bulanan karyawan");
-        assertThat(cells.nth(2)).hasText("Pendapatan");
+        assertThat(cells.nth(1).locator("div.text-muted")).hasText("Gaji pokok bulanan karyawan");
+        assertThat(cells.nth(2)).hasText("Earning");
         assertThat(cells.nth(3)).hasText("-");
-        assertThat(cells.nth(4)).hasText("Aktif");
-        assertThat(cells.nth(5).locator("a:text-is('Lihat')")).hasAttribute("href", "/salary-components/" + gapok.getId());
+        assertThat(cells.nth(4)).hasText("Active");
+        assertThat(cells.nth(5).locator("a:text-is('View')")).hasAttribute("href", "/salary-components/" + gapok.getId());
 
         search("TJ-TRANS");
         assertThat(componentRow("TJ-TRANS")).hasCount(1);
-        assertThat(componentRow("TJ-TRANS").locator("td").nth(3)).hasText("Rp 500,000");
+        assertThat(componentRow("TJ-TRANS").locator("td").nth(3)).hasText("Rp\u00a0500.000");
 
         search("BPJS-KES-P");
         assertThat(componentRow("BPJS-KES-P")).hasCount(1);
-        assertThat(componentRow("BPJS-KES-P").locator("td").nth(2)).hasText("Kontribusi Perusahaan");
-        assertThat(componentRow("BPJS-KES-P").locator("td").nth(3)).hasText("4.00%");
+        assertThat(componentRow("BPJS-KES-P").locator("td").nth(2)).hasText("Company contribution");
+        assertThat(componentRow("BPJS-KES-P").locator("td").nth(3)).hasText("4,00%");
 
         search("BPJS-JHT-K");
         assertThat(componentRow("BPJS-JHT-K")).hasCount(1);
-        assertThat(componentRow("BPJS-JHT-K").locator("td").nth(2)).hasText("Potongan");
-        assertThat(componentRow("BPJS-JHT-K").locator("td").nth(3)).hasText("2.00%");
+        assertThat(componentRow("BPJS-JHT-K").locator("td").nth(2)).hasText("Deduction");
+        assertThat(componentRow("BPJS-JHT-K").locator("td").nth(3)).hasText("2,00%");
     }
 
     @Test
@@ -109,11 +109,11 @@ class SalaryComponentControllerFunctionalTest extends PlaywrightTestBase {
 
         page.locator("#filter-type").selectOption("DEDUCTION");
         assertThat(componentRows()).hasCount(1);
-        assertThat(componentRow(deduction.getCode()).locator("td").nth(2)).hasText("Potongan");
+        assertThat(componentRow(deduction.getCode()).locator("td").nth(2)).hasText("Deduction");
 
         page.locator("#filter-type").selectOption("COMPANY_CONTRIBUTION");
         assertThat(componentRows()).hasCount(1);
-        assertThat(componentRow(contribution.getCode()).locator("td").nth(4)).hasText("Nonaktif");
+        assertThat(componentRow(contribution.getCode()).locator("td").nth(4)).hasText("Inactive");
 
         page.locator("#filter-type").selectOption("");
         assertThat(componentRows()).hasCount(3);
@@ -150,7 +150,7 @@ class SalaryComponentControllerFunctionalTest extends PlaywrightTestBase {
 
         search("tidak-ada-" + token);
         assertThat(componentRows()).hasCount(1);
-        assertThat(componentRows().first()).hasText("Tidak ada data komponen gaji");
+        assertThat(componentRows().first()).hasText("No salary components found");
     }
 
     @Test
@@ -163,7 +163,7 @@ class SalaryComponentControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertEquals(baseUrl() + "/salary-components/new", page.url());
-        assertThat(page.locator("#page-title")).hasText("Komponen Gaji Baru");
+        assertThat(page.locator("#page-title")).hasText("New salary component");
         assertThat(form()).hasAttribute("action", "/salary-components/new");
         for (String field : new String[]{"code", "name", "description", "defaultAmount", "defaultRate", "displayOrder"}) {
             assertThat(page.locator("#" + field)).hasValue("");
@@ -182,7 +182,7 @@ class SalaryComponentControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("[data-testid='radio-fixed']").check();
         assertThat(page.locator("[data-testid='amount-input-container']")).isVisible();
         assertThat(page.locator("[data-testid='percentage-input-container']")).isHidden();
-        assertThat(form().locator("a:text-is('Batal')")).hasAttribute("href", "/salary-components");
+        assertThat(form().locator("a:text-is('Cancel')")).hasAttribute("href", "/salary-components");
         takeManualScreenshot("salary-components-form");
     }
 
@@ -205,7 +205,7 @@ class SalaryComponentControllerFunctionalTest extends PlaywrightTestBase {
         SalaryComponent saved = componentRepository.findByCode(code)
                 .orElseThrow(() -> new AssertionError("Component not persisted: " + code));
         assertEquals(baseUrl() + "/salary-components/" + saved.getId(), page.url());
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Komponen gaji berhasil ditambahkan");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Salary component added");
         assertEquals(name, saved.getName());
         assertEquals("Pulsa dan internet bulanan", saved.getDescription());
         assertEquals(SalaryComponentType.EARNING, saved.getComponentType());
@@ -220,15 +220,15 @@ class SalaryComponentControllerFunctionalTest extends PlaywrightTestBase {
 
         assertThat(page.locator("[data-testid='component-name']")).hasText(name);
         assertThat(page.locator("[data-testid='component-code']")).hasText(code);
-        assertThat(page.locator("[data-testid='component-type']")).hasText("Pendapatan");
-        assertThat(page.locator("[data-testid='active-status']")).hasText("Aktif");
-        assertThat(page.locator("[data-testid='value-type']")).hasText("Nominal Tetap");
-        assertThat(page.locator("[data-testid='default-amount']")).hasText("Rp 750,000");
+        assertThat(page.locator("[data-testid='component-type']")).hasText("Earning");
+        assertThat(page.locator("[data-testid='active-status']")).hasText("Active");
+        assertThat(page.locator("[data-testid='value-type']")).hasText("Fixed amount");
+        assertThat(page.locator("[data-testid='default-amount']")).hasText("Rp\u00a0750.000");
         assertThat(page.locator("[data-testid='default-rate']")).hasCount(0);
-        assertThat(page.locator("[data-testid='is-taxable']")).hasText("Ya (PPh 21)");
+        assertThat(page.locator("[data-testid='is-taxable']")).hasText("Yes (PPh 21)");
         assertThat(page.locator("[data-testid='bpjs-category']")).hasText("-");
-        assertThat(infoValue("Deskripsi")).hasText("Pulsa dan internet bulanan");
-        assertThat(infoValue("Urutan Tampil")).hasText("35");
+        assertThat(infoValue("Description")).hasText("Pulsa dan internet bulanan");
+        assertThat(infoValue("Display order")).hasText("35");
     }
 
     @Test
@@ -259,11 +259,11 @@ class SalaryComponentControllerFunctionalTest extends PlaywrightTestBase {
         assertEquals("JP", saved.getBpjsCategory());
         assertEquals(maxOrder + 10, saved.getDisplayOrder());
 
-        assertThat(page.locator("[data-testid='component-type']")).hasText("Potongan");
-        assertThat(page.locator("[data-testid='value-type']")).hasText("Persentase");
-        assertThat(page.locator("[data-testid='default-rate']")).hasText("2.50%");
+        assertThat(page.locator("[data-testid='component-type']")).hasText("Deduction");
+        assertThat(page.locator("[data-testid='value-type']")).hasText("Percentage");
+        assertThat(page.locator("[data-testid='default-rate']")).hasText("2,50%");
         assertThat(page.locator("[data-testid='default-amount']")).hasCount(0);
-        assertThat(page.locator("[data-testid='is-taxable']")).hasText("Tidak");
+        assertThat(page.locator("[data-testid='is-taxable']")).hasText("No");
         assertThat(page.locator("[data-testid='bpjs-category']")).hasText("JP");
     }
 
@@ -280,7 +280,7 @@ class SalaryComponentControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("[data-testid='radio-percentage']").check();
         submit();
 
-        assertThat(page.locator("#page-title")).hasText("Komponen Gaji Baru");
+        assertThat(page.locator("#page-title")).hasText("New salary component");
         assertThat(errorSummary()).hasText("Komponen persentase harus memiliki nilai default rate");
         assertThat(page.locator("[data-testid='radio-percentage']")).isChecked();
         assertThat(page.locator("[data-testid='percentage-input-container']")).isVisible();
@@ -299,9 +299,9 @@ class SalaryComponentControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("#description").fill(description);
         submit();
 
-        assertThat(page.locator("#page-title")).hasText("Komponen Gaji Baru");
-        assertThat(page.locator("#code + p.text-red-500")).hasText("Kode komponen wajib diisi");
-        assertThat(page.locator("#name + p.text-red-500")).hasText("Nama komponen wajib diisi");
+        assertThat(page.locator("#page-title")).hasText("New salary component");
+        assertThat(page.locator("#code + p.n-error")).hasText("Enter a code");
+        assertThat(page.locator("#name + p.n-error")).hasText("Enter a name");
         assertThat(page.locator("#description")).hasValue(description);
         assertFalse(componentRepository.findAll().stream().anyMatch(c -> description.equals(c.getDescription())),
                 "Component persisted despite blank code and name");
@@ -320,8 +320,8 @@ class SalaryComponentControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("#defaultAmount").fill("1000");
         submit();
 
-        assertThat(page.locator("#page-title")).hasText("Komponen Gaji Baru");
-        assertThat(page.locator("#code + p.text-red-500")).hasText("Kode komponen sudah digunakan: TJ-MAKAN");
+        assertThat(page.locator("#page-title")).hasText("New salary component");
+        assertThat(page.locator("#code + p.n-error")).hasText("Kode komponen sudah digunakan: TJ-MAKAN");
         assertThat(page.locator("#name")).hasValue(name);
         SalaryComponent seeded = seeded("TJ-MAKAN");
         assertEquals("Tunjangan Makan", seeded.getName());
@@ -339,21 +339,21 @@ class SalaryComponentControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/salary-components");
         waitForPageLoad();
         search("BPJS-KES-P");
-        componentRow("BPJS-KES-P").locator("a:text-is('Lihat')").click();
+        componentRow("BPJS-KES-P").locator("a:text-is('View')").click();
         waitForPageLoad();
 
         assertEquals(baseUrl() + "/salary-components/" + bpjs.getId(), page.url());
-        assertThat(page.locator("#page-title")).hasText("Detail Komponen Gaji");
+        assertThat(page.locator("#page-title")).hasText("Salary component");
         assertThat(page.locator("[data-testid='component-name']")).hasText("BPJS Kesehatan (Perusahaan)");
         assertThat(page.locator("[data-testid='component-code']")).hasText("BPJS-KES-P");
-        assertThat(page.locator("[data-testid='component-type']")).hasText("Kontribusi Perusahaan");
-        assertThat(page.locator("[data-testid='value-type']")).hasText("Persentase");
-        assertThat(page.locator("[data-testid='default-rate']")).hasText("4.00%");
-        assertThat(page.locator("[data-testid='is-taxable']")).hasText("Tidak");
+        assertThat(page.locator("[data-testid='component-type']")).hasText("Company contribution");
+        assertThat(page.locator("[data-testid='value-type']")).hasText("Percentage");
+        assertThat(page.locator("[data-testid='default-rate']")).hasText("4,00%");
+        assertThat(page.locator("[data-testid='is-taxable']")).hasText("No");
         assertThat(page.locator("[data-testid='bpjs-category']")).hasText("KESEHATAN");
-        assertThat(infoValue("Urutan Tampil")).hasText("110");
+        assertThat(infoValue("Display order")).hasText("110");
         assertThat(page.locator("[data-testid='component-detail']"))
-                .containsText("Ini adalah komponen sistem yang tidak dapat diubah atau dinonaktifkan.");
+                .containsText("This is a system component. You cannot change or deactivate it.");
         assertThat(detailAction("Edit")).hasCount(0);
         assertThat(page.locator("#form-deactivate")).hasCount(0);
         assertThat(page.locator("form[action$='/activate']")).hasCount(0);
@@ -371,7 +371,7 @@ class SalaryComponentControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("#name").fill("Gaji Pokok Diubah");
         submit();
 
-        assertThat(page.locator("#page-title")).hasText("Edit Komponen Gaji");
+        assertThat(page.locator("#page-title")).hasText("Edit salary component");
         assertThat(errorSummary()).hasText("Komponen sistem tidak dapat diubah");
         assertThat(form()).hasAttribute("action", "/salary-components/" + gapok.getId());
         assertEquals("Gaji Pokok", seeded("GAPOK").getName());
@@ -389,7 +389,7 @@ class SalaryComponentControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertEquals(baseUrl() + "/salary-components/" + component.getId() + "/edit", page.url());
-        assertThat(page.locator("#page-title")).hasText("Edit Komponen Gaji");
+        assertThat(page.locator("#page-title")).hasText("Edit salary component");
         assertThat(form()).hasAttribute("action", "/salary-components/" + component.getId());
         assertThat(page.locator("#code")).hasValue(component.getCode());
         assertThat(page.locator("#name")).hasValue(component.getName());
@@ -400,7 +400,7 @@ class SalaryComponentControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(page.locator("#defaultAmount")).hasValue("250000.00");
         assertThat(page.locator("#displayOrder")).hasValue(component.getDisplayOrder().toString());
         assertThat(page.locator("input[name='isTaxable'][type='checkbox']")).isChecked();
-        assertThat(form().locator("a:text-is('Batal')")).hasAttribute("href", "/salary-components/" + component.getId());
+        assertThat(form().locator("a:text-is('Cancel')")).hasAttribute("href", "/salary-components/" + component.getId());
     }
 
     @Test
@@ -423,9 +423,9 @@ class SalaryComponentControllerFunctionalTest extends PlaywrightTestBase {
         submit();
 
         assertEquals(baseUrl() + "/salary-components/" + component.getId(), page.url());
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Komponen gaji berhasil diperbarui");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Salary component saved");
         assertThat(page.locator("[data-testid='component-name']")).hasText(newName);
-        assertThat(page.locator("[data-testid='default-rate']")).hasText("0.54%");
+        assertThat(page.locator("[data-testid='default-rate']")).hasText("0,54%");
 
         SalaryComponent updated = componentRepository.findById(component.getId()).orElseThrow();
         assertEquals(newCode, updated.getCode());
@@ -448,13 +448,12 @@ class SalaryComponentControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/salary-components/" + component.getId());
         waitForPageLoad();
-        page.onceDialog(dialog -> {
-            assertEquals("Nonaktifkan komponen ini?", dialog.message());
-            dialog.dismiss();
-        });
         page.locator("#form-deactivate button[type='submit']").click();
+        assertThat(page.locator("#n-confirm")).containsText("Deactivate this component?");
+        page.keyboard().press("Escape");
+        assertThat(page.locator("#n-confirm")).isHidden();
 
-        assertThat(page.locator("[data-testid='active-status']")).hasText("Aktif");
+        assertThat(page.locator("[data-testid='active-status']")).hasText("Active");
         assertTrue(componentRepository.findById(component.getId()).orElseThrow().getActive());
     }
 
@@ -466,13 +465,13 @@ class SalaryComponentControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/salary-components/" + component.getId());
         waitForPageLoad();
-        page.onceDialog(dialog -> dialog.accept());
         page.locator("#form-deactivate button[type='submit']").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
 
         assertEquals(baseUrl() + "/salary-components/" + component.getId(), page.url());
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Komponen gaji berhasil dinonaktifkan");
-        assertThat(page.locator("[data-testid='active-status']")).hasText("Nonaktif");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Salary component deactivated");
+        assertThat(page.locator("[data-testid='active-status']")).hasText("Inactive");
         assertThat(page.locator("#form-deactivate")).hasCount(0);
         assertThat(page.locator("form[action$='/activate']")).hasCount(1);
         assertFalse(componentRepository.findById(component.getId()).orElseThrow().getActive());
@@ -486,13 +485,13 @@ class SalaryComponentControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/salary-components/" + component.getId());
         waitForPageLoad();
-        assertThat(page.locator("[data-testid='active-status']")).hasText("Nonaktif");
+        assertThat(page.locator("[data-testid='active-status']")).hasText("Inactive");
         page.locator("form[action$='/activate'] button[type='submit']").click();
         waitForPageLoad();
 
         assertEquals(baseUrl() + "/salary-components/" + component.getId(), page.url());
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Komponen gaji berhasil diaktifkan");
-        assertThat(page.locator("[data-testid='active-status']")).hasText("Aktif");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Salary component activated");
+        assertThat(page.locator("[data-testid='active-status']")).hasText("Active");
         assertThat(page.locator("#form-deactivate")).hasCount(1);
         assertTrue(componentRepository.findById(component.getId()).orElseThrow().getActive());
     }
@@ -602,8 +601,7 @@ class SalaryComponentControllerFunctionalTest extends PlaywrightTestBase {
     }
 
     private Locator infoValue(String label) {
-        return page.locator("[data-testid='component-detail'] div:has(> p.text-gray-500:text-is('" + label
-                + "')) > p.font-medium");
+        return page.locator("[data-testid='component-detail'] dl div:has(> dt:text-is('" + label + "')) > dd");
     }
 
     private Locator detailAction(String text) {
@@ -611,7 +609,7 @@ class SalaryComponentControllerFunctionalTest extends PlaywrightTestBase {
     }
 
     private Locator errorSummary() {
-        return form().locator("ul.list-disc li");
+        return form().locator(".n-notice ul li");
     }
 
     private Locator form() {

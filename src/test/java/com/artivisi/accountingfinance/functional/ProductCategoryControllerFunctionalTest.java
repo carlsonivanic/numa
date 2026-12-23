@@ -67,17 +67,17 @@ class ProductCategoryControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("section a:text-is('Kategori')").click();
         waitForPageLoad();
         assertThat(page).hasURL(baseUrl() + "/products/categories");
-        assertThat(page.locator("#page-title")).hasText("Kategori Produk");
+        assertThat(page.locator("#page-title")).hasText("Product categories");
 
         page.locator("#search-input").pressSequentially(u);
         assertThat(page.locator("[data-testid^='category-row-']")).hasCount(2);
         assertThat(page.getByTestId("category-code-" + parent.getCode())).hasText(parent.getCode());
         assertThat(page.getByTestId("category-name-" + parent.getCode())).hasText(parent.getName());
         assertThat(page.getByTestId("category-parent-" + parent.getCode())).hasText("-");
-        assertThat(page.getByTestId("category-status-" + parent.getCode())).hasText("Aktif");
+        assertThat(page.getByTestId("category-status-" + parent.getCode())).hasText("Active");
         assertThat(page.getByTestId("category-parent-" + child.getCode())).hasText(parent.getName());
-        assertThat(page.getByTestId("category-status-" + child.getCode())).hasText("Nonaktif");
-        assertThat(page.getByTestId("category-page-info")).hasText("Menampilkan 1 - 2 dari 2 kategori");
+        assertThat(page.getByTestId("category-status-" + child.getCode())).hasText("Inactive");
+        assertThat(page.getByTestId("category-page-info")).hasText("Showing 1 - 2 of 2 categories");
 
         page.locator("#search-input").fill("");
         page.locator("#search-input").pressSequentially("bahan kering " + u.toLowerCase());
@@ -93,7 +93,7 @@ class ProductCategoryControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/products/categories?search=tidak-ada-" + u);
         waitForPageLoad();
         assertThat(page.locator("[data-testid^='category-row-']")).hasCount(0);
-        assertThat(page.locator("#category-table td:text-is('Tidak ada kategori produk')")).isVisible();
+        assertThat(page.locator("#category-table td:text-is('No product categories')")).isVisible();
     }
 
     @Test
@@ -109,13 +109,13 @@ class ProductCategoryControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
         assertThat(page.locator("[data-testid^='category-row-']")).hasCount(20);
         assertThat(page.locator("[data-testid^='category-row-']").first()).hasAttribute("data-testid", "category-row-" + prefix + "01");
-        assertThat(page.getByTestId("category-page-info")).hasText("Menampilkan 1 - 20 dari 21 kategori");
+        assertThat(page.getByTestId("category-page-info")).hasText("Showing 1 - 20 of 21 categories");
 
-        page.locator("#category-table a:text-is('Selanjutnya')").click();
+        page.locator("#category-table a:text-is('Next')").click();
         waitForPageLoad();
         assertThat(page.locator("[data-testid^='category-row-']")).hasCount(1);
         assertThat(page.getByTestId("category-row-" + prefix + "21")).isVisible();
-        assertThat(page.getByTestId("category-page-info")).hasText("Menampilkan 21 - 21 dari 21 kategori");
+        assertThat(page.getByTestId("category-page-info")).hasText("Showing 21 - 21 of 21 categories");
     }
 
     // ==================== CREATE ====================
@@ -133,7 +133,7 @@ class ProductCategoryControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("#btn-new-category").click();
         waitForPageLoad();
         assertThat(page).hasURL(baseUrl() + "/products/categories/new");
-        assertThat(page.locator("#page-title")).hasText("Kategori Produk Baru");
+        assertThat(page.locator("#page-title")).hasText("New product category");
         assertThat(page.locator("#active")).isChecked();
         assertThat(page.locator("#parent")).hasValue("");
         assertThat(page.locator("#parent option[value='" + parent.getId() + "']"))
@@ -148,7 +148,7 @@ class ProductCategoryControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/products/categories");
-        assertThat(page.getByTestId("flash-success")).hasText("Kategori produk berhasil ditambahkan");
+        assertThat(page.getByTestId("flash-success")).hasText("Product category added");
         ProductCategory saved = categoryByCode(code);
         assertEquals("Sub Kategori " + code, saved.getName());
         assertEquals("Kategori turunan untuk uji", saved.getDescription());
@@ -158,7 +158,7 @@ class ProductCategoryControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/products/categories?search=" + code);
         waitForPageLoad();
         assertThat(page.getByTestId("category-parent-" + code)).hasText("Induk Aktif");
-        assertThat(page.getByTestId("category-status-" + code)).hasText("Aktif");
+        assertThat(page.getByTestId("category-status-" + code)).hasText("Active");
     }
 
     @Test
@@ -173,8 +173,8 @@ class ProductCategoryControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("#btn-save").click();
         waitForPageLoad();
         assertThat(page).hasURL(baseUrl() + "/products/categories/new");
-        assertThat(page.getByTestId("error-code")).hasText("Kode kategori wajib diisi");
-        assertThat(page.getByTestId("error-name")).hasText("Nama kategori wajib diisi");
+        assertThat(page.getByTestId("error-code")).hasText("Enter a code");
+        assertThat(page.getByTestId("error-name")).hasText("Enter a name");
 
         page.locator("#code").fill(existing.getCode());
         page.locator("#name").fill("Kategori Duplikat " + code);
@@ -211,7 +211,7 @@ class ProductCategoryControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/products/categories/" + category.getId() + "/edit");
-        assertThat(page.locator("#page-title")).hasText("Edit Kategori Produk");
+        assertThat(page.locator("#page-title")).hasText("Edit product category");
         assertThat(page.locator("#code")).hasValue(category.getCode());
         assertThat(page.locator("#name")).hasValue("Kategori Ubah");
         assertThat(page.locator("#description")).hasValue("Deskripsi lama");
@@ -228,7 +228,7 @@ class ProductCategoryControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/products/categories");
-        assertThat(page.getByTestId("flash-success")).hasText("Kategori produk berhasil diubah");
+        assertThat(page.getByTestId("flash-success")).hasText("Product category saved");
         ProductCategory updated = categoryByCode(newCode);
         assertEquals(category.getId(), updated.getId());
         assertEquals("Kategori Sudah Diubah", updated.getName());
@@ -241,7 +241,7 @@ class ProductCategoryControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("#parent").selectOption("");
         page.locator("#btn-save").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).hasText("Kategori produk berhasil diubah");
+        assertThat(page.getByTestId("flash-success")).hasText("Product category saved");
         assertNull(categoryByCode(newCode).getParent());
     }
 
@@ -259,7 +259,7 @@ class ProductCategoryControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("#btn-save").click();
         waitForPageLoad();
 
-        assertThat(page.getByTestId("flash-success")).hasText("Kategori produk berhasil diubah");
+        assertThat(page.getByTestId("flash-success")).hasText("Product category saved");
         ProductCategory updated = categoryByCode(category.getCode());
         assertEquals("Anak Arsip Diubah", updated.getName());
         assertEquals(parent.getId(), updated.getParent().getId());
@@ -281,7 +281,7 @@ class ProductCategoryControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page.getByTestId("error-code")).hasText("Kode kategori sudah digunakan: " + other.getCode());
-        assertThat(page.locator("#page-title")).hasText("Edit Kategori Produk");
+        assertThat(page.locator("#page-title")).hasText("Edit product category");
         assertThat(page.locator("section form[method='post']"))
                 .hasAttribute("action", "/products/categories/" + category.getId() + "/edit");
         assertEquals(category.getCode(), categoryRepository.findById(category.getId()).orElseThrow().getCode());
@@ -290,7 +290,7 @@ class ProductCategoryControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("#btn-save").click();
         waitForPageLoad();
 
-        assertThat(page.getByTestId("flash-success")).hasText("Kategori produk berhasil diubah");
+        assertThat(page.getByTestId("flash-success")).hasText("Product category saved");
         ProductCategory updated = categoryRepository.findById(category.getId()).orElseThrow();
         assertEquals(fixedCode, updated.getCode());
         assertEquals("Kategori Asli Diubah", updated.getName());
@@ -331,19 +331,17 @@ class ProductCategoryControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/products/categories?search=" + category.getCode());
         waitForPageLoad();
         Locator deleteButton = page.getByTestId("category-row-" + category.getCode()).locator("form button");
-        page.onceDialog(dialog -> {
-            assertEquals("Hapus kategori ini?", dialog.message());
-            dialog.dismiss();
-        });
         deleteButton.click();
-        waitForPageLoad();
+        assertThat(page.locator("#n-confirm")).containsText("Delete this category?");
+        page.keyboard().press("Escape");
+        assertThat(page.locator("#n-confirm")).isHidden();
         assertTrue(categoryRepository.findById(category.getId()).isPresent());
 
-        page.onceDialog(dialog -> dialog.accept());
         deleteButton.click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
         assertThat(page).hasURL(baseUrl() + "/products/categories");
-        assertThat(page.getByTestId("flash-success")).hasText("Kategori produk berhasil dihapus");
+        assertThat(page.getByTestId("flash-success")).hasText("Product category deleted");
         assertThat(page.getByTestId("category-row-" + category.getCode())).hasCount(0);
         assertTrue(categoryRepository.findById(category.getId()).isEmpty());
     }
@@ -431,8 +429,8 @@ class ProductCategoryControllerFunctionalTest extends PlaywrightTestBase {
     private void deleteFromList(ProductCategory category) {
         navigateTo("/products/categories?search=" + category.getCode());
         waitForPageLoad();
-        page.onceDialog(dialog -> dialog.accept());
         page.getByTestId("category-row-" + category.getCode()).locator("form button").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
         assertThat(page).hasURL(baseUrl() + "/products/categories");
     }

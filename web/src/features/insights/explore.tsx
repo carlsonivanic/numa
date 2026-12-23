@@ -97,7 +97,7 @@ export function Explore() {
     )
   return (
     <div className="grid grid-cols-[18rem_minmax(0,1fr)] items-start gap-6 max-lg:grid-cols-[15rem_minmax(0,1fr)] [html[data-panel]_&]:max-2xl:grid-cols-1">
-      <aside aria-label="Accounts" className="sticky top-14 -mx-1 max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain px-1 [html[data-panel]_&]:max-2xl:hidden">
+      <aside aria-label="Accounts" className="sticky top-4 -mx-1 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain px-1 [html[data-panel]_&]:max-2xl:hidden">
         {tree}
       </aside>
       <AccountDetail key={account.id} account={account} />

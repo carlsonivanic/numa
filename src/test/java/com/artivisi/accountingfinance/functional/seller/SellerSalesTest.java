@@ -1,5 +1,6 @@
 package com.artivisi.accountingfinance.functional.seller;
 
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.artivisi.accountingfinance.entity.CostingMethod;
 import com.artivisi.accountingfinance.entity.InventoryTransaction;
 import com.artivisi.accountingfinance.entity.Product;
@@ -59,11 +60,11 @@ class SellerSalesTest extends SellerTestBase {
         Locator rows = page.locator("[data-testid^='transaction-row-']");
         assertThat(rows).hasCount(1);
         Locator cells = page.getByTestId("transaction-row-" + saleId).locator("td");
-        assertThat(cells.nth(0)).hasText("20/02/" + YEAR);
-        assertThat(cells.nth(1)).hasText("Penjualan");
+        assertThat(cells.nth(0)).hasText("20 Feb " + YEAR);
+        assertThat(cells.nth(1)).hasText("Sale", new LocatorAssertions.HasTextOptions().setUseInnerText(true));
         assertThat(cells.nth(2)).hasText(code + " - Sales FIFO " + runId);
-        assertThat(cells.nth(3)).hasText("-7.00 pcs");
-        assertThat(cells.nth(5)).hasText("740,000");
+        assertThat(cells.nth(3)).hasText("-7,00 pcs");
+        assertThat(cells.nth(5)).hasText("740.000");
         assertThat(cells.nth(6)).hasText("SO-" + code);
         takeManualScreenshot("seller/inventory-sales-list");
 
@@ -72,14 +73,14 @@ class SellerSalesTest extends SellerTestBase {
         assertThat(page.locator("#report-table tbody tr")).hasCount(1);
         Locator row = page.locator("#report-table tbody tr").filter(new Locator.FilterOptions()
                 .setHas(page.locator("td:nth-child(1):text-is('" + code + "')")));
-        String[] expected = {code, "Sales FIFO " + runId, "Smartphone", "7.00 pcs", "Rp 1,050,000", "Rp 740,000",
-                "Rp 310,000", "29.5%", "1"};
+        String[] expected = {code, "Sales FIFO " + runId, "Smartphone", "7,00 pcs", "Rp 1.050.000", "Rp 740.000",
+                "Rp 310.000", "29,5%", "1"};
         for (int i = 0; i < expected.length; i++) {
             assertThat(row.locator("td").nth(i)).hasText(expected[i]);
         }
-        assertThat(page.locator("#total-revenue")).hasText("Rp 1,050,000");
-        assertThat(page.locator("#total-cogs")).hasText("Rp 740,000");
-        assertThat(page.locator("#total-gross-profit")).hasText("Rp 310,000");
+        assertThat(page.locator("#total-revenue")).hasText("Rp 1.050.000");
+        assertThat(page.locator("#total-cogs")).hasText("Rp 740.000");
+        assertThat(page.locator("#total-gross-profit")).hasText("Rp 310.000");
     }
 
     @Test
@@ -114,7 +115,7 @@ class SellerSalesTest extends SellerTestBase {
                 .verifyBalanced();
 
         assertThat(page.locator(".asset-row")).hasCount(4);
-        assertThat(reportRow("asset-row", "Bank BCA").locator(".asset-balance")).hasText("-193.500.000");
+        assertThat(reportRow("asset-row", "Bank BCA").locator(".asset-balance")).hasText("\u2212193.500.000");
         assertThat(reportRow("asset-row", "Saldo Tokopedia").locator(".asset-balance")).hasText("92.150.000");
         assertThat(reportRow("asset-row", "Saldo Shopee").locator(".asset-balance")).hasText("108.640.000");
         assertThat(reportRow("asset-row", "Persediaan Barang Dagangan").locator(".asset-balance")).hasText("219.000.000");
@@ -154,7 +155,7 @@ class SellerSalesTest extends SellerTestBase {
         loginAsAdmin();
         navigateTo("/reports/trial-balance?asOfDate=2024-01-31");
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).containsText("Neraca Saldo");
+        assertThat(page.locator("#page-title")).containsText("Trial balance");
 
         Map<String, Long> balances = new HashMap<>();
         Locator rows = page.locator("#trial-balance-table tr.trial-balance-row");
@@ -169,7 +170,7 @@ class SellerSalesTest extends SellerTestBase {
                 Map.entry("4.1.01", -95_000_000L), Map.entry("4.1.02", -112_000_000L),
                 Map.entry("5.1.01", 171_000_000L), Map.entry("5.2.01", 2_850_000L), Map.entry("5.2.02", 3_360_000L),
                 Map.entry("5.3.01", 3_500_000L)), balances);
-        assertThat(page.locator("#balance-status")).hasText("Balance");
+        assertThat(page.locator("#balance-status")).hasText("Balanced");
         assertEquals(600_500_000L, amount(page.locator("#total-debit")));
         assertEquals(600_500_000L, amount(page.locator("#total-credit")));
 

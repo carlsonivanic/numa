@@ -128,8 +128,8 @@ class ValidationTest extends PlaywrightTestBase {
         fillAssetForm(code, "", "5000000");
         submit();
 
-        assertThat(page.locator("#page-title")).hasText("Aset Baru");
-        assertThat(page.locator("#name ~ p.text-red-500")).hasText("Nama aset wajib diisi");
+        assertThat(page.locator("#page-title")).hasText("New equipment");
+        assertThat(page.locator("#name ~ .n-error")).hasText("Enter the name");
         assertThat(page.locator("#assetCode")).hasValue(code);
         assertThat(fixedAssetRepository.findByAssetCode(code)).isEmpty();
     }
@@ -141,7 +141,7 @@ class ValidationTest extends PlaywrightTestBase {
         fillAssetForm(code, "Aset Nol " + code, "0");
         submit();
 
-        assertThat(page.locator("#page-title")).hasText("Aset Baru");
+        assertThat(page.locator("#page-title")).hasText("New equipment");
         assertThat(page.locator("form:has(#btn-simpan) ul li"))
                 .hasText(new String[]{"Nilai residu harus lebih kecil dari nilai perolehan"});
         assertThat(page.locator("#assetCode")).hasValue(code);

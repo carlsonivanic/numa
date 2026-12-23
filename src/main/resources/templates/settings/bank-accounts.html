@@ -1,26 +1,23 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{layouts/main :: layout('Rekening Bank', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
+      th:replace="~{layouts/main :: layout('Bank accounts', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
 <head>
-    <title>Rekening Bank</title>
+    <title>Numa</title>
 </head>
 <body>
-    <h1 id="page-title">Rekening Bank</h1>
-
-    <section class="space-y-6">
-        <div class="bg-white rounded-lg shadow p-6">
-            <div class="flex items-center justify-between mb-6">
-                <h2 class="text-lg font-semibold text-gray-900">Rekening Bank</h2>
-                <a sec:authorize="hasAuthority('SETTINGS_EDIT')" th:href="@{/settings/bank-accounts/new}"
-                   class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm">
-                    + Tambah Rekening
-                </a>
-            </div>
-
-            <div th:replace="~{settings/fragments/bank-table :: table}"></div>
+    <div id="page-head" class="n-head">
+        <a data-back class="n-back" th:href="@{/preferences}"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg>Settings</a>
+        <h1 id="page-title">Bank accounts</h1>
+        <div class="n-actions" sec:authorize="hasAuthority('SETTINGS_EDIT')">
+            <a th:href="@{/preferences/bank-accounts}" class="n-btn n-btn-primary"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#plus"/></svg>New account</a>
         </div>
+    </div>
+
+    <section class="n-stack n-narrow">
+        <th:block th:replace="~{fragments/kit :: flash}"></th:block>
+        <div th:replace="~{settings/fragments/bank-table :: table}"></div>
     </section>
 </body>
 </html>

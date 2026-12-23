@@ -1,6 +1,6 @@
-import { Bank, Bell, Buildings, CalendarBlank, ListBullets, Tag, Toolbox, UsersThree, type Icon } from '@phosphor-icons/react'
+import { Bank, Bell, Buildings, CalendarBlank, ListBullets, Tag, UsersThree, type Icon } from '@phosphor-icons/react'
 import { type ComponentType } from 'react'
-import { useLocation } from 'react-router'
+import { Navigate, useLocation } from 'react-router'
 import { Group, ListRow, PageHeader, Section } from '@/components/kit'
 import { useSession } from '@/lib/session'
 import { useIsMobile } from '@/lib/utils'
@@ -21,7 +21,6 @@ const PAGES: { path: string; label: string; icon: Icon; perm: string[]; group: n
   { path: 'users', label: 'Users', icon: UsersThree, perm: ['USER_VIEW'], group: 2, Page: Users },
   { path: 'alerts', label: 'Alerts', icon: Bell, perm: ['ALERT_VIEW'], group: 2, Page: Alerts },
   { path: 'tags', label: 'Tags', icon: Tag, perm: ['TAG_VIEW'], group: 1, Page: Tags },
-  { path: 'tools', label: 'Tools', icon: Toolbox, perm: [], group: 3, Page: Tools },
 ]
 
 export default function PreferencesPage() {
@@ -30,12 +29,17 @@ export default function PreferencesPage() {
   const view = useLocation().pathname.split('/')[2]
   const allowed = PAGES.filter((p) => can(...p.perm))
 
+  // Tools has its own place in the menu and its own title.
+  if (view === 'tools') return <Tools />
+  // People with no setting to change still have their tools.
+  if (!allowed.length) return <Navigate to="/preferences/tools" replace />
+
   // Phones: a grouped list that pushes to each page.
   if (mobile && !view)
     return (
       <>
         <PageHeader title="Settings" back="/more" />
-        {[0, 1, 2, 3].map((group) => {
+        {[0, 1, 2].map((group) => {
           const items = allowed.filter((p) => p.group === group)
           return (
             items.length > 0 && (

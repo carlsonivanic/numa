@@ -643,7 +643,7 @@ public class SettingsController {
                     "Telegram account unlinked");
         }
 
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Akun Telegram berhasil diputus");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Telegram account unlinked");
         return "redirect:/settings/telegram";
     }
 
@@ -655,7 +655,9 @@ public class SettingsController {
     public String apiClients(Model model) {
         model.addAttribute("apiClients", apiClientService.findAll());
         model.addAttribute("users", userRepository.findAll());
-        model.addAttribute("availableScopes", com.artivisi.accountingfinance.security.ApiScope.values());
+        model.addAttribute("scopeGroups", java.util.Arrays.stream(com.artivisi.accountingfinance.security.ApiScope.values())
+                .collect(java.util.stream.Collectors.groupingBy(s -> s.scope().split(":")[0],
+                        java.util.LinkedHashMap::new, java.util.stream.Collectors.toList())));
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_API_CLIENTS);
         return "settings/api-clients";
     }
@@ -664,17 +666,17 @@ public class SettingsController {
     @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('" + com.artivisi.accountingfinance.security.Permission.SETTINGS_EDIT + "')")
     public String createApiClient(
             @RequestParam String name,
-            @RequestParam String scopes,
+            @RequestParam(required = false) String scopes,
             @RequestParam UUID userId,
             Authentication authentication,
             RedirectAttributes redirectAttributes) {
 
         if (name == null || name.isBlank()) {
-            redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, "Nama klien wajib diisi");
+            redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, "Type a client name");
             return REDIRECT_SETTINGS_API_CLIENTS;
         }
         if (scopes == null || scopes.isBlank()) {
-            redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, "Scope wajib diisi");
+            redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, "Choose at least one scope");
             return REDIRECT_SETTINGS_API_CLIENTS;
         }
         List<String> requestedScopes = java.util.Arrays.stream(scopes.split(","))
@@ -685,7 +687,7 @@ public class SettingsController {
                 .toList();
         if (!unknownScopes.isEmpty()) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE,
-                    "Scope tidak dikenal: " + String.join(", ", unknownScopes));
+                    "Unknown scope: " + String.join(", ", unknownScopes));
             return REDIRECT_SETTINGS_API_CLIENTS;
         }
 
@@ -700,7 +702,7 @@ public class SettingsController {
         redirectAttributes.addFlashAttribute("newClientId", created.client().getClientId());
         redirectAttributes.addFlashAttribute("newClientSecret", created.clientSecret());
         redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE,
-                "API client berhasil dibuat. Simpan client secret sekarang - hanya ditampilkan sekali.");
+                "API client created. Save the client secret now. It is shown only once.");
         return REDIRECT_SETTINGS_API_CLIENTS;
     }
 
@@ -713,7 +715,7 @@ public class SettingsController {
 
         apiClientService.deactivate(id, authentication.getName());
         securityAuditService.log(AuditEventType.SETTINGS_CHANGE, "API client deactivated: " + id);
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "API client berhasil dinonaktifkan");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "API client turned off");
         return REDIRECT_SETTINGS_API_CLIENTS;
     }
 
@@ -745,14 +747,14 @@ public class SettingsController {
         List<DeviceToken> userTokens = deviceAuthService.getActiveTokens(user);
         boolean belongsToUser = userTokens.stream().anyMatch(t -> t.getId().equals(id));
         if (!belongsToUser) {
-            redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, "Token tidak ditemukan");
+            redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, "Token not found");
             return REDIRECT_SETTINGS_DEVICES;
         }
 
         deviceAuthService.revokeToken(id, username);
         securityAuditService.log(AuditEventType.SETTINGS_CHANGE,
                 "Device token revoked: " + id);
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Sesi perangkat berhasil dicabut");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Device revoked");
         return REDIRECT_SETTINGS_DEVICES;
     }
 
@@ -769,7 +771,7 @@ public class SettingsController {
         securityAuditService.log(AuditEventType.SETTINGS_CHANGE,
                 "All device tokens revoked: " + count + " tokens");
         redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE,
-                count + " sesi perangkat berhasil dicabut");
+                count + " devices revoked");
         return REDIRECT_SETTINGS_DEVICES;
     }
 

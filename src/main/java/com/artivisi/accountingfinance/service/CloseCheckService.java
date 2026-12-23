@@ -70,12 +70,12 @@ public class CloseCheckService {
     // ==================== result types ====================
 
     public enum CheckCode {
-        TAX_CREDIT_UNCLEARED("Kredit pajak dikompensasikan setelah SPT Tahunan"),
-        CLEARING_NOT_CREDITED("Akun antara tanpa mutasi pengurang"),
-        LIABILITY_UNMOVED("Liabilitas tidak bergerak"),
-        INVOICE_NOT_IN_RECEIVABLES("Invoice terbit belum tercatat di piutang"),
-        CUT_OFF("Jurnal periode berikutnya untuk dokumen periode ini"),
-        ASSET_PROCEEDS_PERSONAL("Hasil pelepasan aset ke rekening bukan perusahaan");
+        TAX_CREDIT_UNCLEARED("Tax credit used after the annual return"),
+        CLEARING_NOT_CREDITED("Clearing account with no decrease"),
+        LIABILITY_UNMOVED("Debt with no movement"),
+        INVOICE_NOT_IN_RECEIVABLES("Issued invoice not in receivables"),
+        CUT_OFF("Next-period journal for a document of this period"),
+        ASSET_PROCEEDS_PERSONAL("Asset disposal proceeds paid to a non-company account");
 
         private final String title;
 
@@ -163,9 +163,9 @@ public class CloseCheckService {
      * date among the reported returns of that year (original or correction) counts.
      */
     public TaxCreditCheck taxCredits(int returnYear, LocalDate asOf) {
-        Objects.requireNonNull(asOf, "asOf wajib diisi");
+        Objects.requireNonNull(asOf, "asOf is required");
         if (returnYear >= asOf.getYear()) {
-            throw new IllegalArgumentException("Tahun SPT " + returnYear + " harus sebelum tahun asOf " + asOf.getYear());
+            throw new IllegalArgumentException("Return year " + returnYear + " must be before the asOf year " + asOf.getYear());
         }
         Optional<LocalDate> filed = taxFilingRepository.findByFilters(TaxFilingType.PPH_BADAN, returnYear).stream()
                 .filter(f -> REPORTED.contains(f.getStatus()) && f.getFiledDate() != null)
@@ -198,20 +198,20 @@ public class CloseCheckService {
         CheckCode code = CheckCode.TAX_CREDIT_UNCLEARED;
         if (accountRepository.findByCloseCheckRoleOrderByAccountCodeAsc(CloseCheckRole.TAX_CREDIT).isEmpty()) {
             return new CheckResult(code, code.getTitle(), CheckStatus.ERROR,
-                    "Belum ada akun dengan peran Kredit pajak. Tandai akun kredit pajak di Bagan Akun.", List.of());
+                    "No account has the Tax credit role. Mark the tax credit account in the chart of accounts.", List.of());
         }
         TaxCreditCheck check = taxCredits(returnYear, to);
         if (check.filedDate() == null) {
             return new CheckResult(code, code.getTitle(), CheckStatus.NOT_APPLICABLE,
-                    "SPT Tahunan PPh Badan " + returnYear + " belum tercatat dilaporkan per " + to + ".", List.of());
+                    "Annual corporate income tax return " + returnYear + " is not recorded as filed as of " + to + ".", List.of());
         }
         List<Finding> findings = check.uncleared().stream()
                 .map(b -> new Finding(b.accountCode() + " " + b.accountName(), LocalDate.of(returnYear, Month.DECEMBER, 31),
-                        "Saldo akhir " + returnYear + " " + b.balanceAtYearEnd().toPlainString()
-                                + ", dikompensasikan " + b.clearedAfterYearEnd().toPlainString(),
+                        "Closing balance " + returnYear + " " + b.balanceAtYearEnd().toPlainString()
+                                + ", used " + b.clearedAfterYearEnd().toPlainString(),
                         b.uncleared(), null))
                 .toList();
-        String message = "SPT Tahunan PPh Badan " + returnYear + " dilaporkan " + check.filedDate() + ".";
+        String message = "Annual corporate income tax return " + returnYear + " filed " + check.filedDate() + ".";
         return result(code, findings, message);
     }
 
@@ -236,7 +236,7 @@ public class CloseCheckService {
                     : journalEntryRepository.sumDebitByAccountAndDateRange(a.getId(), from, to);
             if (reducing.signum() == 0) {
                 LocalDate last = journalEntryRepository.findLastPostedDateOnAccount(a.getId(), to)
-                        .orElseThrow(() -> new IllegalStateException("Saldo tanpa jurnal pada akun " + a.getAccountCode()));
+                        .orElseThrow(() -> new IllegalStateException("Balance without journal on account " + a.getAccountCode()));
                 result.add(new StaleClearing(a.getId(), a.getAccountCode(), a.getAccountName(), debitMinusCredit, last));
             }
         }
@@ -247,11 +247,11 @@ public class CloseCheckService {
         CheckCode code = CheckCode.CLEARING_NOT_CREDITED;
         if (accountRepository.findByCloseCheckRoleOrderByAccountCodeAsc(CloseCheckRole.CLEARING).isEmpty()) {
             return new CheckResult(code, code.getTitle(), CheckStatus.NOT_APPLICABLE,
-                    "Tidak ada akun dengan peran Akun antara.", List.of());
+                    "No account has the Clearing account role.", List.of());
         }
         List<Finding> findings = staleClearingBalances(from, to).stream()
                 .map(c -> new Finding(c.accountCode() + " " + c.accountName(), c.lastMovement(),
-                        "Saldo per " + to + " tanpa mutasi pengurang dalam periode", c.balance().abs(), null))
+                        "Balance as of " + to + " with no decrease in the period", c.balance().abs(), null))
                 .toList();
         return result(code, findings, null);
     }
@@ -262,10 +262,10 @@ public class CloseCheckService {
     public int configuredUnmovedMonths() {
         AlertRule rule = alertRuleRepository.findByAlertType(AlertType.LIABILITY_UNMOVED)
                 .orElseThrow(() -> new IllegalStateException(
-                        "Aturan peringatan LIABILITY_UNMOVED tidak ditemukan; jumlah bulan liabilitas tidak bergerak belum dikonfigurasi"));
+                        "Alert rule LIABILITY_UNMOVED not found; the number of months for an unmoved debt is not set"));
         BigDecimal threshold = rule.getThreshold();
         if (threshold.signum() <= 0 || threshold.stripTrailingZeros().scale() > 0) {
-            throw new IllegalStateException("Ambang LIABILITY_UNMOVED harus bilangan bulat bulan minimal 1, tercatat "
+            throw new IllegalStateException("The LIABILITY_UNMOVED threshold must be a whole number of months, at least 1; it is "
                     + threshold.toPlainString());
         }
         return threshold.intValueExact();
@@ -273,9 +273,9 @@ public class CloseCheckService {
 
     /** LIABILITY accounts with a non-zero balance at {@code asOf} whose last posted line is on or before asOf minus N months. */
     public List<UnmovedLiability> unmovedLiabilities(LocalDate asOf, int months) {
-        Objects.requireNonNull(asOf, "asOf wajib diisi");
+        Objects.requireNonNull(asOf, "asOf is required");
         if (months < 1) {
-            throw new IllegalArgumentException("Jumlah bulan minimal 1");
+            throw new IllegalArgumentException("Months must be at least 1");
         }
         LocalDate cutoff = asOf.minusMonths(months);
         Map<UUID, Object[]> totals = new HashMap<>();
@@ -306,9 +306,9 @@ public class CloseCheckService {
         }
         List<Finding> findings = unmovedLiabilities(to, months).stream()
                 .map(l -> new Finding(l.accountCode() + " " + l.accountName(), l.lastMovement(),
-                        "Mutasi terakhir " + l.lastMovement(), l.balance(), null))
+                        "Last movement " + l.lastMovement(), l.balance(), null))
                 .toList();
-        return result(code, findings, "Batas " + months + " bulan tanpa mutasi per " + to + ".");
+        return result(code, findings, "Limit " + months + " months without movement as of " + to + ".");
     }
 
     // ==================== invoices outside receivables ====================
@@ -323,7 +323,7 @@ public class CloseCheckService {
         CompanyConfig config = companyConfigService.getConfig();
         ChartOfAccount receivable = config.getReceivableAccount();
         if (receivable == null) {
-            throw new IllegalStateException("Akun Piutang Usaha belum dikonfigurasi di Pengaturan Perusahaan");
+            throw new IllegalStateException("Set the trade receivables account in Company settings");
         }
         List<Invoice> invoices = invoiceRepository.findIssuedInPeriod(from, to);
         if (invoices.isEmpty()) {
@@ -353,7 +353,7 @@ public class CloseCheckService {
         }
         List<Finding> findings = found.stream()
                 .map(i -> new Finding(i.invoiceNumber(), i.invoiceDate(),
-                        i.clientName() + ": total " + i.invoiceTotal().toPlainString() + ", tercatat di piutang "
+                        i.clientName() + ": total " + i.invoiceTotal().toPlainString() + ", recorded in receivables "
                                 + i.postedToReceivable().toPlainString(),
                         i.invoiceTotal().subtract(i.postedToReceivable()), null))
                 .toList();
@@ -394,7 +394,7 @@ public class CloseCheckService {
         CheckCode code = CheckCode.CUT_OFF;
         List<Finding> findings = cutOffExceptions(from, to).stream()
                 .map(c -> new Finding(c.transactionNumber(), c.transactionDate(),
-                        sourceLabel(c.source()) + " " + c.documentNumber() + " tanggal " + c.documentDate(),
+                        sourceLabel(c.source()) + " " + c.documentNumber() + " dated " + c.documentDate(),
                         c.amount(), c.transactionId()))
                 .toList();
         return result(code, findings, null);
@@ -403,8 +403,8 @@ public class CloseCheckService {
     private static String sourceLabel(CutOffSource source) {
         return switch (source) {
             case INVOICE -> "Invoice";
-            case BILL -> "Tagihan vendor";
-            case FAKTUR -> "Faktur pajak";
+            case BILL -> "Vendor bill";
+            case FAKTUR -> "Faktur Pajak";
         };
     }
 
@@ -434,7 +434,7 @@ public class CloseCheckService {
         }
         ChartOfAccount account = d.getProceedsAccount();
         if (account == null) {
-            throw new IllegalStateException("Pelepasan " + d.getRecordNumber() + " memiliki hasil tanpa akun penerimaan");
+            throw new IllegalStateException("Disposal " + d.getRecordNumber() + " has proceeds without a receiving account");
         }
         ProceedsIssue issue;
         if (account.getCloseCheckRole() == CloseCheckRole.SHAREHOLDER_CURRENT) {
@@ -460,7 +460,7 @@ public class CloseCheckService {
         CheckCode code = CheckCode.ASSET_PROCEEDS_PERSONAL;
         List<Finding> findings = assetProceedsWarnings(from, to).stream()
                 .map(w -> new Finding(w.recordNumber(), w.disposalDate(),
-                        w.assetName() + " ke " + w.accountCode() + " " + w.accountName() + ": " + w.issueText(),
+                        w.assetName() + " to " + w.accountCode() + " " + w.accountName() + ": " + w.issueText(),
                         w.proceeds(), null))
                 .toList();
         return result(code, findings, null);
@@ -468,8 +468,8 @@ public class CloseCheckService {
 
     public static String issueLabel(ProceedsIssue issue) {
         return switch (issue) {
-            case SHAREHOLDER_ACCOUNT -> "rekening koran pemegang saham/direksi";
-            case NOT_COMPANY_BANK_ACCOUNT -> "bukan rekening bank perusahaan yang terdaftar";
+            case SHAREHOLDER_ACCOUNT -> "shareholder or director account";
+            case NOT_COMPANY_BANK_ACCOUNT -> "not a registered company bank account";
         };
     }
 
@@ -481,10 +481,10 @@ public class CloseCheckService {
     }
 
     private static void requirePeriod(LocalDate from, LocalDate to) {
-        Objects.requireNonNull(from, "from wajib diisi");
-        Objects.requireNonNull(to, "to wajib diisi");
+        Objects.requireNonNull(from, "from is required");
+        Objects.requireNonNull(to, "to is required");
         if (to.isBefore(from)) {
-            throw new IllegalArgumentException("to sebelum from");
+            throw new IllegalArgumentException("to is before from");
         }
     }
 }

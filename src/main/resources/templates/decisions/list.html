@@ -1,65 +1,57 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{layouts/main :: layout('Permintaan Keputusan', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
-<head>
-    <title>Permintaan Keputusan</title>
-</head>
+      th:replace="~{layouts/main :: layout('Decisions', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
+<head><title>Decisions</title></head>
 <body>
-    <h1 id="page-title">Permintaan Keputusan</h1>
-
-    <section class="h-full flex flex-col overflow-y-auto space-y-6" data-testid="decision-list-page">
-        <div th:if="${successMessage}" data-testid="flash-success" class="p-4 bg-green-50 border border-green-200 rounded-lg text-sm text-green-800" th:text="${successMessage}"></div>
-        <div class="flex flex-wrap items-end justify-between gap-4">
-            <form th:action="@{/decisions}" method="get" class="flex flex-wrap items-end gap-2">
-                <div>
-                    <label for="filter-status" class="block text-sm text-gray-700 mb-1">Status</label>
-                    <select id="filter-status" name="status" class="px-3 py-2 border border-gray-300 rounded-lg text-sm">
-                        <option value="">Semua</option>
-                        <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.indonesianName}"
-                                th:selected="${status == s}">Terbuka</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="filter-type" class="block text-sm text-gray-700 mb-1">Jenis</label>
-                    <select id="filter-type" name="type" class="px-3 py-2 border border-gray-300 rounded-lg text-sm">
-                        <option value="">Semua</option>
-                        <option th:each="t : ${types}" th:value="${t.name()}" th:text="${t.indonesianName}"
-                                th:selected="${type == t}">Pilihan jurnal</option>
-                    </select>
-                </div>
-                <button type="submit" id="btn-filter" class="px-4 py-2 text-sm text-white bg-primary-600 rounded-lg hover:bg-primary-700">Saring</button>
-            </form>
-            <a sec:authorize="hasAuthority('DECISION_MANAGE')" th:href="@{/decisions/new}" id="btn-new-decision"
-               class="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700">Permintaan Baru</a>
+    <div id="page-head" class="n-head">
+        <h1 id="page-title">Decisions</h1>
+        <div class="n-actions" sec:authorize="hasAuthority('DECISION_MANAGE')">
+            <a th:href="@{/decisions/new}" id="btn-new-decision" class="n-btn n-btn-soft">
+                <svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#plus"/></svg>New request</a>
         </div>
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200">
-            <p th:if="${requests.isEmpty()}" class="p-4 text-sm text-gray-500">Belum ada permintaan.</p>
-            <table th:unless="${requests.isEmpty()}" class="w-full text-sm">
-                <thead>
-                <tr class="text-left text-xs text-gray-500 border-b border-gray-200">
-                    <th class="p-3">Judul</th><th class="p-3">Jenis</th><th class="p-3">Subjek</th>
-                    <th class="p-3">Status</th><th class="p-3">Visibilitas</th><th class="p-3">Dibuat</th>
-                </tr>
-                </thead>
+    </div>
+
+    <section class="n-stack" data-testid="decision-list-page">
+        <th:block th:replace="~{fragments/kit :: flash}"></th:block>
+        <form th:action="@{/decisions}" method="get" class="grid grid-cols-2 gap-3 md:flex">
+            <label class="n-field md:w-56"><span class="n-label">Status</span>
+                <select id="filter-status" name="status" class="n-select" data-autosubmit>
+                    <option value="">All</option>
+                    <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${@ui.label(s)}" th:selected="${status == s}">Open</option>
+                </select></label>
+            <label class="n-field md:w-56"><span class="n-label">Kind</span>
+                <select id="filter-type" name="type" class="n-select" data-autosubmit>
+                    <option value="">All</option>
+                    <option th:each="t : ${types}" th:value="${t.name()}" th:text="${@ui.label(t)}" th:selected="${type == t}">Choose a journal</option>
+                </select></label>
+            <noscript><button type="submit" id="btn-filter" class="n-btn">Show</button></noscript>
+        </form>
+        <div class="n-group">
+            <div th:if="${requests.isEmpty()}" class="n-empty">
+                <p class="n-empty-title">No requests</p>
+                <p class="n-empty-body">A request asks your tax consultant to choose or check something. The answer can make a draft entry.</p>
+            </div>
+            <table th:unless="${requests.isEmpty()}" class="n-table" aria-label="Decisions">
+                <thead><tr>
+                    <th scope="col">Request</th><th class="n-phone-only" scope="col">Kind</th><th scope="col">Status</th><th scope="col">Who sees it</th><th scope="col">Created</th>
+                </tr></thead>
                 <tbody>
-                <tr th:each="r : ${requests.content}" class="border-b border-gray-100" data-testid="decision-row" th:attr="data-id=${r.id}">
-                    <td class="p-3"><a th:href="@{/decisions/{id}(id=${r.id})}" class="text-primary-700 hover:underline" th:text="${r.title}">Judul</a></td>
-                    <td class="p-3" th:text="${r.requestType.indonesianName}">Pilihan jurnal</td>
-                    <td class="p-3" th:text="${r.subjectLabel}">TRX</td>
-                    <td class="p-3" data-testid="decision-row-status" th:text="${r.status.indonesianName}">Terbuka</td>
-                    <td class="p-3" th:text="${r.visibility.indonesianName}">Konsultan</td>
-                    <td class="p-3" th:text="${#temporals.format(r.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2026</td>
-                </tr>
+                    <tr th:each="r : ${requests.content}" data-testid="decision-row" th:attr="data-id=${r.id}">
+                        <td data-slot="title" class="max-md:!whitespace-normal"><a data-row-link th:href="@{/decisions/{id}(id=${r.id})}" th:text="${r.title}">Title</a>
+                            <span class="n-desktop-only block truncate text-caption font-normal text-muted" th:text="|${@ui.label(r.requestType)} · ${r.subjectLabel}|">Choose a journal</span></td>
+                        <td data-slot="sub" class="n-phone-only" th:text="${@ui.label(r.requestType)}">Choose a journal</td>
+                        <td data-slot="value"><span class="n-status" data-testid="decision-row-status"
+                                th:classappend="${r.awaitingAnswer} ? 'n-warn' : (${r.status.name() == 'REJECTED'} ? 'n-bad' : (${r.status.name() == 'WITHDRAWN'} ? '' : 'n-good'))"
+                                th:text="${@ui.label(r.status)}">Open</span></td>
+                        <td th:text="${@ui.label(r.visibility)}">Consultant</td>
+                        <td data-slot="meta" th:text="${@ui.date(r.createdAt.toLocalDate())}">1 Jan 2026</td>
+                    </tr>
                 </tbody>
             </table>
-            <div th:if="${requests.totalPages > 1}" class="p-3 flex gap-3 text-sm">
-                <a th:if="${requests.hasPrevious()}" th:href="@{/decisions(status=${status}, type=${type}, page=${requests.number - 1})}" class="text-primary-700 hover:underline">Sebelumnya</a>
-                <span th:text="|Halaman ${requests.number + 1} dari ${requests.totalPages}|">Halaman 1 dari 2</span>
-                <a th:if="${requests.hasNext()}" th:href="@{/decisions(status=${status}, type=${type}, page=${requests.number + 1})}" class="text-primary-700 hover:underline">Berikutnya</a>
-            </div>
         </div>
+        <th:block th:replace="~{fragments/kit :: pagination(${requests}, @{/decisions(status=${status}, type=${type})})}"></th:block>
     </section>
 </body>
 </html>

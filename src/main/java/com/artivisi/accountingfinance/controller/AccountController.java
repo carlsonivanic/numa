@@ -62,7 +62,7 @@ public class AccountController {
             return VIEW;
         }
         redirectAttributes.addFlashAttribute("successMessage",
-                "Password berhasil diubah. Sesi lain dan token perangkat akun ini telah diakhiri.");
+                "Password changed. Your other sessions and device sign-ins ended.");
         return forced ? "redirect:/" : "redirect:/account/password";
     }
 

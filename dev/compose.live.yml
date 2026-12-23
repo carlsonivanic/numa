@@ -1,0 +1,12 @@
+# Templates, CSS and JS come from the checkout, so an edit shows on reload. Java classes come from dev/rebuild.sh.
+services:
+  app:
+    entrypoint: ["sh", "-c", "exec java $$JAVA_OPTS -cp /opt/dev/classes:/opt/app/lib/* com.artivisi.accountingfinance.AccountingFinanceApplication"]
+    environment:
+      SPRING_THYMELEAF_PREFIX: file:/opt/dev/templates/
+      SPRING_THYMELEAF_CACHE: "false"
+      SPRING_WEB_RESOURCES_STATIC_LOCATIONS: file:/opt/dev/static/,classpath:/static/
+    volumes:
+      - ../src/main/resources/templates:/opt/dev/templates:ro
+      - ../src/main/resources/static:/opt/dev/static:ro
+      - ${HOME}/.cache/numa-dev-build/target/classes:/opt/dev/classes:ro

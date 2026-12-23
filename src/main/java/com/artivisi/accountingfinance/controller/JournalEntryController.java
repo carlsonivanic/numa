@@ -65,7 +65,10 @@ public class JournalEntryController {
         model.addAttribute("pageNumber", page);
         model.addAttribute("pageSize", size);
 
-        if (accountId != null) {
+        if (accountId == null) {
+            model.addAttribute("cashAccounts", chartOfAccountService.findTransactableAccounts().stream()
+                    .filter(a -> Boolean.TRUE.equals(a.getIsCashBank())).toList());
+        } else {
             Pageable pageable = PageRequest.of(page, size);
             model.addAttribute("ledgerData",
                     journalEntryService.getGeneralLedgerPaged(accountId, start, end, search, pageable));

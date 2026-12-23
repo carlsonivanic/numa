@@ -1,77 +1,39 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      lang="id">
-<head><title>Tag Table Fragment</title></head>
+      lang="en">
+<head><title>Tag table</title></head>
 <body>
-    <div th:fragment="table" id="tag-table">
-        <table class="min-w-full divide-y divide-gray-200">
-            <thead class="bg-gray-50">
-                <tr>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kode</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Deskripsi</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                    <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
-                </tr>
-            </thead>
-            <tbody class="bg-white divide-y divide-gray-200">
-                <tr th:each="tag : ${tags}" class="hover:bg-gray-50" th:data-testid="'tag-row-' + ${tag.code}">
-                    <td class="px-6 py-4 whitespace-nowrap">
-                        <span class="text-sm font-medium text-gray-900" th:text="${tag.code}">MKT</span>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                        <span class="text-sm text-gray-900" th:text="${tag.name}">Marketing</span>
-                    </td>
-                    <td class="px-6 py-4">
-                        <span class="text-sm text-gray-500" th:text="${tag.description ?: '-'}">-</span>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                        <span th:if="${tag.active}" class="px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800">Aktif</span>
-                        <span th:unless="${tag.active}" class="px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-800">Nonaktif</span>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                        <a sec:authorize="hasAuthority('TAG_EDIT')" th:href="@{/tags/types/{typeId}/tags/{id}/edit(typeId=${tagType.id}, id=${tag.id})}"
-                           class="text-primary-600 hover:text-primary-900">Edit</a>
-                        <form sec:authorize="hasAuthority('TAG_DELETE')" th:action="@{/tags/types/{typeId}/tags/{id}/delete(typeId=${tagType.id}, id=${tag.id})}" method="post" class="inline ml-3 form-delete-tag">
-                            <button type="submit"
-                                    class="text-red-600 hover:text-red-900">Hapus</button>
-                        </form>
-                    </td>
-                </tr>
-                <tr th:if="${tags.empty}">
-                    <td colspan="5" class="px-6 py-12 text-center text-gray-500">
-                        Tidak ada label
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-
-        <!-- Pagination -->
-        <div th:if="${!tags.empty}" class="px-6 py-4 border-t border-gray-200">
-            <div class="flex items-center justify-between">
-                <p class="text-sm text-gray-700">
-                    Menampilkan <span th:text="${tags.number * tags.size + 1}">1</span> -
-                    <span th:text="${tags.number * tags.size + tags.numberOfElements}">10</span>
-                    dari <span th:text="${tags.totalElements}">100</span> label
-                </p>
-                <nav th:if="${tags.totalPages > 1}" class="flex items-center gap-2">
-                    <a th:href="@{/tags/types/{id}/tags(id=${tagType.id}, page=${tags.number - 1}, search=${search})}"
-                       th:classappend="${!tags.hasPrevious()} ? 'pointer-events-none opacity-50'"
-                       class="px-3 py-1 rounded border border-gray-300 text-sm hover:bg-gray-50">Sebelumnya</a>
-                    <a th:href="@{/tags/types/{id}/tags(id=${tagType.id}, page=${tags.number + 1}, search=${search})}"
-                       th:classappend="${!tags.hasNext()} ? 'pointer-events-none opacity-50'"
-                       class="px-3 py-1 rounded border border-gray-300 text-sm hover:bg-gray-50">Selanjutnya</a>
-                </nav>
-            </div>
+    <div th:fragment="table" id="tag-table" class="n-stack">
+        <div class="n-group">
+            <div th:if="${tags.empty}" class="n-empty"><p class="n-empty-title">No tags</p></div>
+            <table th:unless="${tags.empty}" class="n-table" aria-label="Tags">
+                <thead><tr>
+                    <th scope="col">Code</th><th scope="col">Name</th><th scope="col">Description</th><th scope="col">Status</th>
+                    <th scope="col"><span class="sr-only">Actions</span></th>
+                </tr></thead>
+                <tbody>
+                    <tr th:each="tag : ${tags}" th:data-testid="'tag-row-' + ${tag.code}">
+                        <td data-slot="sub" th:text="${tag.code}">MKT</td>
+                        <td data-slot="title" th:text="${tag.name}">Marketing</td>
+                        <td data-slot="meta" class="max-md:!hidden" th:text="${tag.description ?: '-'}">-</td>
+                        <td data-slot="value"><span class="n-status" th:classappend="${tag.active} ? 'n-good'" th:text="${tag.active} ? 'Active' : 'Off'">Active</span></td>
+                        <td data-slot="actions">
+                            <details class="n-menu" sec:authorize="hasAnyAuthority('TAG_EDIT', 'TAG_DELETE')">
+                                <summary class="n-icon-btn n-sm" aria-label="More actions"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#dots-three"/></svg></summary>
+                                <div class="n-menu-panel">
+                                    <a sec:authorize="hasAuthority('TAG_EDIT')" th:href="@{/tags/types/{typeId}/tags/{id}/edit(typeId=${tagType.id}, id=${tag.id})}" class="n-menu-item">Edit</a>
+                                    <form sec:authorize="hasAuthority('TAG_DELETE')" th:action="@{/tags/types/{typeId}/tags/{id}/delete(typeId=${tagType.id}, id=${tag.id})}" method="post"
+                                          data-confirm="Delete this tag?" data-confirm-label="Delete">
+                                        <button type="submit" class="n-menu-item n-danger">Delete</button></form>
+                                </div>
+                            </details>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
+        <th:block th:replace="~{fragments/kit :: pagination(${tags}, @{/tags/types/{id}/tags(id=${tagType.id}, search=${search})})}"></th:block>
     </div>
-    <script th:inline="javascript" th:attr="nonce=${cspNonce}">
-        document.querySelectorAll('.form-delete-tag').forEach(form => {
-            form.addEventListener('submit', function(e) {
-                if (!confirm('Hapus label ini?')) e.preventDefault();
-            });
-        });
-    </script>
 </body>
 </html>

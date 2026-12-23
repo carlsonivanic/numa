@@ -40,13 +40,13 @@ public class DataImportController {
             RedirectAttributes redirectAttributes) {
 
         if (file.isEmpty()) {
-            redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, "File tidak boleh kosong");
+            redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, "The file is empty");
             return REDIRECT_IMPORT;
         }
 
         String filename = file.getOriginalFilename();
         if (filename == null || !filename.toLowerCase().endsWith(".zip")) {
-            redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, "Format file tidak didukung. Gunakan file ZIP hasil ekspor.");
+            redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, "File type not supported. Use a ZIP file from Export data.");
             return REDIRECT_IMPORT;
         }
 
@@ -55,7 +55,7 @@ public class DataImportController {
             DataImportService.ImportResult result = dataImportService.importAllData(zipData);
 
             String message = String.format(
-                "Import berhasil: %d record data, %d dokumen dalam %d ms",
+                "Import done: %d records, %d documents in %d ms",
                 result.totalRecords(),
                 result.documentCount(),
                 result.durationMs()
@@ -66,11 +66,11 @@ public class DataImportController {
             return REDIRECT_IMPORT;
         } catch (IOException e) {
             log.warn("Error importing data: {}", e.getMessage(), e);
-            redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, "Error import: " + e.getMessage());
+            redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, "Import failed: " + e.getMessage());
             return REDIRECT_IMPORT;
         } catch (Exception e) {
             log.warn("Unexpected error during import: {}", e.getMessage(), e);
-            redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, "Error: " + e.getMessage());
+            redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, "Import failed: " + e.getMessage());
             return REDIRECT_IMPORT;
         }
     }

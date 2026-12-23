@@ -55,34 +55,34 @@ public class AssetCategoryController {
     static class AssetCategoryForm {
         private UUID id;
 
-        @NotBlank(message = "Kode kategori wajib diisi")
-        @Size(max = 20, message = "Kode kategori maksimal 20 karakter")
+        @NotBlank(message = "Enter a code")
+        @Size(max = 20, message = "Code: at most 20 characters")
         private String code;
 
-        @NotBlank(message = "Nama kategori wajib diisi")
-        @Size(max = 100, message = "Nama kategori maksimal 100 karakter")
+        @NotBlank(message = "Enter a name")
+        @Size(max = 100, message = "Name: at most 100 characters")
         private String name;
 
-        @Size(max = 255, message = "Deskripsi maksimal 255 karakter")
+        @Size(max = 255, message = "Description: at most 255 characters")
         private String description;
 
-        @NotNull(message = "Metode penyusutan wajib diisi")
+        @NotNull(message = "Choose a depreciation method")
         private DepreciationMethod depreciationMethod;
 
-        @NotNull(message = "Umur ekonomis (bulan) wajib diisi")
-        @Min(value = 1, message = "Umur ekonomis minimal 1 bulan")
-        @Max(value = 600, message = "Umur ekonomis maksimal 600 bulan (50 tahun)")
+        @NotNull(message = "Enter the useful life in months")
+        @Min(value = 1, message = "Useful life: at least 1 month")
+        @Max(value = 600, message = "Useful life: at most 600 months (50 years)")
         private Integer usefulLifeMonths;
 
         private BigDecimal depreciationRate;
 
-        @NotNull(message = "Akun aset wajib diisi")
+        @NotNull(message = "Choose the equipment account")
         private UUID assetAccount;
 
-        @NotNull(message = "Akun akumulasi penyusutan wajib diisi")
+        @NotNull(message = "Choose the accumulated depreciation account")
         private UUID accumulatedDepreciationAccount;
 
-        @NotNull(message = "Akun beban penyusutan wajib diisi")
+        @NotNull(message = "Choose the depreciation cost account")
         private UUID depreciationExpenseAccount;
 
         private Boolean active;
@@ -173,7 +173,7 @@ public class AssetCategoryController {
         try {
             AssetCategory category = toEntity(form);
             assetCategoryService.create(category);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Kategori aset berhasil ditambahkan");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Equipment category added");
             return REDIRECT_ASSET_CATEGORIES;
         } catch (IllegalArgumentException e) {
             if (e.getMessage().contains("Kode")) {
@@ -213,7 +213,7 @@ public class AssetCategoryController {
         try {
             AssetCategory category = toEntity(form);
             assetCategoryService.update(id, category);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Kategori aset berhasil diperbarui");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Equipment category saved");
             return REDIRECT_ASSET_CATEGORIES;
         } catch (IllegalArgumentException e) {
             if (e.getMessage().contains("Kode")) {
@@ -234,7 +234,7 @@ public class AssetCategoryController {
             RedirectAttributes redirectAttributes) {
 
         assetCategoryService.activate(id);
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Kategori aset berhasil diaktifkan");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Equipment category activated");
         return REDIRECT_ASSET_CATEGORIES;
     }
 
@@ -246,7 +246,7 @@ public class AssetCategoryController {
 
         try {
             assetCategoryService.deactivate(id);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Kategori aset berhasil dinonaktifkan");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Equipment category deactivated");
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         }
@@ -261,7 +261,7 @@ public class AssetCategoryController {
 
         try {
             assetCategoryService.delete(id);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Kategori aset berhasil dihapus");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Equipment category deleted");
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         }

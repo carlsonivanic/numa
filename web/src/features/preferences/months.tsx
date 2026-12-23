@@ -210,7 +210,7 @@ export function Months() {
       {can('TAX_REPORT_VIEW', 'FISCAL_PERIOD_MANAGE') && (
         <Section className="mt-6">
           <Group>
-            <ListRow href="/reports/fiscal-closing" title="Year-end closing" subtitle="Close a year after December is locked. This page is in Indonesian." chevron />
+            <ListRow href="/reports/fiscal-closing" title="Year-end closing" subtitle="Close a year after December is locked." chevron />
           </Group>
         </Section>
       )}

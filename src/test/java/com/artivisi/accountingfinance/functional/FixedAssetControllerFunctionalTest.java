@@ -172,16 +172,16 @@ class FixedAssetControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/assets/new");
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Aset Baru");
+        assertThat(page.locator("#page-title")).hasText("New equipment");
         assertThat(page.locator("#depreciationMethod")).hasValue("STRAIGHT_LINE");
         assertThat(page.locator("#residualValue")).hasValue("0");
         assertThat(page.locator("#purchaseDate")).hasValue(LocalDate.now().toString());
         assertThat(page.locator("#depreciationStartDate")).hasValue(LocalDate.now().withDayOfMonth(1).toString());
         assertThat(page.locator("#autoPost")).not().isChecked();
         assertThat(page.locator("#category option[value='" + category("KOMPUTER").getId() + "']"))
-                .hasText("Peralatan Komputer (4 tahun)");
+                .hasText("Peralatan Komputer (4 years)");
         assertThat(page.locator("#category option[value='" + category("KENDARAAN").getId() + "']"))
-                .hasText("Kendaraan (8 tahun)");
+                .hasText("Kendaraan (8 years)");
         takeManualScreenshot("assets-form");
     }
 
@@ -202,7 +202,7 @@ class FixedAssetControllerFunctionalTest extends PlaywrightTestBase {
 
         FixedAsset asset = asset(code);
         assertThat(page).hasURL(baseUrl() + "/assets/" + asset.getId());
-        assertThat(page.getByTestId("flash-success")).hasText("Aset berhasil ditambahkan");
+        assertThat(page.getByTestId("flash-success")).hasText("Equipment added");
 
         assertPersistedComputerAsset(asset, code, name);
 
@@ -217,15 +217,15 @@ class FixedAssetControllerFunctionalTest extends PlaywrightTestBase {
 
         assertThat(page.locator("#asset-code")).hasText(code);
         assertThat(page.locator("#asset-name")).hasText(name);
-        assertThat(page.locator("#asset-status")).hasText("Aktif");
+        assertThat(page.locator("#asset-status")).hasText("Active");
         Locator section = page.locator("section");
-        assertThat(section).containsText("Rp 24,000,000");
-        assertThat(page.locator("#monthly-depreciation")).hasText("Rp 500,000");
-        assertThat(section).containsText("48 bulan");
+        assertThat(section).containsText("Rp\u00a024.000.000");
+        assertThat(page.locator("#monthly-depreciation")).hasText("Rp 500.000");
+        assertThat(section).containsText("48 months");
         assertThat(section).containsText("1.2.01 - Peralatan Komputer");
         assertThat(section).containsText("1.2.02 - Akum. Penyusutan Peralatan Komputer");
         assertThat(section).containsText("5.1.12 - Beban Penyusutan");
-        assertThat(section).containsText("Belum ada riwayat penyusutan");
+        assertThat(section).containsText("No depreciation yet");
     }
 
     private void assertPersistedComputerAsset(FixedAsset asset, String code, String name) {
@@ -267,9 +267,9 @@ class FixedAssetControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(asset.getAssetAccount().getId()).isEqualTo(account(OFFICE_ASSET).getId());
         assertThat(asset.getAccumulatedDepreciationAccount().getId()).isEqualTo(account(OFFICE_ACCUM).getId());
         assertThat(asset.getDepreciationExpenseAccount().getId()).isEqualTo(account(DEPRECIATION_EXPENSE).getId());
-        assertThat(page.locator("section")).containsText("Saldo Menurun");
+        assertThat(page.locator("section")).containsText("Declining balance");
         assertThat(page.locator("section")).containsText("50.00%");
-        assertThat(page.locator("#monthly-depreciation")).hasText("Rp 500,000");
+        assertThat(page.locator("#monthly-depreciation")).hasText("Rp 500.000");
 
         fixedAssetService.generateDepreciationEntries(month(2));
         DepreciationEntry february = entry(asset, 1);
@@ -302,7 +302,7 @@ class FixedAssetControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("#btn-simpan").click();
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Aset Baru");
+        assertThat(page.locator("#page-title")).hasText("New equipment");
         assertThat(errorItems()).hasText(new String[]{
                 "Akun pendanaan aset belum dipilih (bank/hutang yang dipakai untuk pembelian)"});
         assertThat(page.locator("#assetCode")).hasValue(code);
@@ -343,7 +343,7 @@ class FixedAssetControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
         FixedAsset created = asset(code);
         assertThat(page).hasURL(baseUrl() + "/assets/" + created.getId());
-        assertThat(page.getByTestId("flash-success")).hasText("Aset berhasil ditambahkan");
+        assertThat(page.getByTestId("flash-success")).hasText("Equipment added");
         assertThat(created.getName()).isEqualTo("Duplikat " + code);
         assertThat(created.getFundingAccount().getId()).isEqualTo(account(BANK).getId());
     }
@@ -357,13 +357,13 @@ class FixedAssetControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/assets/" + asset.getId() + "/edit");
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Edit Aset");
+        assertThat(page.locator("#page-title")).hasText("Edit equipment");
         assertThat(page.locator("#assetCode")).hasValue(asset.getAssetCode());
         assertThat(page.locator("#category")).hasValue(category("KOMPUTER").getId().toString());
         assertThat(page.locator("#purchaseDate")).hasValue(LocalDate.of(YEAR, 1, 10).toString());
         assertThat(page.locator("#depreciationStartDate")).hasValue(LocalDate.of(YEAR, 1, 1).toString());
         assertThat(page.locator("#fundingAccount")).hasValue("1.1.02 - Bank BCA");
-        assertThat(page.locator("#purchaseCost")).hasValue(Pattern.compile("24000000(\\.00)?"));
+        assertThat(page.locator("#purchaseCost")).hasValue("24.000.000");
         assertThat(page.locator("#usefulLifeMonths")).hasValue("48");
 
         page.locator("#name").fill("Edit Akhir");
@@ -373,7 +373,7 @@ class FixedAssetControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/assets/" + asset.getId());
-        assertThat(page.getByTestId("flash-success")).hasText("Aset berhasil diperbarui");
+        assertThat(page.getByTestId("flash-success")).hasText("Equipment saved");
         FixedAsset saved = asset(asset.getAssetCode());
         assertThat(saved.getName()).isEqualTo("Edit Akhir");
         assertThat(saved.getPurchaseCost()).isEqualByComparingTo("36000000");
@@ -381,7 +381,7 @@ class FixedAssetControllerFunctionalTest extends PlaywrightTestBase {
         assertThat(saved.getUsefulLifeMonths()).isEqualTo(36);
         assertThat(saved.getPurchaseDate()).isEqualTo(LocalDate.of(YEAR, 1, 10));
         assertThat(saved.getDepreciationStartDate()).isEqualTo(LocalDate.of(YEAR, 1, 1));
-        assertThat(page.locator("#monthly-depreciation")).hasText("Rp 1,000,000");
+        assertThat(page.locator("#monthly-depreciation")).hasText("Rp 1.000.000");
     }
 
     @Test
@@ -411,7 +411,7 @@ class FixedAssetControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/assets/" + original.getId());
-        assertThat(page.getByTestId("flash-success")).hasText("Aset berhasil diperbarui");
+        assertThat(page.getByTestId("flash-success")).hasText("Equipment saved");
         FixedAsset updated = assetRepository.findById(original.getId()).orElseThrow();
         assertThat(updated.getAssetCode()).isEqualTo(newCode);
         assertThat(updated.getName()).isEqualTo("Asli Diubah " + token);
@@ -437,7 +437,7 @@ class FixedAssetControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("#btn-simpan").click();
         waitForPageLoad();
 
-        assertThat(page.getByTestId("flash-success")).hasText("Aset berhasil diperbarui");
+        assertThat(page.getByTestId("flash-success")).hasText("Equipment saved");
         FixedAsset saved = asset(asset.getAssetCode());
         assertThat(saved.getName()).isEqualTo("Terkunci Diubah");
         assertThat(saved.getLocation()).isEqualTo("Gudang");
@@ -486,10 +486,10 @@ class FixedAssetControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/assets/" + asset.getId());
         waitForPageLoad();
-        assertThat(page.locator("#asset-status")).hasText("Habis Penyusutan");
-        Locator history = page.locator("tr[data-period]");
+        assertThat(page.locator("#asset-status")).hasText("Fully depreciated");
+        Locator history = page.locator("tr[data-period-number]");
         assertThat(history).hasCount(3);
-        assertThat(history.nth(2).locator("td")).hasText(new String[]{"3", "Maret " + YEAR, "3,333,333", "10,000,000", "0", "Posted"});
+        assertThat(history.nth(2).locator("td")).hasText(new String[]{"31 Mar " + YEAR, "3", "3.333.333", "10.000.000", "0", "Posted"});
         assertThat(page.locator("#monthly-depreciation")).hasText("Rp 0");
         assertThat(page.locator("#btn-delete")).hasCount(0);
     }
@@ -591,12 +591,12 @@ class FixedAssetControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/assets/" + asset.getId());
         waitForPageLoad();
-        page.onceDialog(dialog -> dialog.accept());
         page.locator("#btn-delete").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/assets");
-        assertThat(page.getByTestId("flash-success")).hasText("Aset berhasil dihapus");
+        assertThat(page.getByTestId("flash-success")).hasText("Equipment deleted");
         assertThat(assetRepository.findById(asset.getId())).isEmpty();
         assertThat(entryRepository.findById(pending.getId())).isEmpty();
     }
@@ -636,27 +636,27 @@ class FixedAssetControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/assets/" + asset.getId() + "/dispose");
-        assertThat(page.locator("#page-title")).hasText("Lepas Aset");
+        assertThat(page.locator("#page-title")).hasText("Dispose equipment");
         Locator section = page.locator("section");
         assertThat(section).containsText(asset.getAssetCode());
-        assertThat(section).containsText("Rp 12,000,000");
-        assertThat(section).containsText("Rp 500,000");
-        assertThat(section).containsText("Rp 11,500,000");
+        assertThat(section).containsText("Rp 12.000.000");
+        assertThat(section).containsText("Rp 500.000");
+        assertThat(section).containsText("Rp 11.500.000");
         assertThat(page.locator("#disposalType option")).hasText(new String[]{
-                "-- Pilih Tipe --", "Dijual", "Dihibahkan", "Dihapuskan (Write-off)", "Dipindahkan"});
+                "Choose a type", "Sold", "Given away", "Written off", "Transferred"});
         assertThat(page.locator("#disposalDate")).hasValue(LocalDate.now().toString());
-        assertThat(page.locator("#disposal-prompt")).containsText("Pilih tipe pelepasan");
+        assertThat(page.locator("#disposal-prompt")).containsText("Choose a disposal type");
 
         page.locator("#disposalType").selectOption("SOLD");
-        assertThat(page.locator("#disposal-prompt")).containsText("Isi hasil penjualan");
+        assertThat(page.locator("#disposal-prompt")).containsText("Enter the proceeds");
         page.locator("#proceeds").fill("13000000");
-        assertThat(page.locator("#effect-gain-loss")).hasText("Rp 1,500,000");
-        assertThat(page.locator("#effect-gain-loss")).hasClass(Pattern.compile(".*text-green-600.*"));
+        assertThat(page.locator("#effect-gain-loss")).hasText("Rp 1.500.000");
+        assertThat(page.locator("#effect-gain-loss")).hasClass(Pattern.compile(".*text-good.*"));
         page.locator("#proceeds").fill("10000000");
-        assertThat(page.locator("#effect-gain-loss")).hasText("Rp -1,500,000");
-        assertThat(page.locator("#effect-gain-loss")).hasClass(Pattern.compile(".*text-red-600.*"));
+        assertThat(page.locator("#effect-gain-loss")).hasText("−Rp 1.500.000");
+        assertThat(page.locator("#effect-gain-loss")).hasClass(Pattern.compile(".*text-bad.*"));
         page.locator("#disposalType").selectOption("GIFTED");
-        assertThat(page.locator("#effect-gain-loss")).hasText("Rp -11,500,000");
+        assertThat(page.locator("#effect-gain-loss")).hasText("−Rp 11.500.000");
     }
 
     // ==================== authorization ====================

@@ -195,6 +195,11 @@ public class ReportController {
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_REPORTS);
         model.addAttribute(ATTR_REPORT_TYPE, "period");
 
+        if (startDate == null && endDate == null) {
+            endDate = LocalDate.now(ZoneId.systemDefault());
+            startDate = endDate.withDayOfYear(1);
+        }
+
         if (startDate != null && endDate != null) {
             model.addAttribute(ATTR_START_DATE, startDate);
             model.addAttribute(ATTR_END_DATE, endDate);
@@ -375,7 +380,11 @@ public class ReportController {
             Model model) {
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_REPORTS);
         model.addAttribute(ATTR_REPORT_TYPE, "project-profitability");
-        model.addAttribute("projects", projectService.findActiveProjects());
+        var projects = projectService.findActiveProjects();
+        model.addAttribute("projects", projects);
+        if (projectId == null && projects.size() == 1) {
+            projectId = projects.getFirst().getId();
+        }
 
         LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfYear(1);
         LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
@@ -399,7 +408,11 @@ public class ReportController {
             Model model) {
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_REPORTS);
         model.addAttribute(ATTR_REPORT_TYPE, "client-profitability");
-        model.addAttribute("clients", clientService.findActiveClients());
+        var clients = clientService.findActiveClients();
+        model.addAttribute("clients", clients);
+        if (clientId == null && clients.size() == 1) {
+            clientId = clients.getFirst().getId();
+        }
 
         LocalDate start = startDate != null ? startDate : LocalDate.now(ZoneId.systemDefault()).withDayOfYear(1);
         LocalDate end = endDate != null ? endDate : LocalDate.now(ZoneId.systemDefault());
@@ -719,7 +732,7 @@ public class ReportController {
     @PreAuthorize("hasAuthority('" + Permission.FISCAL_PERIOD_MANAGE + "')")
     public String generateFiscalAdjustmentDrafts(@RequestParam int year, RedirectAttributes redirectAttributes) {
         var result = fiscalAdjustmentDraftService.generate(year);
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, result.drafts().size() + " draf koreksi fiskal dibuat");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, result.drafts().size() + " draft corrections made.");
         redirectAttributes.addFlashAttribute("unclassifiedAccounts", result.unclassifiedAccounts());
         redirectAttributes.addFlashAttribute("taggedWithoutRecipient", result.taggedTransactionsWithoutRecipient());
         redirectAttributes.addFlashAttribute("flagsCoveredByAccount", result.flagsCoveredByAccount());
@@ -734,7 +747,7 @@ public class ReportController {
             @RequestParam BigDecimal amount,
             RedirectAttributes redirectAttributes) {
         fiscalAdjustmentDraftService.confirm(id, amount);
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Koreksi fiskal dikonfirmasi");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Correction confirmed.");
         return REDIRECT_FISCAL_RECONCILIATION + year;
     }
 
@@ -759,7 +772,7 @@ public class ReportController {
         adjustment.setNotes(notes);
 
         taxReportDetailService.saveAdjustment(adjustment);
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Koreksi fiskal berhasil ditambahkan");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Correction added.");
         return REDIRECT_FISCAL_RECONCILIATION + year;
     }
 
@@ -770,7 +783,7 @@ public class ReportController {
             @RequestParam int year,
             RedirectAttributes redirectAttributes) {
         taxReportDetailService.deleteAdjustment(id);
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Koreksi fiskal berhasil dihapus");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Correction deleted.");
         return REDIRECT_FISCAL_RECONCILIATION + year;
     }
 
@@ -999,7 +1012,7 @@ public class ReportController {
         try {
             var entries = fiscalYearClosingService.executeClosing(year);
             redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE,
-                    "Jurnal penutup berhasil dibuat: " + entries.size() + " jurnal");
+                    "Year closed. Journal lines: " + entries.size());
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         }
@@ -1015,7 +1028,7 @@ public class ReportController {
         try {
             int count = fiscalYearClosingService.reverseClosing(year, reason);
             redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE,
-                    "Jurnal penutup berhasil dibatalkan: " + count + " jurnal");
+                    "Closing reversed. Journal lines: " + count);
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         }

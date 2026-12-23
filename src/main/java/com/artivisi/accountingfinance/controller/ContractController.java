@@ -84,7 +84,7 @@ public class ContractController {
         try {
             Contract saved = contractService.create(new ContractService.ContractData(contractNumber, title, clientId,
                     vendorId, startDate, endDate, contractValue, notes), authentication.getName());
-            redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Kontrak tersimpan");
+            redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Contract saved");
             return REDIRECT_DETAIL + saved.getId();
         } catch (IllegalArgumentException | IllegalStateException | EntityNotFoundException e) {
             redirectAttributes.addFlashAttribute(FLASH_ERROR, e.getMessage());
@@ -107,7 +107,7 @@ public class ContractController {
         try {
             contractService.update(id, new ContractService.ContractData(contractNumber, title, clientId, vendorId,
                     startDate, endDate, contractValue, notes));
-            redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Kontrak tersimpan");
+            redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Contract saved");
             return REDIRECT_DETAIL + id;
         } catch (IllegalArgumentException | IllegalStateException | EntityNotFoundException e) {
             redirectAttributes.addFlashAttribute(FLASH_ERROR, e.getMessage());
@@ -131,9 +131,9 @@ public class ContractController {
                              Authentication authentication, RedirectAttributes redirectAttributes) {
         try {
             contractService.attachFile(id, file, authentication.getName());
-            redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Dokumen kontrak tersimpan");
+            redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Contract file saved");
         } catch (IllegalArgumentException | IOException e) {
-            redirectAttributes.addFlashAttribute(FLASH_ERROR, "Gagal mengunggah dokumen: " + e.getMessage());
+            redirectAttributes.addFlashAttribute(FLASH_ERROR, "Could not upload the file: " + e.getMessage());
         }
         return REDIRECT_DETAIL + id;
     }
@@ -142,20 +142,20 @@ public class ContractController {
     @PreAuthorize(MANAGE)
     public String linkInvoice(@PathVariable UUID id, @RequestParam(required = false) String invoiceNumber,
                               RedirectAttributes redirectAttributes) {
-        return link(id, redirectAttributes, () -> contractService.linkInvoice(id, invoiceNumber), "Invoice ditautkan");
+        return link(id, redirectAttributes, () -> contractService.linkInvoice(id, invoiceNumber), "Invoice linked");
     }
 
     @PostMapping("/{id}/invoices/{invoiceId}/unlink")
     @PreAuthorize(MANAGE)
     public String unlinkInvoice(@PathVariable UUID id, @PathVariable UUID invoiceId, RedirectAttributes redirectAttributes) {
-        return link(id, redirectAttributes, () -> contractService.unlinkInvoice(id, invoiceId), "Tautan invoice dilepas");
+        return link(id, redirectAttributes, () -> contractService.unlinkInvoice(id, invoiceId), "Invoice link removed");
     }
 
     @PostMapping("/{id}/transactions")
     @PreAuthorize(MANAGE)
     public String linkTransaction(@PathVariable UUID id, @RequestParam(required = false) String transactionNumber,
                                   RedirectAttributes redirectAttributes) {
-        return link(id, redirectAttributes, () -> contractService.linkTransaction(id, transactionNumber), "Transaksi ditautkan");
+        return link(id, redirectAttributes, () -> contractService.linkTransaction(id, transactionNumber), "Entry linked");
     }
 
     @PostMapping("/{id}/transactions/{transactionId}/unlink")
@@ -163,7 +163,7 @@ public class ContractController {
     public String unlinkTransaction(@PathVariable UUID id, @PathVariable UUID transactionId,
                                     RedirectAttributes redirectAttributes) {
         return link(id, redirectAttributes, () -> contractService.unlinkTransaction(id, transactionId),
-                "Tautan transaksi dilepas");
+                "Entry link removed");
     }
 
     private String link(UUID id, RedirectAttributes redirectAttributes, Runnable action, String success) {

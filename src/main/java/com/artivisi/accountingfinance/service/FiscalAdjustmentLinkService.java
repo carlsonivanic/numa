@@ -66,7 +66,7 @@ public class FiscalAdjustmentLinkService {
 
     public FiscalAdjustment findById(UUID id) {
         return fiscalAdjustmentRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Koreksi fiskal tidak ditemukan: " + id));
+                .orElseThrow(() -> new EntityNotFoundException("Fiscal correction not found: " + id));
     }
 
     public List<FiscalAdjustmentTransaction> adjustmentsOf(UUID transactionId) {
@@ -84,19 +84,19 @@ public class FiscalAdjustmentLinkService {
         Set<UUID> seen = new HashSet<>();
         for (LinkInput input : links) {
             if (input.transactionId() == null) {
-                throw new IllegalArgumentException("transactionId wajib diisi pada setiap tautan");
+                throw new IllegalArgumentException("Each link needs a transactionId");
             }
             if (!seen.add(input.transactionId())) {
-                throw new IllegalArgumentException("Transaksi " + input.transactionId() + " ditautkan lebih dari sekali");
+                throw new IllegalArgumentException("Entry " + input.transactionId() + " is linked more than once");
             }
             if (input.amount() == null || input.amount().signum() <= 0) {
-                throw new IllegalArgumentException("Jumlah tautan transaksi " + input.transactionId() + " harus positif");
+                throw new IllegalArgumentException("The linked amount of entry " + input.transactionId() + " must be positive");
             }
             Transaction transaction = transactionRepository.findById(input.transactionId())
-                    .orElseThrow(() -> new IllegalArgumentException("Transaksi tidak ditemukan: " + input.transactionId()));
+                    .orElseThrow(() -> new IllegalArgumentException("Entry not found: " + input.transactionId()));
             if (!transaction.isPosted()) {
-                throw new IllegalArgumentException("Transaksi " + transaction.getTransactionNumber()
-                        + " berstatus " + transaction.getStatus() + "; hanya transaksi POSTED yang dapat ditautkan");
+                throw new IllegalArgumentException("Entry " + transaction.getTransactionNumber()
+                        + " has status " + transaction.getStatus() + "; only posted entries can be linked");
             }
             FiscalAdjustmentTransaction link = existing.get(transaction.getId());
             if (link == null) {
@@ -122,8 +122,8 @@ public class FiscalAdjustmentLinkService {
         BigDecimal sum = adjustment.getLinks().stream().map(FiscalAdjustmentTransaction::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         if (adjustment.getAmount() == null || sum.compareTo(adjustment.getAmount()) != 0) {
-            throw new IllegalArgumentException("Jumlah koreksi " + adjustment.getAmount()
-                    + " tidak sama dengan jumlah transaksi yang ditautkan " + sum);
+            throw new IllegalArgumentException("Correction amount " + adjustment.getAmount()
+                    + " is not equal to the linked entries total " + sum);
         }
     }
 
@@ -136,8 +136,8 @@ public class FiscalAdjustmentLinkService {
         Transaction voided = event.transaction();
         for (FiscalAdjustmentTransaction link : linkRepository.findByTransactionId(voided.getId())) {
             FiscalAdjustment adjustment = link.getFiscalAdjustment();
-            String reason = "Transaksi " + voided.getTransactionNumber() + " (" + link.getAmount()
-                    + ") dibatalkan pada " + voided.getVoidedAt().toLocalDate();
+            String reason = "Entry " + voided.getTransactionNumber() + " (" + link.getAmount()
+                    + ") was voided on " + voided.getVoidedAt().toLocalDate();
             adjustment.setReviewReason(adjustment.getReviewReason() == null ? reason
                     : adjustment.getReviewReason() + "; " + reason);
             fiscalAdjustmentRepository.save(adjustment);
@@ -162,30 +162,30 @@ public class FiscalAdjustmentLinkService {
     @Transactional
     public TransactionFiscalFlag setFlag(UUID transactionId, FlagInput input) {
         Transaction transaction = transactionRepository.findById(transactionId)
-                .orElseThrow(() -> new EntityNotFoundException("Transaksi tidak ditemukan: " + transactionId));
+                .orElseThrow(() -> new EntityNotFoundException("Entry not found: " + transactionId));
         if (!transaction.isPosted()) {
-            throw new IllegalStateException("Transaksi " + transaction.getTransactionNumber() + " berstatus "
-                    + transaction.getStatus() + "; koreksi fiskal hanya untuk transaksi POSTED");
+            throw new IllegalStateException("Entry " + transaction.getTransactionNumber() + " has status "
+                    + transaction.getStatus() + "; fiscal corrections are only for posted entries");
         }
         if (input.accountCode() == null || input.accountCode().isBlank()) {
-            throw new IllegalArgumentException("Kode akun wajib diisi");
+            throw new IllegalArgumentException("Enter the account code");
         }
         if (input.adjustmentCategory() == null || input.adjustmentDirection() == null) {
-            throw new IllegalArgumentException("Kategori dan arah koreksi wajib diisi");
+            throw new IllegalArgumentException("Choose the category and direction of the correction");
         }
         if (input.pasal() == null || input.pasal().isBlank()) {
-            throw new IllegalArgumentException("Pasal wajib diisi");
+            throw new IllegalArgumentException("Enter the legal article (Pasal)");
         }
         ChartOfAccount account = accountRepository.findByAccountCode(input.accountCode())
-                .orElseThrow(() -> new IllegalArgumentException("Akun tidak ditemukan: " + input.accountCode()));
+                .orElseThrow(() -> new IllegalArgumentException("Account not found: " + input.accountCode()));
         FiscalTreatment treatment = account.getFiscalTreatment();
         if (treatment == FiscalTreatment.NON_DEDUCTIBLE || treatment == FiscalTreatment.CONDITIONAL) {
-            throw new IllegalArgumentException("Akun " + account.getAccountCode() + " sudah berperlakuan fiskal "
-                    + treatment + "; saldonya sudah dikoreksi per akun, transaksi tidak perlu ditandai");
+            throw new IllegalArgumentException("Account " + account.getAccountCode() + " already has fiscal treatment "
+                    + treatment + "; its balance is corrected per account, so you do not need to mark the entry");
         }
         if (amountOn(transaction, account).signum() == 0) {
-            throw new IllegalArgumentException("Transaksi " + transaction.getTransactionNumber()
-                    + " tidak memiliki jurnal pada akun " + account.getAccountCode());
+            throw new IllegalArgumentException("Entry " + transaction.getTransactionNumber()
+                    + " has no journal line on account " + account.getAccountCode());
         }
         TransactionFiscalFlag flag = flagRepository.findByTransactionIdAndAccountId(transactionId, account.getId())
                 .orElseGet(TransactionFiscalFlag::new);
@@ -201,9 +201,9 @@ public class FiscalAdjustmentLinkService {
     @Transactional
     public void deleteFlag(UUID transactionId, String accountCode) {
         ChartOfAccount account = accountRepository.findByAccountCode(accountCode)
-                .orElseThrow(() -> new IllegalArgumentException("Akun tidak ditemukan: " + accountCode));
+                .orElseThrow(() -> new IllegalArgumentException("Account not found: " + accountCode));
         TransactionFiscalFlag flag = flagRepository.findByTransactionIdAndAccountId(transactionId, account.getId())
-                .orElseThrow(() -> new EntityNotFoundException("Transaksi ini tidak ditandai koreksi fiskal pada akun " + accountCode));
+                .orElseThrow(() -> new EntityNotFoundException("This entry is not marked for fiscal correction on account " + accountCode));
         flagRepository.delete(flag);
     }
 

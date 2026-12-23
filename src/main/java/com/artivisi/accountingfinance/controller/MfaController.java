@@ -104,7 +104,7 @@ public class MfaController {
         String pendingSecret = session == null ? null : (String) session.getAttribute(PENDING_SECRET);
         if (pendingSecret == null) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR,
-                    "Sesi setup sudah berakhir. Muat ulang halaman untuk mendapatkan kunci baru.");
+                    "The setup session ended. Reload the page to get a new key.");
             return REDIRECT_MFA;
         }
 
@@ -123,7 +123,7 @@ public class MfaController {
 
             model.addAttribute(ATTR_MFA_ENABLED, true);
             model.addAttribute("recoveryCodes", recoveryCodes);
-            model.addAttribute(ATTR_SUCCESS, "MFA berhasil diaktifkan. Simpan kode pemulihan di tempat aman.");
+            model.addAttribute(ATTR_SUCCESS, "Two-step login is on. Save the recovery codes in a safe place.");
             return VIEW_MFA;
         } catch (IllegalStateException e) {
             // Already enrolled: a second session raced this one through setup. The setup page is
@@ -155,7 +155,7 @@ public class MfaController {
             model.addAttribute(ATTR_MFA_AVAILABLE, mfaService.isEnabled());
             model.addAttribute(ATTR_MFA_REQUIRED, mfaService.isRequiredFor(user));
             model.addAttribute("remainingRecoveryCodes", mfaService.remainingRecoveryCodes(user));
-            model.addAttribute(ATTR_ERROR, "Kode OTP tidak valid, kode pemulihan tidak diubah.");
+            model.addAttribute(ATTR_ERROR, "Wrong code. The recovery codes did not change.");
             return VIEW_MFA;
         }
 
@@ -165,7 +165,7 @@ public class MfaController {
         model.addAttribute(ATTR_MFA_AVAILABLE, mfaService.isEnabled());
         model.addAttribute(ATTR_MFA_REQUIRED, mfaService.isRequiredFor(user));
         model.addAttribute("recoveryCodes", recoveryCodes);
-        model.addAttribute(ATTR_SUCCESS, "Kode pemulihan baru dibuat. Kode lama tidak berlaku lagi.");
+        model.addAttribute(ATTR_SUCCESS, "New recovery codes made. The old codes do not work now.");
         return VIEW_MFA;
     }
 
@@ -178,13 +178,13 @@ public class MfaController {
         }
 
         if (mfaService.verify(user, code) != MfaService.VerifyOutcome.OK) {
-            redirectAttributes.addFlashAttribute(ATTR_ERROR, "Kode OTP tidak valid, MFA tetap aktif.");
+            redirectAttributes.addFlashAttribute(ATTR_ERROR, "Wrong code. Two-step login stays on.");
             return REDIRECT_MFA;
         }
 
         try {
             mfaService.disable(user, user.getUsername());
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "MFA dinonaktifkan.");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Two-step login is off.");
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR, e.getMessage());
         }

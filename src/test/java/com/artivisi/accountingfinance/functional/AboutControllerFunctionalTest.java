@@ -41,6 +41,6 @@ class AboutControllerFunctionalTest extends PlaywrightTestBase {
             assertThat(page.locator("#git-tag")).hasText(tags);
         }
         assertThat(page.locator("#about-page-content a:has-text('Kembali ke Pengaturan')"))
-                .hasAttribute("href", "/settings");
+                .hasAttribute("href", "/preferences");
     }
 }

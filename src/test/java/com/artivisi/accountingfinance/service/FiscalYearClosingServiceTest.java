@@ -188,8 +188,8 @@ class FiscalYearClosingServiceTest {
 
         assertThatThrownBy(() -> fiscalYearClosingService.executeClosing(YEAR))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessage("Jurnal penutup untuk tahun " + YEAR + " sudah ada. "
-                        + "Hapus jurnal penutup yang ada terlebih dahulu jika ingin membuat ulang.");
+                .hasMessage("The closing journal for " + YEAR + " exists. "
+                        + "Delete it first if you want to make it again.");
         assertThat(closingTransactions(YEAR)).hasSize(3);
     }
 
@@ -228,7 +228,7 @@ class FiscalYearClosingServiceTest {
     void shouldRejectReverseWithoutClosing() {
         assertThatThrownBy(() -> fiscalYearClosingService.reverseClosing(EMPTY_YEAR, "Test"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessage("Tidak ada jurnal penutup untuk tahun " + EMPTY_YEAR);
+                .hasMessage("No closing journal for " + EMPTY_YEAR);
     }
 
     private record Line(String accountCode, BigDecimal debit, BigDecimal credit) {}

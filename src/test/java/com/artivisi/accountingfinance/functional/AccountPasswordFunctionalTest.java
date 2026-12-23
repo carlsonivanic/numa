@@ -87,6 +87,7 @@ class AccountPasswordFunctionalTest extends PlaywrightTestBase {
             assertThat(submitLogin(otherPage, user.getUsername(), PASSWORD)).endsWith(landing);
 
             assertThat(submitLogin(page, user.getUsername(), PASSWORD)).endsWith(landing);
+            page.locator("#user-menu-button").click();
             page.locator("#nav-account-password").click();
             waitForPageLoad();
             assertThat(page).hasURL(baseUrl() + "/account/password");
@@ -107,7 +108,7 @@ class AccountPasswordFunctionalTest extends PlaywrightTestBase {
 
             changePassword(PASSWORD, NEW_PASSWORD, NEW_PASSWORD);
             assertThat(page).hasURL(baseUrl() + "/account/password");
-            assertThat(page.locator("#message-success")).containsText("Password berhasil diubah");
+            assertThat(page.locator("#message-success")).containsText("Password changed");
 
             User updated = reload(user);
             assertThat(passwordEncoder.matches(NEW_PASSWORD, updated.getPassword())).isTrue();
@@ -158,7 +159,7 @@ class AccountPasswordFunctionalTest extends PlaywrightTestBase {
         User created = userRepository.findByUsername(username).orElseThrow();
         assertThat(created.getPasswordChangeRequired()).isTrue();
         navigateTo("/users?search=" + username);
-        assertThat(page.locator("#badge-password-change-required-" + username)).hasText("Wajib ganti password");
+        assertThat(page.locator("#badge-password-change-required-" + username)).hasText("Must change password");
         navigateTo("/users/" + created.getId());
         assertThat(page.locator("#badge-password-change-required")).isVisible();
         assertThat(auditLogRepository.findByUsernameAndEventTypeAndTimestampAfter(
@@ -221,6 +222,7 @@ class AccountPasswordFunctionalTest extends PlaywrightTestBase {
         User user = createUser(Role.STAFF, true);
         assertThat(submitLogin(page, user.getUsername(), PASSWORD)).endsWith("/account/password");
 
+        page.locator("#user-menu-button").click();
         page.locator("form[action='/logout'] button").first().click();
         waitForPageLoad();
         assertThat(page).hasURL(baseUrl() + "/login?logout");

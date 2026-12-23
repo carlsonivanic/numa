@@ -333,7 +333,7 @@ class PaymentTermControllerFunctionalTest extends PlaywrightTestBase {
         assertEquals(baseUrl() + "/invoices/" + invoice.getInvoiceNumber(), page.url());
         assertThat(page.locator("[data-testid='flash-success']"))
                 .hasText("Invoice berhasil dibuat dari termin pembayaran");
-        assertThat(page.locator("[data-testid='invoice-status']")).hasText("Draf");
+        assertThat(page.locator("[data-testid='invoice-status']")).hasText("Draft");
         Locator detail = page.locator("[data-testid='invoice-detail']");
         assertThat(detail).containsText(invoice.getInvoiceNumber());
         assertThat(detail).containsText(CLIENT_NAME);

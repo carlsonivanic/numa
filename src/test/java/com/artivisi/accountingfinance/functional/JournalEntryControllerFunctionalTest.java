@@ -46,12 +46,13 @@ class JournalEntryControllerFunctionalTest extends PlaywrightTestBase {
     @Test
     @DisplayName("Should have date filter inputs")
     void shouldHaveDateFilterInputs() {
-        navigateTo("/journals");
+        // Own dates open the date inputs
+        navigateTo("/journals?startDate=2024-01-02&endDate=2024-01-15");
         waitForPageLoad();
 
         // Assert date filter inputs are visible
-        assertThat(page.locator("#start-date")).isVisible();
-        assertThat(page.locator("#end-date")).isVisible();
+        assertThat(page.locator("#startDate")).isVisible();
+        assertThat(page.locator("#endDate")).isVisible();
     }
 
     @Test

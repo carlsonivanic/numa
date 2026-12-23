@@ -68,7 +68,7 @@ class BillOfMaterialControllerFunctionalTest extends PlaywrightTestBase {
     // ==================== LIST & SEARCH ====================
 
     @Test
-    @DisplayName("Should list active BOMs with code, name, product, output and status, hide inactive ones, and link from the sidebar")
+    @DisplayName("Should list active BOMs with code, name, product, output and status, hide inactive ones, and link to detail and edit")
     void shouldListActiveBoms() {
         Fixture f = fixture();
         BillOfMaterial bom = createBom(f, "LIST");
@@ -76,20 +76,16 @@ class BillOfMaterialControllerFunctionalTest extends PlaywrightTestBase {
         bomService.delete(inactive.getId());
         loginAsAdmin();
 
-        navigateTo("/dashboard");
-        waitForPageLoad();
-        assertThat(page.locator("#nav-bom")).hasAttribute("href", "/inventory/bom");
-        page.locator("#nav-group-inventori").click();
-        page.locator("#nav-bom").click();
+        navigateTo("/inventory/bom");
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/inventory/bom");
-        assertThat(page.locator("#page-title")).hasText("Bill of Materials");
-        assertThat(page.locator("a[href='/inventory/bom/create']")).hasText("Tambah BOM");
+        assertThat(page.locator("#page-title")).hasText("Recipes");
+        assertThat(page.locator("a[href='/inventory/bom/create']")).hasText("New recipe");
         Locator row = page.locator("[data-testid='bom-row-" + bom.getCode() + "']");
         assertThat(row.locator("td")).hasText(new String[]{
-                bom.getCode(), bom.getName(), f.finished.getName(), "4.00 pcs", "Aktif", "Detail Edit"});
-        assertThat(row.locator("a:text-is('Detail')")).hasAttribute("href", "/inventory/bom/" + bom.getId());
+                bom.getCode(), bom.getName(), f.finished.getName(), "4,00 pcs", "Active", "View Edit"});
+        assertThat(row.locator("a:text-is('View')")).hasAttribute("href", "/inventory/bom/" + bom.getId());
         assertThat(row.locator("a:text-is('Edit')")).hasAttribute("href", "/inventory/bom/" + bom.getId() + "/edit");
         assertThat(page.locator("[data-testid='bom-row-" + inactive.getCode() + "']")).hasCount(0);
         assertThat(page.locator("[data-testid='bom-product-BOM-CRS']")).hasText("Croissant");
@@ -130,7 +126,7 @@ class BillOfMaterialControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/inventory/bom?search=tidak-ada-" + uid());
         waitForPageLoad();
         assertThat(page.locator("tr[data-testid^='bom-row-']")).hasCount(0);
-        assertThat(page.locator("td:text-is('Tidak ada data BOM')")).isVisible();
+        assertThat(page.locator("td:text-is('No recipes found')")).isVisible();
 
         navigateTo("/inventory/bom?search=");
         waitForPageLoad();
@@ -153,18 +149,18 @@ class BillOfMaterialControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/inventory/bom/" + bom.getId());
-        assertThat(page.locator("#page-title")).hasText("Detail BOM: " + bom.getCode());
+        assertThat(page.locator("#page-title")).hasText("Recipe " + bom.getCode());
         assertThat(page.getByTestId("bom-code")).hasText(bom.getCode());
         assertThat(page.getByTestId("bom-product")).hasText(f.finished.getCode() + " - " + f.finished.getName());
-        assertThat(page.getByTestId("bom-output-quantity")).hasText("4.00 pcs");
-        assertThat(page.locator("dt:text-is('Nama BOM') + dd")).hasText(bom.getName());
-        assertThat(page.locator("dt:text-is('Deskripsi') + dd")).hasText("Resep " + bom.getCode());
+        assertThat(page.getByTestId("bom-output-quantity")).hasText("4,00 pcs");
+        assertThat(page.locator("dt:text-is('Recipe name') + dd")).hasText(bom.getName());
+        assertThat(page.locator("dt:text-is('Description') + dd")).hasText("Resep " + bom.getCode());
         assertThat(componentRow(f.flour).locator("td")).hasText(new String[]{
-                "1", f.flour.getCode(), f.flour.getName(), "2.50", "kg", "Ayak dulu"});
+                "1", f.flour.getCode(), f.flour.getName(), "2,50", "kg", "Ayak dulu"});
         assertThat(componentRow(f.butter).locator("td")).hasText(new String[]{
-                "2", f.butter.getCode(), f.butter.getName(), "1.00", "kg", "-"});
+                "2", f.butter.getCode(), f.butter.getName(), "1,00", "kg", "-"});
         assertThat(page.locator("a:text-is('Edit')")).hasAttribute("href", "/inventory/bom/" + bom.getId() + "/edit");
-        assertThat(page.locator("#form-delete button")).hasText("Nonaktifkan");
+        assertThat(page.locator("#form-delete button")).hasText("Deactivate");
     }
 
     @Test
@@ -176,12 +172,12 @@ class BillOfMaterialControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/inventory/bom/" + unknown);
         waitForPageLoad();
         assertThat(page).hasURL(baseUrl() + "/inventory/bom");
-        assertThat(page.getByTestId("flash-error")).hasText("BOM tidak ditemukan");
+        assertThat(page.getByTestId("flash-error")).hasText("Recipe not found");
 
         navigateTo("/inventory/bom/" + unknown + "/edit");
         waitForPageLoad();
         assertThat(page).hasURL(baseUrl() + "/inventory/bom");
-        assertThat(page.getByTestId("flash-error")).hasText("BOM tidak ditemukan");
+        assertThat(page.getByTestId("flash-error")).hasText("Recipe not found");
     }
 
     // ==================== CREATE ====================
@@ -200,7 +196,7 @@ class BillOfMaterialControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("a[href='/inventory/bom/create']").click();
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Tambah Bill of Materials");
+        assertThat(page.locator("#page-title")).hasText("New recipe");
         assertThat(page.locator("#code")).hasValue("");
         assertThat(page.locator("#name")).hasValue("");
         assertThat(page.locator("#outputQuantity")).hasValue("1");
@@ -245,8 +241,8 @@ class BillOfMaterialControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/inventory/bom");
-        assertThat(page.getByTestId("flash-success")).hasText("BOM berhasil dibuat");
-        assertThat(page.locator("[data-testid='bom-output-" + code + "']")).hasText("12.00 pcs");
+        assertThat(page.getByTestId("flash-success")).hasText("Recipe created");
+        assertThat(page.locator("[data-testid='bom-output-" + code + "']")).hasText("12,00 pcs");
 
         BillOfMaterial saved = bomByCode(code);
         assertEquals("Resep Uji " + code, saved.getName());
@@ -261,9 +257,9 @@ class BillOfMaterialControllerFunctionalTest extends PlaywrightTestBase {
 
         page.locator("[data-testid='bom-detail-link-" + code + "']").click();
         waitForPageLoad();
-        assertThat(componentRow(f.flour).locator("td").nth(3)).hasText("3.50");
+        assertThat(componentRow(f.flour).locator("td").nth(3)).hasText("3,50");
         assertThat(componentRow(f.flour).locator("td").nth(5)).hasText("Ayak dulu, jangan menggumpal");
-        assertThat(componentRow(f.butter).locator("td").nth(3)).hasText("0.75");
+        assertThat(componentRow(f.butter).locator("td").nth(3)).hasText("0,75");
     }
 
     @Test
@@ -283,7 +279,7 @@ class BillOfMaterialControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("#btn-simpan").click();
         waitForPageLoad();
 
-        assertThat(page.getByTestId("flash-success")).hasText("BOM berhasil dibuat");
+        assertThat(page.getByTestId("flash-success")).hasText("Recipe created");
         assertEquals(List.of(f.flour.getCode() + "|2.0000|Ayak dulu, jangan menggumpal|0"), lines(bomByCode(code)));
     }
 
@@ -333,7 +329,7 @@ class BillOfMaterialControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("a:text-is('Edit')").click();
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Edit Bill of Materials");
+        assertThat(page.locator("#page-title")).hasText("Edit recipe");
         assertThat(page.locator("input[name='id']")).hasValue(bom.getId().toString());
         assertThat(page.locator("#code")).hasValue(bom.getCode());
         assertThat(page.locator("#name")).hasValue(bom.getName());
@@ -359,7 +355,7 @@ class BillOfMaterialControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/inventory/bom");
-        assertThat(page.getByTestId("flash-success")).hasText("BOM berhasil diperbarui");
+        assertThat(page.getByTestId("flash-success")).hasText("Recipe saved");
         BillOfMaterial updated = bomRepository.findByIdWithLines(bom.getId()).orElseThrow();
         assertEquals(newCode, updated.getCode());
         assertEquals("Resep Revisi " + bom.getCode(), updated.getName());
@@ -398,7 +394,7 @@ class BillOfMaterialControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("#btn-simpan").click();
         waitForPageLoad();
 
-        assertThat(page.getByTestId("flash-success")).hasText("BOM berhasil diperbarui");
+        assertThat(page.getByTestId("flash-success")).hasText("Recipe saved");
         BillOfMaterial reloaded = bomRepository.findById(edited.getId()).orElseThrow();
         assertEquals(edited.getCode(), reloaded.getCode());
         assertEquals("Nama Baru " + edited.getCode(), reloaded.getName());
@@ -418,13 +414,13 @@ class BillOfMaterialControllerFunctionalTest extends PlaywrightTestBase {
         page.locator("#btn-simpan").click();
         waitForPageLoad();
 
-        assertThat(page.getByTestId("flash-success")).hasText("BOM berhasil diperbarui");
+        assertThat(page.getByTestId("flash-success")).hasText("Recipe saved");
         assertThat(page.locator("[data-testid='bom-row-" + bom.getCode() + "']")).hasCount(0);
         assertFalse(bomRepository.findById(bom.getId()).orElseThrow().isActive());
 
         navigateTo("/inventory/bom/" + bom.getId());
         waitForPageLoad();
-        assertThat(page.locator("span:text-is('Nonaktif')")).isVisible();
+        assertThat(page.locator("span:text-is('Inactive')")).isVisible();
         assertThat(page.locator("a:text-is('Edit')")).hasCount(0);
         assertThat(page.locator("#form-delete")).hasCount(0);
     }
@@ -440,21 +436,19 @@ class BillOfMaterialControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/inventory/bom/" + bom.getId());
         waitForPageLoad();
-        page.onceDialog(dialog -> {
-            assertEquals("Yakin ingin menonaktifkan BOM ini?", dialog.message());
-            dialog.dismiss();
-        });
         page.locator("#form-delete button").click();
-        waitForPageLoad();
+        assertThat(page.locator("#n-confirm")).containsText("Deactivate this recipe?");
+        page.keyboard().press("Escape");
+        assertThat(page.locator("#n-confirm")).isHidden();
         assertThat(page).hasURL(baseUrl() + "/inventory/bom/" + bom.getId());
         assertTrue(bomRepository.findById(bom.getId()).orElseThrow().isActive());
 
-        page.onceDialog(dialog -> dialog.accept());
         page.locator("#form-delete button").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/inventory/bom");
-        assertThat(page.getByTestId("flash-success")).hasText("BOM berhasil dinonaktifkan");
+        assertThat(page.getByTestId("flash-success")).hasText("Recipe deactivated");
         assertThat(page.locator("[data-testid='bom-row-" + bom.getCode() + "']")).hasCount(0);
         BillOfMaterial reloaded = bomRepository.findByIdWithLines(bom.getId()).orElseThrow();
         assertFalse(reloaded.isActive());

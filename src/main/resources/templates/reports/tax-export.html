@@ -1,201 +1,86 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/main :: layout('Export Data Pajak untuk Coretax', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout('Coretax tax export', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
 <head>
-    <title>Export Data Pajak untuk Coretax</title>
+    <title>Coretax tax export</title>
 </head>
 <body>
-    <h1 id="page-title">Export Data Pajak untuk Coretax</h1>
+    <div id="page-head" class="n-head">
+        <h1 id="page-title">Coretax export</h1>
+    </div>
+    <section class="n-stack n-narrow">
+        <p class="text-caption text-muted">Excel files for Coretax, the tax office system. Convert each file to XML with the
+            <a href="https://www.pajak.go.id/reformdjp/coretax/template-xml-dan-converter-excel-ke-xml" target="_blank" class="text-primary underline">DJP Converter</a>, then import it into Coretax.</p>
 
-    <section class="space-y-6">
-        <!-- Header Info -->
-        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
-            <div class="flex items-start">
-                <svg aria-hidden="true" class="h-5 w-5 text-blue-500 mt-0.5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-                <div class="text-sm text-blue-700">
-                    <p class="font-medium">Tentang Export Coretax</p>
-                    <p class="mt-1">File Excel yang diexport dapat dikonversi ke format XML menggunakan DJP Converter, lalu diimport ke sistem Coretax.</p>
-                    <a href="https://www.pajak.go.id/reformdjp/coretax/template-xml-dan-converter-excel-ke-xml"
-                       target="_blank"
-                       class="mt-2 inline-flex items-center text-blue-600 hover:text-blue-800 underline">
-                        Download DJP Converter
-                        <svg aria-hidden="true" class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
-                        </svg>
-                    </a>
+        <form th:action="@{/reports/tax-export}" method="get">
+            <div class="n-form-grid">
+                <label class="n-field"><span class="n-label">From month</span>
+                <select id="startMonth" name="startMonth" class="n-select" data-autosubmit>
+                    <option th:each="month : ${availableMonths}" th:value="${#temporals.format(month, 'yyyy-MM')}" th:text="${@ui.month(month)}"
+                            th:selected="${#temporals.format(month, 'yyyy-MM') == startMonth}">Jan 2026</option>
+                </select></label>
+                <label class="n-field"><span class="n-label">To month</span>
+                <select id="endMonth" name="endMonth" class="n-select" data-autosubmit>
+                    <option th:each="month : ${availableMonths}" th:value="${#temporals.format(month, 'yyyy-MM')}" th:text="${@ui.month(month)}"
+                            th:selected="${#temporals.format(month, 'yyyy-MM') == endMonth}">Jan 2026</option>
+                </select></label>
+            </div>
+            <noscript><button type="submit" class="n-btn">Show</button></noscript>
+            <p class="mt-2 text-caption text-muted"><span id="period-start" th:text="${@ui.date(startDate)}">1 Jan 2026</span> to <span id="period-end" th:text="${@ui.date(endDate)}">31 Jan 2026</span></p>
+        </form>
+
+        <div class="n-group divide-y divide-line">
+            <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <div class="min-w-0 flex-1 basis-60">
+                    <p class="font-medium">e-Faktur out</p>
+                    <p class="text-caption text-muted">PPN tax invoices of your sales.</p>
+                    <p class="text-caption"><span id="efaktur-keluaran-count" th:text="|${stats.fakturKeluaranCount()} faktur|">0 faktur</span>, PPN <span class="num" id="efaktur-keluaran-total" th:text="${@ui.money(stats.totalPPNKeluaran())}">Rp 0</span></p>
                 </div>
+                <a id="btn-download-efaktur-keluaran" class="n-btn n-btn-soft" th:href="@{/reports/tax-export/efaktur-keluaran(startMonth=${startMonth}, endMonth=${endMonth})}"
+                   th:classappend="${stats.fakturKeluaranCount() == 0} ? 'opacity-50 pointer-events-none'" th:attr="aria-disabled=${stats.fakturKeluaranCount() == 0} ? 'true'"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#download-simple"/></svg>Download</a>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <div class="min-w-0 flex-1 basis-60">
+                    <p class="font-medium">e-Faktur in</p>
+                    <p class="text-caption text-muted">PPN tax invoices of your purchases.</p>
+                    <p class="text-caption"><span id="efaktur-masukan-count" th:text="|${stats.fakturMasukanCount()} faktur|">0 faktur</span>, PPN <span class="num" id="efaktur-masukan-total" th:text="${@ui.money(stats.totalPPNMasukan())}">Rp 0</span></p>
+                </div>
+                <a id="btn-download-efaktur-masukan" class="n-btn n-btn-soft" th:href="@{/reports/tax-export/efaktur-masukan(startMonth=${startMonth}, endMonth=${endMonth})}"
+                   th:classappend="${stats.fakturMasukanCount() == 0} ? 'opacity-50 pointer-events-none'" th:attr="aria-disabled=${stats.fakturMasukanCount() == 0} ? 'true'"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#download-simple"/></svg>Download</a>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <div class="min-w-0 flex-1 basis-60">
+                    <p class="font-medium">Bupot Unifikasi</p>
+                    <p class="text-caption text-muted">Proof of PPh 23, 26 and 4(2) you withheld.</p>
+                    <p class="text-caption"><span id="bupot-unifikasi-count" th:text="|${stats.bupotUnifikasiCount()} bupot|">0 bupot</span>, PPh <span class="num" id="bupot-unifikasi-total" th:text="${@ui.money(stats.totalPPh())}">Rp 0</span></p>
+                </div>
+                <a id="btn-download-bupot-unifikasi" class="n-btn n-btn-soft" th:href="@{/reports/tax-export/bupot-unifikasi(startMonth=${startMonth}, endMonth=${endMonth})}"
+                   th:classappend="${stats.bupotUnifikasiCount() == 0} ? 'opacity-50 pointer-events-none'" th:attr="aria-disabled=${stats.bupotUnifikasiCount() == 0} ? 'true'"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#download-simple"/></svg>Download</a>
             </div>
         </div>
+        <p class="text-caption text-muted">PPh 21 of non-employees is the BP21 file in <a th:href="@{/withholding}" class="text-primary underline">Withholding tax</a>.</p>
 
-        <!-- Period Selection -->
-        <div class="bg-white rounded-lg shadow p-6">
-            <h2 class="text-lg font-semibold text-gray-900 mb-4">Pilih Periode</h2>
-            <form th:action="@{/reports/tax-export}" method="get" class="flex flex-wrap items-end gap-4">
-                <div>
-                    <label for="startMonth" class="block text-sm font-medium text-gray-700 mb-1">Dari Bulan</label>
-                    <select id="startMonth" name="startMonth"
-                            class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500">
-                        <option th:each="month : ${availableMonths}"
-                                th:value="${#temporals.format(month, 'yyyy-MM')}"
-                                th:text="${#temporals.format(month, 'MMMM yyyy')}"
-                                th:selected="${#temporals.format(month, 'yyyy-MM') == startMonth}">
-                            Januari 2025
-                        </option>
-                    </select>
-                </div>
-                <div>
-                    <label for="endMonth" class="block text-sm font-medium text-gray-700 mb-1">Sampai Bulan</label>
-                    <select id="endMonth" name="endMonth"
-                            class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500">
-                        <option th:each="month : ${availableMonths}"
-                                th:value="${#temporals.format(month, 'yyyy-MM')}"
-                                th:text="${#temporals.format(month, 'MMMM yyyy')}"
-                                th:selected="${#temporals.format(month, 'yyyy-MM') == endMonth}">
-                            Januari 2025
-                        </option>
-                    </select>
-                </div>
-                <button type="submit"
-                        class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
-                    Tampilkan
-                </button>
-            </form>
-
-            <div class="mt-4 text-sm text-gray-500">
-                Periode: <span id="period-start" th:text="${#temporals.format(startDate, 'dd MMMM yyyy')}">1 Januari 2025</span>
-                s/d <span id="period-end" th:text="${#temporals.format(endDate, 'dd MMMM yyyy')}">31 Januari 2025</span>
-            </div>
-        </div>
-
-        <!-- Export Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <!-- e-Faktur Keluaran -->
-            <div class="bg-white rounded-lg shadow p-6">
-                <div class="flex items-center justify-between mb-4">
-                    <h3 class="text-lg font-semibold text-gray-900">e-Faktur Keluaran</h3>
-                    <span id="efaktur-keluaran-count" class="px-3 py-1 text-sm font-medium rounded-full bg-green-100 text-green-800"
-                          th:text="${stats.fakturKeluaranCount()} + ' faktur'">
-                        0 faktur
-                    </span>
-                </div>
-                <p class="text-sm text-gray-500 mb-4">
-                    Faktur pajak penjualan (PPN Keluaran) untuk diimport ke Coretax.
-                </p>
-                <div class="text-sm text-gray-700 mb-4">
-                    <span class="font-medium">Total PPN:</span>
-                    <span id="efaktur-keluaran-total" th:text="${#numbers.formatDecimal(stats.totalPPNKeluaran(), 1, 'POINT', 0, 'COMMA')}">0</span>
-                </div>
-                <a id="btn-download-efaktur-keluaran"
-                   th:href="@{/reports/tax-export/efaktur-keluaran(startMonth=${startMonth}, endMonth=${endMonth})}"
-                   class="inline-flex items-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
-                   th:classappend="${stats.fakturKeluaranCount() == 0} ? 'opacity-50 pointer-events-none' : ''">
-                    <svg aria-hidden="true" class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-                    </svg>
-                    Download Excel
-                </a>
-            </div>
-
-            <!-- e-Faktur Masukan -->
-            <div class="bg-white rounded-lg shadow p-6">
-                <div class="flex items-center justify-between mb-4">
-                    <h3 class="text-lg font-semibold text-gray-900">e-Faktur Masukan</h3>
-                    <span id="efaktur-masukan-count" class="px-3 py-1 text-sm font-medium rounded-full bg-blue-100 text-blue-800"
-                          th:text="${stats.fakturMasukanCount()} + ' faktur'">
-                        0 faktur
-                    </span>
-                </div>
-                <p class="text-sm text-gray-500 mb-4">
-                    Faktur pajak pembelian (PPN Masukan) untuk diimport ke Coretax.
-                </p>
-                <div class="text-sm text-gray-700 mb-4">
-                    <span class="font-medium">Total PPN:</span>
-                    <span id="efaktur-masukan-total" th:text="${#numbers.formatDecimal(stats.totalPPNMasukan(), 1, 'POINT', 0, 'COMMA')}">0</span>
-                </div>
-                <a id="btn-download-efaktur-masukan"
-                   th:href="@{/reports/tax-export/efaktur-masukan(startMonth=${startMonth}, endMonth=${endMonth})}"
-                   class="inline-flex items-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
-                   th:classappend="${stats.fakturMasukanCount() == 0} ? 'opacity-50 pointer-events-none' : ''">
-                    <svg aria-hidden="true" class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-                    </svg>
-                    Download Excel
-                </a>
-            </div>
-
-            <!-- Bukti Potong Unifikasi -->
-            <div class="bg-white rounded-lg shadow p-6">
-                <div class="flex items-center justify-between mb-4">
-                    <h3 class="text-lg font-semibold text-gray-900">Bupot Unifikasi</h3>
-                    <span id="bupot-unifikasi-count" class="px-3 py-1 text-sm font-medium rounded-full bg-yellow-100 text-yellow-800"
-                          th:text="${stats.bupotUnifikasiCount()} + ' bupot'">
-                        0 bupot
-                    </span>
-                </div>
-                <p class="text-sm text-gray-500 mb-4">
-                    Bukti potong PPh 23/26/4(2) untuk diimport ke Coretax. PPh 21 bukan pegawai ada di ekspor BP21 pada menu Pemotongan PPh.
-                </p>
-                <div class="text-sm text-gray-700 mb-4">
-                    <span class="font-medium">Total PPh:</span>
-                    <span id="bupot-unifikasi-total" th:text="${#numbers.formatDecimal(stats.totalPPh(), 1, 'POINT', 0, 'COMMA')}">0</span>
-                </div>
-                <a id="btn-download-bupot-unifikasi"
-                   th:href="@{/reports/tax-export/bupot-unifikasi(startMonth=${startMonth}, endMonth=${endMonth})}"
-                   class="inline-flex items-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
-                   th:classappend="${stats.bupotUnifikasiCount() == 0} ? 'opacity-50 pointer-events-none' : ''">
-                    <svg aria-hidden="true" class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-                    </svg>
-                    Download Excel
-                </a>
-            </div>
-        </div>
-
-        <!-- Instructions -->
-        <div class="bg-white rounded-lg shadow p-6">
-            <h3 class="text-lg font-semibold text-gray-900 mb-4">Cara Menggunakan</h3>
-            <ol class="list-decimal list-inside space-y-3 text-sm text-gray-700">
-                <li>
-                    <span class="font-medium">Download file Excel</span> dari halaman ini sesuai jenis dokumen yang dibutuhkan.
-                </li>
-                <li>
-                    <span class="font-medium">Download DJP Converter</span> dari
-                    <a href="https://www.pajak.go.id/reformdjp/coretax/template-xml-dan-converter-excel-ke-xml"
-                       target="_blank" class="text-primary-600 hover:underline">pajak.go.id</a>
-                </li>
-                <li>
-                    <span class="font-medium">Buka DJP Converter</span> dan pilih jenis dokumen (e-Faktur atau Bupot Unifikasi).
-                </li>
-                <li>
-                    <span class="font-medium">Import file Excel</span> yang sudah didownload ke DJP Converter.
-                </li>
-                <li>
-                    <span class="font-medium">Export ke XML</span> menggunakan menu Developer > Export di Excel.
-                </li>
-                <li>
-                    <span class="font-medium">Import XML ke Coretax</span> melalui menu e-Faktur atau e-Bupot di Coretax.
-                </li>
+        <details class="n-group">
+            <summary class="n-row"><span class="n-row-main"><span class="n-row-title">How to use these files</span></span><svg class="n-icon n-chevron" aria-hidden="true"><use href="/img/icons.svg#caret-right"/></svg></summary>
+            <ol class="n-pad list-decimal space-y-2 pl-8">
+                <li>Download the Excel file you need.</li>
+                <li>Download the DJP Converter from <a href="https://www.pajak.go.id/reformdjp/coretax/template-xml-dan-converter-excel-ke-xml" target="_blank" class="text-primary underline">pajak.go.id</a>.</li>
+                <li>Open the converter and choose the document type (e-Faktur or Bupot Unifikasi).</li>
+                <li>Import the Excel file into the converter.</li>
+                <li>Export to XML with Developer, then Export in Excel.</li>
+                <li>Import the XML in Coretax, menu e-Faktur or e-Bupot.</li>
             </ol>
-        </div>
+        </details>
 
-        <!-- Requirements Notice -->
-        <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-            <div class="flex items-start">
-                <svg aria-hidden="true" class="h-5 w-5 text-yellow-500 mt-0.5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                </svg>
-                <div class="text-sm text-yellow-700">
-                    <p class="font-medium">Persyaratan Data</p>
-                    <ul class="mt-1 list-disc list-inside space-y-1">
-                        <li>Pastikan NPWP dan NITKU perusahaan sudah diisi di <a th:href="@{/settings/company}" class="underline">Pengaturan Perusahaan</a></li>
-                        <li>Pastikan NPWP/NIK klien sudah diisi untuk transaksi yang akan diexport</li>
-                        <li>Data yang divalidasi Coretax: NPWP, NITKU, Kode Objek Pajak, dan Tarif</li>
-                    </ul>
-                </div>
-            </div>
+        <div class="n-section">
+            <h2>Before you export</h2>
+            <ul class="n-group n-pad list-disc space-y-1 pl-8">
+                <li>Fill in your NPWP and NITKU (tax ID and business place number) in <a th:href="@{/preferences/company}" class="text-primary underline">Company settings</a>.</li>
+                <li>Fill in the NPWP or NIK of each customer you export.</li>
+                <li>Coretax checks NPWP, NITKU, tax object code and rate.</li>
+            </ul>
         </div>
     </section>
 </body>

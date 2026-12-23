@@ -84,9 +84,9 @@ abstract class CampusTestBase extends PlaywrightTestBase {
         navigateTo("/templates?search=" + templateName.replace(" ", "+"));
         waitForPageLoad();
         Locator card = page.getByTestId("template-card").filter(new Locator.FilterOptions()
-                .setHas(page.locator("h3:text-is('" + templateName + "')")));
+                .setHas(page.locator("h3 a:text-is('" + templateName + "')")));
         assertThat(card).hasCount(1);
-        card.locator("a[title='Lihat Detail']").click();
+        card.locator("h3 a").click();
         page.waitForURL("**/templates/" + templateId(templateName));
         waitForPageLoad();
 
@@ -96,8 +96,7 @@ abstract class CampusTestBase extends PlaywrightTestBase {
         assertThat(lines).hasCount(expectedLines.length);
         for (int i = 0; i < expectedLines.length; i++) {
             Locator line = lines.nth(i);
-            assertEquals(expectedLines[i], String.join("|", line.locator("span.font-mono").textContent().trim(),
-                    line.locator("p.font-medium").textContent().trim(),
+            assertEquals(expectedLines[i], String.join("|", line.locator(".n-row-title").textContent().trim(),
                     line.locator("#position-badge-" + i).textContent().trim(),
                     line.locator("code").textContent().trim()), templateName + " line " + (i + 1));
         }
@@ -121,7 +120,7 @@ abstract class CampusTestBase extends PlaywrightTestBase {
         input.click();
         input.fill(bankAccountCode);
         input.locator("xpath=..").locator("[data-testid='account-picker-result']")
-                .filter(new Locator.FilterOptions().setHasText(bankAccountCode + " — ")).click();
+                .filter(new Locator.FilterOptions().setHas(page.locator("span:text-is('" + bankAccountCode + "')"))).click();
         assertThat(page.locator("input[name='accountMapping[" + lineId + "]']")).hasValue(jdbcTemplate.queryForObject(
                 "SELECT id::text FROM chart_of_accounts WHERE account_code = ?", String.class, bankAccountCode));
         return submitAndVerify(templateName, date, amount, description, reference, expectedJournal);
@@ -156,7 +155,7 @@ abstract class CampusTestBase extends PlaywrightTestBase {
                         (String) tx.get("description"), (String) tx.get("reference_number")));
         assertEquals(expectedJournal, journalLines(id), templateName + " journal");
 
-        assertThat(page.getByTestId("status-posted")).hasText("Transaksi Berhasil Diposting");
+        assertThat(page.getByTestId("status-posted")).hasText("Posted");
         assertThat(page.locator("#transaction-number")).hasText((String) tx.get("transaction_number"));
         assertThat(page.getByTestId("template-link")).hasText(templateName);
         List<String> expectedRows = expectedJournal.stream().map(line -> {
@@ -202,7 +201,7 @@ abstract class CampusTestBase extends PlaywrightTestBase {
         for (int i = 0; i < rows.count(); i++) {
             Locator cells = rows.nth(i).locator("> div");
             result.add(page.locator("#entry-account-code-" + i).textContent().trim() + "|"
-                    + cells.nth(1).textContent().trim() + "|" + cells.nth(2).textContent().trim());
+                    + cells.nth(1).innerText().trim().replace('\u00a0', ' ') + "|" + cells.nth(2).innerText().trim().replace('\u00a0', ' '));
         }
         return result.stream().sorted().toList();
     }
@@ -226,7 +225,7 @@ abstract class CampusTestBase extends PlaywrightTestBase {
             throw new IllegalStateException("Not an amount: '" + text + "'");
         }
         long value = Long.parseLong(digits);
-        return text.startsWith("(") || text.startsWith("-") ? -value : value;
+        return text.startsWith("(") || text.startsWith("-") || text.startsWith("\u2212") ? -value : value;
     }
 
     protected Locator reportRow(String rowClass, String accountName) {

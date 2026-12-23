@@ -167,14 +167,14 @@ class AnalysisReportTest extends PlaywrightTestBase {
         waitForPageLoad();
         assertThat(page.locator("[data-testid='report-list']")).isVisible();
         assertThat(page.locator("[data-testid='report-title']").first()).containsText(companyName);
-        assertThat(page.locator("[data-testid='report-industry']").first()).containsText("Jasa IT");
+        assertThat(page.locator("[data-testid='report-industry']").first()).containsText("IT services");
         takeManualScreenshot("analysis-reports/list");
 
         // Verify in web UI - detail page
         page.locator("[data-testid='report-title']").first().click();
         waitForPageLoad();
         assertThat(page.locator("[data-testid='detail-title']")).containsText(companyName);
-        assertThat(page.locator("[data-testid='detail-industry']")).containsText("Jasa IT");
+        assertThat(page.locator("[data-testid='detail-industry']")).containsText("IT services");
         assertThat(page.locator("[data-testid='detail-ai-source']")).containsText("claude-code");
         assertThat(page.locator("[data-testid='executive-summary']")).isVisible();
         assertThat(page.locator("[data-testid='metrics-section']")).isVisible();
@@ -213,9 +213,9 @@ class AnalysisReportTest extends PlaywrightTestBase {
         page.locator("text=Laporan untuk Dihapus").click();
         waitForPageLoad();
 
-        page.onDialog(dialog -> dialog.accept());
         page.locator("[data-testid='btn-delete']").click();
-        waitForPageLoad();
+        page.locator("#n-confirm [data-confirm-ok]").click();
+        page.waitForURL("**/analysis-reports");
 
         assertThat(page.url()).contains("/analysis-reports");
         assertThat(page.locator("text=Laporan untuk Dihapus")).not().isVisible();

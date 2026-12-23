@@ -61,6 +61,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional
 class AlertEvaluationTest {
 
+    private static final java.util.Locale ID = java.util.Locale.of("id", "ID");
+
     private static final String INCOME = "Pendapatan Jasa Training"; // BANK D / 4.1.01 C
     private static final String EXPENSE = "Bayar Beban Listrik";     // 5.1.07 D / BANK C
 
@@ -91,7 +93,7 @@ class AlertEvaluationTest {
 
         AlertEvent event = activeEvent(rule);
         assertThat(event.getSeverity()).isEqualTo(AlertSeverity.WARNING);
-        assertThat(event.getMessage()).isEqualTo(String.format("Saldo kas + bank: Rp %,.0f (ambang batas: Rp %,.0f)",
+        assertThat(event.getMessage()).isEqualTo(String.format(ID, "Cash and bank balance: Rp %,.0f (limit: Rp %,.0f)",
                 cash.subtract(new BigDecimal("100000")), cash));
         assertThat(alertRuleRepository.findById(rule.getId()).orElseThrow().getLastTriggeredAt()).isNotNull();
     }
@@ -112,7 +114,7 @@ class AlertEvaluationTest {
         int count = overdue.size() + 1;
         AlertEvent event = activeEvent(rule);
         assertThat(event.getSeverity()).isEqualTo(count > 5 ? AlertSeverity.CRITICAL : AlertSeverity.WARNING);
-        assertThat(event.getMessage()).isEqualTo(String.format("%d piutang jatuh tempo, total: Rp %,.0f",
+        assertThat(event.getMessage()).isEqualTo(String.format(ID, "%d invoices overdue, total: Rp %,.0f",
                 count, overdueTotal.add(new BigDecimal("2500000"))));
     }
 
@@ -141,8 +143,8 @@ class AlertEvaluationTest {
 
         AlertEvent event = activeEvent(rule);
         assertThat(event.getSeverity()).isEqualTo(AlertSeverity.CRITICAL);
-        assertThat(event.getMessage()).isEqualTo(String.format(
-                "Biaya bulan ini naik %.1f%% dari rata-rata 3 bulan sebelumnya (Rp %,.0f vs Rp %,.0f)",
+        assertThat(event.getMessage()).isEqualTo(String.format(ID,
+                "Cost this month is %.1f%% above the average of the last 3 months (Rp %,.0f, average Rp %,.0f)",
                 increase, current, average));
     }
 
@@ -161,7 +163,7 @@ class AlertEvaluationTest {
 
         AlertEvent event = activeEvent(rule);
         assertThat(event.getSeverity()).isEqualTo(AlertSeverity.WARNING);
-        assertThat(event.getMessage()).isEqualTo("1 proyek berisiko melebihi anggaran");
+        assertThat(event.getMessage()).isEqualTo("Projects that can go over budget: 1");
         assertThat(event.getDetails()).isEqualTo(String.format("%s (spent %.0f%% of budget at %d%% progress), ",
                 overrun.getName(), new BigDecimal("90.00"), 0));
     }
@@ -182,7 +184,7 @@ class AlertEvaluationTest {
         assertThat(alertService.evaluateAllAlerts()).isEqualTo(1);
         AlertEvent warning = activeEvent(rule);
         assertThat(warning.getSeverity()).isEqualTo(AlertSeverity.WARNING);
-        assertThat(warning.getMessage()).isEqualTo("1 proyek dengan margin di bawah 20%");
+        assertThat(warning.getMessage()).isEqualTo("Projects with a margin below 20%: 1");
         assertThat(warning.getDetails()).isEqualTo(margin(thin, "10.00"));
 
         alertService.acknowledge(warning.getId(), "test");
@@ -193,7 +195,7 @@ class AlertEvaluationTest {
         assertThat(alertService.evaluateAllAlerts()).isEqualTo(1);
         AlertEvent critical = activeEvent(rule);
         assertThat(critical.getSeverity()).isEqualTo(AlertSeverity.CRITICAL);
-        assertThat(critical.getMessage()).isEqualTo("2 proyek dengan margin di bawah 20%");
+        assertThat(critical.getMessage()).isEqualTo("Projects with a margin below 20%: 2");
         assertThat(critical.getDetails()).contains(margin(thin, "10.00")).contains(margin(loss, "-100.00"))
                 .hasSize((margin(thin, "10.00") + margin(loss, "-100.00")).length());
     }
@@ -219,7 +221,7 @@ class AlertEvaluationTest {
         assertThat(alertService.evaluateAllAlerts()).isEqualTo(1);
         AlertEvent event = activeEvent(rule);
         assertThat(event.getSeverity()).isEqualTo(AlertSeverity.WARNING);
-        assertThat(event.getMessage()).isEqualTo(String.format("Rata-rata penagihan: %.0f hari (ambang batas: %.0f hari)",
+        assertThat(event.getMessage()).isEqualTo(String.format("Customers pay after %.0f days on average (limit: %.0f days)",
                 average, threshold));
     }
 
@@ -243,8 +245,8 @@ class AlertEvaluationTest {
         assertThat(alertService.evaluateAllAlerts()).isEqualTo(1);
         AlertEvent event = activeEvent(rule);
         assertThat(event.getSeverity()).isEqualTo(AlertSeverity.WARNING);
-        assertThat(event.getMessage()).isEqualTo(String.format(
-                "Klien %s menyumbang %.1f%% pendapatan (ambang batas: %.0f%%)", client.getName(), share, new BigDecimal("50")));
+        assertThat(event.getMessage()).isEqualTo(String.format(ID,
+                "%s brings %.1f%% of income (limit: %.0f%%)", client.getName(), share, new BigDecimal("50")));
     }
 
     @Test
@@ -269,8 +271,8 @@ class AlertEvaluationTest {
 
         rule.setThreshold(cash.add(new BigDecimal("2")));
         assertThat(alertService.evaluateAllAlerts()).as("condition holds with a new threshold").isZero();
-        assertThat(activeEvent(rule).getMessage()).isEqualTo(String.format(
-                "Saldo kas + bank: Rp %,.0f (ambang batas: Rp %,.0f)", cash, cash.add(new BigDecimal("2"))));
+        assertThat(activeEvent(rule).getMessage()).isEqualTo(String.format(ID,
+                "Cash and bank balance: Rp %,.0f (limit: Rp %,.0f)", cash, cash.add(new BigDecimal("2"))));
         assertThat(activeEvent(rule).getId()).isEqualTo(first.getId());
     }
 

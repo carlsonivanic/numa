@@ -56,11 +56,11 @@ class CampusScholarshipTest extends CampusTestBase {
     @DisplayName("Should define both scholarship templates as scholarship expense against the SPP receivable")
     void shouldDefineScholarshipTemplates() {
         loginAsAdmin();
-        assertTemplateLines("Beasiswa Prestasi", "Pengeluaran",
-                "5.3.01|Beban Beasiswa Prestasi|Debit|amount", "1.1.10|Piutang SPP Mahasiswa|Kredit|amount");
+        assertTemplateLines("Beasiswa Prestasi", "Expense",
+                "5.3.01 Beban Beasiswa Prestasi|Debit|amount", "1.1.10 Piutang SPP Mahasiswa|Credit|amount");
         takeManualScreenshot("campus/scholarship-templates");
-        assertTemplateLines("Beasiswa Tidak Mampu", "Pengeluaran",
-                "5.3.02|Beban Beasiswa Tidak Mampu|Debit|amount", "1.1.10|Piutang SPP Mahasiswa|Kredit|amount");
+        assertTemplateLines("Beasiswa Tidak Mampu", "Expense",
+                "5.3.02 Beban Beasiswa Tidak Mampu|Debit|amount", "1.1.10 Piutang SPP Mahasiswa|Credit|amount");
     }
 
     @TestFactory

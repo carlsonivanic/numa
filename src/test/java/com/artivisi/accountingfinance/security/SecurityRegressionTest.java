@@ -226,7 +226,8 @@ class SecurityRegressionTest extends PlaywrightTestBase {
             loginAsAdmin();
             Cookie session = sessionCookie();
 
-            page.locator("form[action='/logout'] button[title='Logout']").first().click();
+            page.locator("#user-menu-button").click();
+            page.locator("#btn-logout").click();
             waitForPageLoad();
             assertEquals(baseUrl() + "/login?logout", page.url());
             assertThat(page.locator("text=Anda telah berhasil logout")).isVisible();
@@ -281,7 +282,7 @@ class SecurityRegressionTest extends PlaywrightTestBase {
             APIResponse response = page.request().post(baseUrl() + "/accounts/new", withCsrf()
                     .setForm(FormData.create().set("accountCode", "").set("accountName", "")));
             assertEquals(200, response.status());
-            assertTrue(response.text().contains("Kode akun harus diisi"));
+            assertTrue(response.text().contains("Enter the account code"));
         }
 
         @Test
@@ -509,7 +510,7 @@ class SecurityRegressionTest extends PlaywrightTestBase {
             navigateTo("/users");
             waitForPageLoad();
 
-            assertThat(page.locator("#page-title")).hasText("Kelola Pengguna");
+            assertThat(page.locator("#page-title")).hasText("Users");
             assertThat(page.locator("#user-" + admin.getId())).containsText("Administrator");
 
             takeManualScreenshot("users-list");
@@ -682,9 +683,9 @@ class SecurityRegressionTest extends PlaywrightTestBase {
 
             assertEquals(baseUrl() + "/accounts/new", page.url());
             assertThat(page.locator("#validation-errors")).isVisible();
-            assertThat(page.locator("#validation-errors")).containsText("Kode akun harus diisi");
-            assertThat(page.locator("#validation-errors")).containsText("Nama akun harus diisi");
-            assertThat(page.locator("#validation-errors")).containsText("Tipe akun harus diisi untuk akun tanpa induk");
+            assertThat(page.locator("#validation-errors")).containsText("Enter the account code");
+            assertThat(page.locator("#validation-errors")).containsText("Enter the account name");
+            assertThat(page.locator("#validation-errors")).containsText("Choose a type for an account without a parent");
             assertEquals(accounts, accountRepository.count());
         }
 
@@ -704,8 +705,8 @@ class SecurityRegressionTest extends PlaywrightTestBase {
                 navigateTo("/users?search=" + java.net.URLEncoder.encode(payload, StandardCharsets.UTF_8));
                 waitForPageLoad();
 
-                assertThat(page.locator("#page-title")).hasText("Kelola Pengguna");
-                assertThat(page.locator("tbody")).containsText("Tidak ada pengguna ditemukan");
+                assertThat(page.locator("#page-title")).hasText("Users");
+                assertThat(page.locator(".n-empty")).containsText("No users found");
                 String content = page.content().toLowerCase();
                 assertFalse(content.contains("sqlexception") || content.contains("psqlexception")
                         || content.contains("syntax error"), "SQL error exposed for: " + payload);
@@ -895,7 +896,7 @@ class SecurityRegressionTest extends PlaywrightTestBase {
             APIResponse response = upload(filename, "application/pdf", PDF);
 
             assertEquals(200, response.status());
-            assertTrue(response.text().contains("Dokumen berhasil diunggah"), response.text());
+            assertTrue(response.text().contains("File uploaded"), response.text());
             assertTrue(documentRepository.findByTransactionIdOrderByCreatedAtDesc(UUID.fromString(TEST_TRANSACTION_ID))
                     .stream().anyMatch(d -> filename.equals(d.getOriginalFilename())
                             && d.getFileSize() == PDF.length));
@@ -912,7 +913,7 @@ class SecurityRegressionTest extends PlaywrightTestBase {
             APIResponse response = upload(filename, "application/pdf", content);
 
             assertEquals(200, response.status());
-            assertTrue(response.text().contains("Dokumen berhasil diunggah"), response.text());
+            assertTrue(response.text().contains("File uploaded"), response.text());
             assertTrue(documentRepository.findByTransactionIdOrderByCreatedAtDesc(UUID.fromString(TEST_TRANSACTION_ID))
                     .stream().anyMatch(d -> filename.equals(d.getOriginalFilename())));
         }
@@ -1229,7 +1230,7 @@ class SecurityRegressionTest extends PlaywrightTestBase {
             navigateTo("/users/new");
             waitForPageLoad();
 
-            assertThat(page.locator("#page-title")).hasText("Pengguna Baru");
+            assertThat(page.locator("#page-title")).hasText("New user");
             takeManualScreenshot("users-form");
         }
 
@@ -1240,7 +1241,7 @@ class SecurityRegressionTest extends PlaywrightTestBase {
             navigateTo("/settings/audit-logs");
             waitForPageLoad();
 
-            assertThat(page.locator("#page-title")).hasText("Security Audit Log");
+            assertThat(page.locator("#page-title")).hasText("Audit log");
             takeManualScreenshot("settings-audit-logs");
         }
 
@@ -1251,7 +1252,7 @@ class SecurityRegressionTest extends PlaywrightTestBase {
             navigateTo("/settings/data-subjects");
             waitForPageLoad();
 
-            assertThat(page.locator("#page-title")).hasText("Hak Subjek Data (GDPR/UU PDP)");
+            assertThat(page.locator("#page-title")).hasText("Data subjects");
             takeManualScreenshot("settings-data-subjects");
         }
 

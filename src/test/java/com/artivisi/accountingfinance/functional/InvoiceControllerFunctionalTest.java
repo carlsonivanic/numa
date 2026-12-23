@@ -281,7 +281,7 @@ class InvoiceControllerFunctionalTest extends PlaywrightTestBase {
         var response = page.navigate(baseUrl() + "/invoices/NO-SUCH-" + shortId());
 
         assertEquals(404, response.status());
-        assertThat(page.locator("body")).containsText("Halaman Tidak Ditemukan");
+        assertThat(page.locator("body")).containsText("Page not found");
     }
 
     // ==================== State guards ====================
@@ -302,7 +302,7 @@ class InvoiceControllerFunctionalTest extends PlaywrightTestBase {
             waitForPageLoad();
 
             assertThat(page).hasURL(baseUrl() + "/invoices/" + invoice.getInvoiceNumber());
-            assertThat(page.locator("#page-title")).hasText("Detail Invoice");
+            assertThat(page.locator("#page-title")).hasText("Invoice");
             assertThat(page.locator("#btn-simpan")).hasCount(0);
         }
     }
@@ -323,7 +323,7 @@ class InvoiceControllerFunctionalTest extends PlaywrightTestBase {
 
             assertThat(page).hasURL(baseUrl() + "/invoices/" + invoice.getInvoiceNumber());
             assertThat(page.locator("[data-testid='flash-error']"))
-                    .hasText("Hanya invoice terkirim, jatuh tempo, atau sebagian yang dapat dibayar");
+                    .hasText("Only a sent, overdue or partly paid invoice can be paid");
         }
     }
 
@@ -357,8 +357,8 @@ class InvoiceControllerFunctionalTest extends PlaywrightTestBase {
         assertEquals(200, response.status());
         assertEquals(baseUrl() + "/invoices/" + invoice.getInvoiceNumber(), response.url());
         page.setContent(response.text());
-        assertThat(page.locator("[data-testid='flash-success']")).hasText("Invoice ditandai sudah dibayar");
-        assertThat(page.locator("[data-testid='invoice-status']")).hasText("Lunas");
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Invoice marked as paid");
+        assertThat(page.locator("[data-testid='invoice-status']")).hasText("Paid");
 
         Invoice updated = invoiceRepository.findByInvoiceNumber(invoice.getInvoiceNumber()).orElseThrow();
         assertEquals(InvoiceStatus.PAID, updated.getStatus());

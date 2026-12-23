@@ -32,7 +32,6 @@ import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -79,36 +78,32 @@ class SelfServiceControllerFunctionalTest extends PlaywrightTestBase {
 
         assertThat(page).hasURL(baseUrl() + "/self-service/payslips");
         assertThat(page.locator("#page-title")).hasText("Slip Gaji Saya");
-        assertThat(page.locator("#nav-self-payslips")).hasClass(Pattern.compile("bg-primary-600"));
-        assertThat(page.locator("#nav-self-bukti-potong")).isVisible();
-        assertThat(page.locator("#nav-self-profile")).isVisible();
-        assertThat(page.locator("#nav-group-pengaturan")).isVisible();
+        Locator menu = page.locator("nav[aria-label='Main']");
+        assertThat(menu.locator("a[href='/me']")).isVisible();
         assertThat(page.locator("#nav-mfa")).hasCount(1);
-        for (String group : new String[] {"akuntansi", "laporan", "proyek", "pembelian", "inventori", "payroll", "master"}) {
-            assertThat(page.locator("#nav-group-" + group).count()).as(group).isZero();
+        for (String path : new String[] {"/", "/money", "/sales", "/purchases", "/stock", "/team", "/taxes", "/insights"}) {
+            assertThat(menu.locator("a[href='" + path + "']")).hasCount(0);
         }
-        assertThat(page.locator("#nav-dashboard")).hasCount(0);
 
         navigateTo("/");
         assertThat(page).hasURL(baseUrl() + "/self-service/payslips");
 
-        page.locator("#nav-self-profile").click();
+        navigateTo("/self-service/profile");
         waitForPageLoad();
-        assertThat(page).hasURL(baseUrl() + "/self-service/profile");
         assertThat(page.locator("main")).containsText(self.getName());
     }
 
     @Test
-    @DisplayName("Should keep the dashboard as landing page for a role with dashboard access, with self-service in the menu")
+    @DisplayName("Should keep the dashboard as landing page for a role with dashboard access, with self-service still open")
     void shouldLandAdminOnDashboard() {
         loginAsAdmin();
 
         assertThat(page).hasURL(baseUrl() + "/dashboard");
         navigateTo("/");
         assertThat(page).hasURL(baseUrl() + "/dashboard");
-        assertThat(page.locator("#nav-group-akuntansi")).isVisible();
-        assertThat(page.locator("#nav-group-self-service")).isVisible();
-        assertThat(page.locator("#nav-self-payslips")).hasAttribute("href", "/self-service/payslips");
+        navigateTo("/self-service/payslips");
+        assertThat(page).hasURL(baseUrl() + "/self-service/payslips");
+        assertThat(page.locator("#page-title")).hasText("Slip Gaji Saya");
     }
 
     // ==================== PROFILE ====================
@@ -140,8 +135,9 @@ class SelfServiceControllerFunctionalTest extends PlaywrightTestBase {
         for (String path : new String[] {"/self-service/profile", "/self-service/payslips", "/self-service/bukti-potong"}) {
             navigateTo(path);
             waitForPageLoad();
-            assertThat(page.locator("main")).containsText(
-                    "Akun Anda belum terhubung dengan data karyawan. Silakan hubungi administrator.");
+            assertThat(page.locator("main")).containsText(path.endsWith("bukti-potong")
+                    ? "Your account is not linked to an employee record. Ask your administrator."
+                    : "Akun Anda belum terhubung dengan data karyawan. Silakan hubungi administrator.");
         }
 
         navigateTo("/self-service/profile/edit");
@@ -301,8 +297,8 @@ class SelfServiceControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/self-service/bukti-potong?year=" + PAYROLL_YEAR);
         waitForPageLoad();
-        assertThat(page.locator("main h3")).hasText("Bukti Potong 1721-A1 Tahun " + PAYROLL_YEAR);
-        assertThat(page.locator("main")).containsText("NPWP: " + self.getNpwp());
+        assertThat(page.locator("main h2")).hasText("Bupot 1721-A1 for " + PAYROLL_YEAR);
+        assertThat(page.locator("#employee-npwp")).hasText(self.getNpwp());
         String href = page.locator("main a:has-text('Download PDF')").getAttribute("href");
         assertThat(href).isEqualTo("/self-service/bukti-potong/" + PAYROLL_YEAR + "/pdf");
         takeManualScreenshot("self-service-bukti-potong");
@@ -315,7 +311,7 @@ class SelfServiceControllerFunctionalTest extends PlaywrightTestBase {
         int emptyYear = PAYROLL_YEAR - 1;
         navigateTo("/self-service/bukti-potong?year=" + emptyYear);
         waitForPageLoad();
-        assertThat(page.locator("main")).containsText("Tidak ada data payroll untuk tahun " + emptyYear);
+        assertThat(page.locator("main")).containsText("No payroll data for " + emptyYear);
         assertThat(page.locator("main a:has-text('Download PDF')")).hasCount(0);
         assertThat(page.request().get(baseUrl() + "/self-service/bukti-potong/" + emptyYear + "/pdf").status())
                 .isEqualTo(404);
@@ -330,7 +326,7 @@ class SelfServiceControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/self-service/bukti-potong?year=" + PAYROLL_YEAR);
         waitForPageLoad();
-        assertThat(page.locator("main")).containsText("Tidak ada data payroll untuk tahun " + PAYROLL_YEAR);
+        assertThat(page.locator("main")).containsText("No payroll data for " + PAYROLL_YEAR);
         assertThat(page.request().get(baseUrl() + "/self-service/bukti-potong/" + PAYROLL_YEAR + "/pdf").status())
                 .isEqualTo(404);
     }

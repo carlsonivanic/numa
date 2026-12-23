@@ -1,5 +1,6 @@
 package com.artivisi.accountingfinance.controller;
 
+import com.artivisi.accountingfinance.util.UiLabels;
 import com.artivisi.accountingfinance.entity.FiscalLossCarryforward;
 import com.artivisi.accountingfinance.enums.FiscalPeriodStatus;
 import com.artivisi.accountingfinance.security.Permission;
@@ -24,11 +25,9 @@ import java.time.Month;
 import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.Year;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeSet;
 
 import static com.artivisi.accountingfinance.controller.ViewConstants.ATTR_CURRENT_PAGE;
 import static com.artivisi.accountingfinance.controller.ViewConstants.PAGE_SPT_CHECKLIST;
@@ -39,6 +38,8 @@ import static com.artivisi.accountingfinance.controller.ViewConstants.PAGE_SPT_C
 @Slf4j
 @PreAuthorize("hasAuthority('" + Permission.TAX_REPORT_VIEW + "')")
 public class SptChecklistController {
+
+    private static final UiLabels UI = new UiLabels();
 
     private final ReportService reportService;
     private final TaxReportDetailService taxReportDetailService;
@@ -65,14 +66,54 @@ public class SptChecklistController {
                 .map(p -> new TaxCheckMonth(p.period().toString(), p.openCount()))
                 .toList());
 
-        // The three previous years, plus the displayed year when it lies outside them
-        int currentYear = Year.now(ZoneId.systemDefault()).getValue();
-        TreeSet<Integer> availableYears = new TreeSet<>(Comparator.reverseOrder());
-        availableYears.addAll(List.of(currentYear - 1, currentYear - 2, currentYear - 3, targetYear));
-        model.addAttribute("availableYears", List.copyOf(availableYears));
+        List<Item> items = items(checklist, targetYear, model.getAttribute("taxCheckOpen") instanceof List<?> open && !open.isEmpty());
+        model.addAttribute("items", items);
+        model.addAttribute("readyCount", items.stream().filter(i -> i.state().equals("ready")).count());
+        model.addAttribute("countedItems", items.stream().filter(i -> !i.state().equals("info")).count());
 
         return "reports/spt-checklist";
     }
+
+    /** Rows of the page: what to fix first, then what is ready. Each open row has one link that fixes it. */
+    private List<Item> items(ChecklistResult c, int year, boolean taxMonthsOpen) {
+        String reconciliation = "/reports/rekonsiliasi-fiskal?year=" + year;
+        boolean reviewNeeded = c.draftAdjustmentCount() > 0 || !c.adjustmentsToReview().isEmpty();
+        boolean corrected = c.hasFiscalAdjustments() && !reviewNeeded;
+        List<Item> items = new java.util.ArrayList<>(List.of(
+                item(c, "check-financial-statements", "Financial statements", c.hasIncomeStatement() ? "ready" : "open",
+                        c.hasIncomeStatement() ? "Revenue " + UI.money(c.totalRevenue()) + ", net profit " + UI.money(c.netIncome())
+                                : "No transactions in this year", "/money?new=in", "Add entries"),
+                item(c, "check-fiscal-adjustments", "Fiscal corrections", corrected ? "ready" : "open",
+                        c.hasFiscalAdjustments() ? c.adjustmentCount() + " corrections" : "No corrections yet",
+                        reconciliation, reviewNeeded ? "Review corrections" : "Add corrections"),
+                item(c, "check-pph-badan", "PPh Badan due", c.hasPphBadan() ? "ready" : "open",
+                        c.hasPphBadan() ? "PPh Badan " + UI.money(c.pphTerutang()) + ", PPh 29 " + UI.money(c.pph29()) : null,
+                        reconciliation, "Open reconciliation"),
+                item(c, "check-fiscal-periods", "Months closed", c.allMonthsClosed() ? "ready" : "open",
+                        c.closedMonths() + " of 12 months closed", "/fiscal-periods?year=" + year, "Close months"),
+                item(c, "check-depreciation", "Equipment depreciation", c.hasDepreciation() ? "ready" : "info",
+                        c.hasDepreciation() ? c.assetCount() + " equipment items" : "No equipment", "/stock/equipment", "Open equipment"),
+                item(c, "check-payroll", "Payroll and PPh 21", c.payrollMonths() > 0 ? "ready" : "info",
+                        c.payrollMonths() > 0 ? c.payrollMonths() + " months of payroll" : "No payroll data", "/team/payroll", "Open payroll"),
+                item(c, "check-monthly-tax", "Monthly tax check", taxMonthsOpen ? "open" : "ready",
+                        taxMonthsOpen ? "Some months have open lines" : "All lines match or are explained", null, null),
+                new Item("check-loss-carryforward", "info", "Past losses",
+                        c.hasActiveLosses() ? "Loss left to use: " + UI.money(c.activeLossAmount()) : "No past loss to use",
+                        null, null)));
+        items.sort(java.util.Comparator.comparingInt(i -> List.of("failed", "open", "ready", "info").indexOf(i.state())));
+        return items;
+    }
+
+    private Item item(ChecklistResult c, String id, String title, String state, String detail, String href, String link) {
+        String error = c.errors().get(id);
+        if (error != null) {
+            return new Item(id, "failed", title, "Check failed: " + error, href, link);
+        }
+        boolean open = state.equals("open");
+        return new Item(id, state, title, detail, open ? href : null, open ? link : null);
+    }
+
+    public record Item(String id, String state, String title, String detail, String href, String link) {}
 
     private ChecklistResult generateChecklist(int year) {
         LocalDate startDate = LocalDate.of(year, Month.JANUARY, 1);

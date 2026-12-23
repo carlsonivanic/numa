@@ -154,7 +154,7 @@ public class UserController {
                     new HashSet<>();
 
             if (roles.isEmpty()) {
-                model.addAttribute(ATTR_ERROR_MESSAGE, "At least one role must be selected");
+                model.addAttribute(ATTR_ERROR_MESSAGE, "Choose at least one role");
                 model.addAttribute(ATTR_ROLES, Role.values());
                 model.addAttribute(ATTR_SELECTED_ROLES, roles);
                 return VIEW_FORM;
@@ -176,7 +176,7 @@ public class UserController {
                     "Created user: " + user.getUsername() + " with roles: " + roles);
             securityAuditService.log(AuditEventType.PASSWORD_CHANGE_REQUIRED_SET,
                     "Change at next login required for user: " + user.getUsername());
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Pengguna berhasil dibuat: " + user.getUsername());
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "User created: " + user.getUsername());
             return REDIRECT_USERS;
         } catch (IllegalArgumentException e) {
             model.addAttribute(ATTR_ERROR_MESSAGE, e.getMessage());
@@ -235,7 +235,7 @@ public class UserController {
                     new HashSet<>();
 
             if (roles.isEmpty()) {
-                model.addAttribute(ATTR_ERROR_MESSAGE, "At least one role must be selected");
+                model.addAttribute(ATTR_ERROR_MESSAGE, "Choose at least one role");
                 model.addAttribute(ATTR_ROLES, Role.values());
                 model.addAttribute(ATTR_SELECTED_ROLES, roles);
                 return VIEW_FORM;
@@ -245,7 +245,7 @@ public class UserController {
             userService.update(id, user, roles);
             securityAuditService.log(AuditEventType.USER_UPDATED,
                     "Updated user: " + user.getUsername() + AUDIT_ID_SUFFIX + id + ") with roles: " + roles);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Pengguna berhasil diperbarui: " + user.getUsername());
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "User saved: " + user.getUsername());
             return REDIRECT_USERS_PREFIX + id;
         } catch (IllegalArgumentException e) {
             model.addAttribute(ATTR_ERROR_MESSAGE, e.getMessage());
@@ -294,7 +294,7 @@ public class UserController {
             return VIEW_CHANGE_PASSWORD;
         }
         redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE,
-                "Password berhasil diubah. Pengguna wajib menggantinya saat login berikutnya.");
+                "Password set. The user must change it at the next sign-in.");
         return REDIRECT_USERS_PREFIX + id;
     }
 
@@ -307,7 +307,7 @@ public class UserController {
         try {
             passwordResetService.sendByAdministrator(id, authentication.getName());
             redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE,
-                    "Email reset password dikirim ke " + user.getEmail());
+                    "Reset email sent to " + user.getEmail());
         } catch (PasswordResetUnavailableException | IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, e.getMessage());
         }
@@ -326,7 +326,7 @@ public class UserController {
         securityAuditService.log(AuditEventType.USER_STATUS_CHANGED,
                 "User " + user.getUsername() + AUDIT_ID_SUFFIX + id + ") status changed from " +
                         fromStatus + " to " + toStatus);
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Status pengguna berhasil diubah");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "User status changed");
         return REDIRECT_USERS_PREFIX + id;
     }
 
@@ -339,13 +339,13 @@ public class UserController {
                 .orElseThrow(() -> new IllegalArgumentException(USER_NOT_FOUND + id));
 
         if (!Boolean.TRUE.equals(user.getMfaEnabled())) {
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "MFA belum aktif untuk pengguna ini");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Two-step login is not on for this user");
             return REDIRECT_USERS_PREFIX + id;
         }
 
         mfaService.adminReset(user, authentication.getName());
         redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE,
-                "MFA pengguna direset. Pengguna harus mendaftarkan authenticator baru saat login berikutnya.");
+                "Two-step login reset. The user must add a new authenticator at the next sign-in.");
         return REDIRECT_USERS_PREFIX + id;
     }
 
@@ -360,7 +360,7 @@ public class UserController {
         deviceAuthService.revokeToken(tokenId, revokedBy);
         securityAuditService.log(AuditEventType.USER_STATUS_CHANGED,
                 "Revoked device session " + tokenId + " for user: " + user.getUsername() + " by " + revokedBy);
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Sesi perangkat berhasil dicabut");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Device revoked");
         return REDIRECT_USERS_PREFIX + id;
     }
 
@@ -375,7 +375,7 @@ public class UserController {
         int count = deviceAuthService.revokeAllTokens(user, revokedBy);
         securityAuditService.log(AuditEventType.USER_STATUS_CHANGED,
                 "Revoked all device sessions (" + count + ") for user: " + user.getUsername() + " by " + revokedBy);
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, count + " sesi perangkat berhasil dicabut");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, count + " devices revoked");
         return REDIRECT_USERS_PREFIX + id;
     }
 
@@ -389,7 +389,7 @@ public class UserController {
             userService.delete(id);
             securityAuditService.log(AuditEventType.USER_DELETED,
                     "Deleted user: " + username + AUDIT_ID_SUFFIX + id + ")");
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Pengguna berhasil dihapus");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "User deleted");
             return REDIRECT_USERS;
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, e.getMessage());

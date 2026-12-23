@@ -1,46 +1,28 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="id">
-<head><title>Aging Report Fragments</title></head>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head><title>Aging fragments</title></head>
 <body>
-    <!-- Summary Cards: 6 aging bucket cards -->
-    <div th:fragment="summary-cards(report)" class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-6" data-testid="aging-summary">
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-3">
-            <p class="text-xs text-gray-500">Belum Jatuh Tempo</p>
-            <p class="text-sm font-bold font-mono text-green-600" th:text="'Rp ' + ${#numbers.formatDecimal(report.totals.current, 1, 'COMMA', 0, 'POINT')}">Rp 0</p>
-        </div>
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-3">
-            <p class="text-xs text-gray-500">1-30 Hari</p>
-            <p class="text-sm font-bold font-mono text-yellow-600" th:text="'Rp ' + ${#numbers.formatDecimal(report.totals.days1to30, 1, 'COMMA', 0, 'POINT')}">Rp 0</p>
-        </div>
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-3">
-            <p class="text-xs text-gray-500">31-60 Hari</p>
-            <p class="text-sm font-bold font-mono text-orange-600" th:text="'Rp ' + ${#numbers.formatDecimal(report.totals.days31to60, 1, 'COMMA', 0, 'POINT')}">Rp 0</p>
-        </div>
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-3">
-            <p class="text-xs text-gray-500">61-90 Hari</p>
-            <p class="text-sm font-bold font-mono text-red-500" th:text="'Rp ' + ${#numbers.formatDecimal(report.totals.days61to90, 1, 'COMMA', 0, 'POINT')}">Rp 0</p>
-        </div>
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-3">
-            <p class="text-xs text-gray-500">&gt;90 Hari</p>
-            <p class="text-sm font-bold font-mono text-red-700" th:text="'Rp ' + ${#numbers.formatDecimal(report.totals.over90, 1, 'COMMA', 0, 'POINT')}">Rp 0</p>
-        </div>
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-3">
-            <p class="text-xs text-gray-500">Total</p>
-            <p class="text-sm font-bold font-mono text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(report.totals.total, 1, 'COMMA', 0, 'POINT')}">Rp 0</p>
-        </div>
+    <div th:fragment="summary-cards(report)" class="n-group" data-testid="aging-summary">
+        <dl class="n-kv">
+            <div><dt>Not due</dt><dd th:text="${@ui.money(report.totals.current)}">Rp 0</dd></div>
+            <div><dt>1-30 days</dt><dd th:text="${@ui.money(report.totals.days1to30)}">Rp 0</dd></div>
+            <div><dt>31-60 days</dt><dd th:text="${@ui.money(report.totals.days31to60)}">Rp 0</dd></div>
+            <div><dt>61-90 days</dt><dd th:text="${@ui.money(report.totals.days61to90)}">Rp 0</dd></div>
+            <div><dt>Over 90 days</dt><dd th:text="${@ui.money(report.totals.over90)}">Rp 0</dd></div>
+            <div class="n-total"><dt>Total</dt><dd th:text="${@ui.money(report.totals.total)}">Rp 0</dd></div>
+        </dl>
     </div>
 
-    <!-- Table Footer: totals row -->
-    <tfoot th:fragment="table-footer(report)" class="bg-gray-50">
+    <table><tfoot th:fragment="table-footer(report)">
         <tr>
-            <td class="px-4 py-3 font-semibold text-gray-900">Total</td>
-            <td class="px-4 py-3 text-right text-sm font-mono font-semibold" th:text="'Rp ' + ${#numbers.formatDecimal(report.totals.current, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
-            <td class="px-4 py-3 text-right text-sm font-mono font-semibold" th:text="'Rp ' + ${#numbers.formatDecimal(report.totals.days1to30, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
-            <td class="px-4 py-3 text-right text-sm font-mono font-semibold" th:text="'Rp ' + ${#numbers.formatDecimal(report.totals.days31to60, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
-            <td class="px-4 py-3 text-right text-sm font-mono font-semibold" th:text="'Rp ' + ${#numbers.formatDecimal(report.totals.days61to90, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
-            <td class="px-4 py-3 text-right text-sm font-mono font-semibold" th:text="'Rp ' + ${#numbers.formatDecimal(report.totals.over90, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
-            <td class="px-4 py-3 text-right text-sm font-mono font-bold" th:text="'Rp ' + ${#numbers.formatDecimal(report.totals.total, 1, 'COMMA', 0, 'POINT')}">Rp 0</td>
+            <td data-slot="title">Total</td>
+            <td class="n-num" th:text="${@ui.money(report.totals.current)}">Rp 0</td>
+            <td class="n-num" th:text="${@ui.money(report.totals.days1to30)}">Rp 0</td>
+            <td class="n-num" th:text="${@ui.money(report.totals.days31to60)}">Rp 0</td>
+            <td class="n-num" th:text="${@ui.money(report.totals.days61to90)}">Rp 0</td>
+            <td class="n-num" th:text="${@ui.money(report.totals.over90)}">Rp 0</td>
+            <td data-slot="value" class="n-num" th:text="${@ui.money(report.totals.total)}">Rp 0</td>
         </tr>
-    </tfoot>
+    </tfoot></table>
 </body>
 </html>

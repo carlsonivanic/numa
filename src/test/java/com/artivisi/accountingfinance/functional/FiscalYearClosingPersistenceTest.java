@@ -26,7 +26,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
@@ -64,23 +63,19 @@ class FiscalYearClosingPersistenceTest extends PlaywrightTestBase {
         openYear(CLOSED_YEAR);
 
         assertThat(page.locator("#year")).hasValue(String.valueOf(CLOSED_YEAR));
-        assertThat(page.locator("#status-open")).hasText("Tahun " + CLOSED_YEAR + " belum ditutup");
-        assertThat(page.locator("#card-revenue div").nth(1)).hasText("50,000,000");
-        assertThat(page.locator("#card-expense div").nth(1)).hasText("12,000,000");
-        assertThat(page.locator("#card-net-income div").nth(1)).hasText("38,000,000");
+        assertThat(page.locator("#status-open")).hasText(CLOSED_YEAR + " is not closed");
+        assertThat(page.locator("#card-revenue dd")).hasText("Rp 50.000.000");
+        assertThat(page.locator("#card-expense dd")).hasText("Rp 12.000.000");
+        assertThat(page.locator("#card-net-income div").nth(1)).hasText("Rp 38.000.000");
 
-        AtomicReference<String> confirm = new AtomicReference<>();
-        page.onceDialog(dialog -> {
-            confirm.set(dialog.message());
-            dialog.accept();
-        });
         page.locator("#btn-execute").click();
+        assertThat(page.locator("#n-confirm-title")).hasText("Close " + CLOSED_YEAR + "?");
+        assertThat(page.locator("#n-confirm [data-confirm-body]")).containsText("closing journals dated 31 Dec " + CLOSED_YEAR);
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
-
-        assertThat(confirm.get()).isEqualTo("Apakah Anda yakin ingin menutup tahun buku " + CLOSED_YEAR + "?");
         assertThat(page).hasURL(baseUrl() + "/reports/fiscal-closing?year=" + CLOSED_YEAR);
-        assertThat(page.locator("#success-message")).hasText("Jurnal penutup berhasil dibuat: 6 jurnal");
-        assertThat(page.locator("#status-closed")).hasText("Tahun " + CLOSED_YEAR + " sudah ditutup");
+        assertThat(page.locator("#success-message")).hasText("Year closed. Journal lines: 6");
+        assertThat(page.locator("#status-closed")).hasText(CLOSED_YEAR + " is closed");
         assertThat(page.locator("#btn-execute")).hasCount(0);
         assertThat(page.locator("#btn-reverse")).isVisible();
 
@@ -104,8 +99,8 @@ class FiscalYearClosingPersistenceTest extends PlaywrightTestBase {
         assertThat(again.status()).isEqualTo(200);
         assertThat(again.url()).isEqualTo(baseUrl() + "/reports/fiscal-closing?year=" + CLOSED_YEAR);
         assertThat(closingTransactions(CLOSED_YEAR)).hasSize(3);
-        assertThat(again.text()).contains("Jurnal penutup untuk tahun " + CLOSED_YEAR + " sudah ada. "
-                + "Hapus jurnal penutup yang ada terlebih dahulu jika ingin membuat ulang.");
+        assertThat(again.text()).contains("The closing journal for " + CLOSED_YEAR + " exists. "
+                + "Delete it first if you want to make it again.");
     }
 
     @Test
@@ -114,8 +109,8 @@ class FiscalYearClosingPersistenceTest extends PlaywrightTestBase {
         postYear(REVERSED_YEAR, "20000000", "5000000");
         loginAsAdmin();
         openYear(REVERSED_YEAR);
-        page.onceDialog(dialog -> dialog.accept());
         page.locator("#btn-execute").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
         assertThat(page.locator("#status-closed")).isVisible();
         Set<UUID> closingIds = closingTransactions(REVERSED_YEAR).stream().map(Transaction::getId).collect(Collectors.toSet());
@@ -126,12 +121,13 @@ class FiscalYearClosingPersistenceTest extends PlaywrightTestBase {
         assertThat(page.locator("#reverseModal")).isVisible();
         page.locator("#reason").fill("Koreksi pendapatan " + REVERSED_YEAR);
         page.locator("#btn-confirm-reverse").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/reports/fiscal-closing?year=" + REVERSED_YEAR);
-        assertThat(page.locator("#success-message")).hasText("Jurnal penutup berhasil dibatalkan: 6 jurnal");
-        assertThat(page.locator("#status-open")).hasText("Tahun " + REVERSED_YEAR + " belum ditutup");
-        assertThat(page.locator("#card-net-income div").nth(1)).hasText("15,000,000");
+        assertThat(page.locator("#success-message")).hasText("Closing reversed. Journal lines: 6");
+        assertThat(page.locator("#status-open")).hasText(REVERSED_YEAR + " is not closed");
+        assertThat(page.locator("#card-net-income div").nth(1)).hasText("Rp 15.000.000");
         assertThat(page.locator("#btn-execute")).isEnabled();
 
         for (UUID id : closingIds) {
@@ -156,11 +152,11 @@ class FiscalYearClosingPersistenceTest extends PlaywrightTestBase {
         loginAsAdmin();
         openYear(EMPTY_YEAR);
 
-        assertThat(page.locator("#status-open")).hasText("Tahun " + EMPTY_YEAR + " belum ditutup");
-        assertThat(page.locator("#card-revenue div").nth(1)).hasText("0");
-        assertThat(page.locator("#card-net-income div").nth(1)).hasText("0");
+        assertThat(page.locator("#status-open")).hasText(EMPTY_YEAR + " is not closed");
+        assertThat(page.locator("#card-revenue dd")).hasText("Rp 0");
+        assertThat(page.locator("#card-net-income div").nth(1)).hasText("Rp 0");
         assertThat(page.locator("#preview-section"))
-                .containsText("Tidak ada jurnal penutup yang diperlukan (tidak ada transaksi pada tahun ini)");
+                .containsText("No closing journals are needed. This year has no transactions.");
         assertThat(page.locator("#btn-execute")).isDisabled();
     }
 
@@ -176,7 +172,7 @@ class FiscalYearClosingPersistenceTest extends PlaywrightTestBase {
                         .setForm(FormData.create().set("reason", "tidak ada")));
 
         assertThat(response.url()).isEqualTo(baseUrl() + "/reports/fiscal-closing?year=" + EMPTY_YEAR);
-        assertThat(response.text()).contains("Tidak ada jurnal penutup untuk tahun " + EMPTY_YEAR);
+        assertThat(response.text()).contains("No closing journal for " + EMPTY_YEAR);
         assertThat(fiscalYearClosingService.hasClosingEntries(EMPTY_YEAR)).isFalse();
     }
 

@@ -72,31 +72,25 @@ class InventoryReportControllerFunctionalTest extends PlaywrightTestBase {
     // ==================== INDEX ====================
 
     @Test
-    @DisplayName("Should open the reports index from the sidebar and link to the four reports")
+    @DisplayName("Should open the reports index and link to the four reports")
     void shouldShowReportsIndex() {
         loginAsAdmin();
-        navigateTo("/dashboard");
-        waitForPageLoad();
-        page.locator("#nav-group-inventori").click();
-        page.locator("#nav-inventory-reports").click();
+        navigateTo("/inventory/reports");
         waitForPageLoad();
 
-        assertThat(page).hasURL(baseUrl() + "/inventory/reports");
-        assertThat(page.locator("#page-title")).hasText("Laporan Persediaan");
-        assertThat(page.locator("#nav-inventory-reports")).hasClass(java.util.regex.Pattern.compile("(^|.* )bg-primary-600( .*|$)"));
-        assertThat(page.locator("section a h3")).hasText(new String[]{
-                "Saldo Stok", "Mutasi Stok", "Penilaian Persediaan", "Profitabilitas Produk"});
-        assertThat(page.locator("section a:has(h3)")).hasCount(4);
+        assertThat(page.locator("#page-title")).hasText("Stock reports");
+        assertThat(page.locator("section a .n-row-title")).hasText(new String[]{
+                "Stock balance", "Stock movement", "Stock value", "Product profit"});
         List<String> hrefs = List.of("/inventory/reports/stock-balance", "/inventory/reports/stock-movement",
                 "/inventory/reports/valuation", "/inventory/reports/profitability");
         for (int i = 0; i < hrefs.size(); i++) {
-            assertThat(page.locator("section a:has(h3)").nth(i)).hasAttribute("href", hrefs.get(i));
+            assertThat(page.locator("section a.n-row").nth(i)).hasAttribute("href", hrefs.get(i));
         }
 
-        page.locator("section a:has(h3:text-is('Mutasi Stok'))").click();
+        page.locator("section a:has-text('Stock movement')").click();
         waitForPageLoad();
         assertThat(page).hasURL(baseUrl() + "/inventory/reports/stock-movement");
-        assertThat(page.locator("#page-title")).hasText("Laporan Mutasi Stok");
+        assertThat(page.locator("#page-title")).hasText("Stock movement");
     }
 
     // ==================== STOCK BALANCE ====================
@@ -109,10 +103,9 @@ class InventoryReportControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/inventory/reports/stock-balance");
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Laporan Saldo Stok");
-        assertThat(page.locator("section p.text-gray-600")).hasText("Per tanggal " + today());
+        assertThat(page.locator("#page-title")).hasText("Stock balance");
+        assertThat(page.locator("#report-as-of")).hasText("On " + today());
         page.locator("#categoryId").selectOption(f.category.getId().toString());
-        page.locator("button:text-is('Tampilkan')").click();
         waitForPageLoad();
 
         assertThat(page).hasURL(baseUrl() + "/inventory/reports/stock-balance?categoryId=" + f.category.getId() + "&search=");
@@ -120,17 +113,17 @@ class InventoryReportControllerFunctionalTest extends PlaywrightTestBase {
         Locator rows = page.locator("#report-table tbody tr");
         assertThat(rows).hasCount(3);
         assertThat(rows.nth(0).locator("td")).hasText(new String[]{"1", f.average.getCode(), f.average.getName(),
-                f.category.getName(), "8.00", "kg", "11,000", "88,000", "Normal"});
+                f.category.getName(), "8,00", "kg", "11.000", "88.000", "Normal"});
         assertThat(rows.nth(1).locator("td")).hasText(new String[]{"2", f.fifo.getCode(), f.fifo.getName(),
-                f.category.getName(), "5.00", "pcs", "8,000", "40,000", "Stok Rendah"});
+                f.category.getName(), "5,00", "pcs", "8.000", "40.000", "Low stock"});
         assertThat(rows.nth(2).locator("td")).hasText(new String[]{"3", f.soldOut.getCode(), f.soldOut.getName(),
-                f.category.getName(), "0.00", "kg", "0", "0", "Normal"});
+                f.category.getName(), "0,00", "kg", "0", "0", "Normal"});
         assertThat(page.locator("#total-product-count")).hasText("3");
-        assertThat(page.locator("#total-stock-value")).hasText("Rp 128,000");
-        assertThat(page.locator("#report-table tfoot td")).hasText(new String[]{"Total:", "128,000", ""});
+        assertThat(page.locator("#total-stock-value")).hasText("Rp 128.000");
+        assertThat(page.locator("#report-table tfoot td")).hasText(new String[]{"Total", "128.000", ""});
 
         page.locator("#product-search").fill(f.fifo.getName().toLowerCase());
-        page.locator("button:text-is('Tampilkan')").click();
+        page.locator("button:text-is('Search')").click();
         waitForPageLoad();
         assertThat(rows).hasCount(1);
         assertThat(rows.nth(0).locator("td").nth(1)).hasText(f.fifo.getCode());
@@ -138,7 +131,7 @@ class InventoryReportControllerFunctionalTest extends PlaywrightTestBase {
         String query = "categoryId=" + f.category.getId() + "&search=" + f.fifo.getName().toLowerCase().replace(" ", "%20");
         assertThat(page.locator("a:text-is('PDF')")).hasAttribute("href", "/inventory/reports/stock-balance/export/pdf?" + query);
         assertThat(page.locator("a:text-is('Excel')")).hasAttribute("href", "/inventory/reports/stock-balance/export/excel?" + query);
-        assertThat(page.locator("a:text-is('Cetak')")).hasAttribute("href", "/inventory/reports/stock-balance/print?" + query);
+        assertThat(page.locator("a:text-is('Print')")).hasAttribute("href", "/inventory/reports/stock-balance/print?" + query);
 
         navigateTo("/inventory/reports/stock-balance?search=" + f.id.toLowerCase());
         waitForPageLoad();
@@ -187,23 +180,23 @@ class InventoryReportControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/inventory/reports/stock-movement");
         waitForPageLoad();
-        assertThat(page.locator("#start-date")).hasValue(LocalDate.now().withDayOfMonth(1).toString());
-        assertThat(page.locator("#end-date")).hasValue(LocalDate.now().toString());
-        page.locator("#start-date").fill(MARCH_START);
-        page.locator("#end-date").fill(MARCH_END);
-        page.locator("#categoryId").selectOption(f.category.getId().toString());
-        page.locator("button:text-is('Tampilkan')").click();
+        assertThat(page.locator("#startDate")).hasValue(LocalDate.now().withDayOfMonth(1).toString());
+        assertThat(page.locator("#endDate")).hasValue(LocalDate.now().toString());
+        page.locator("#period-select").selectOption("custom");
+        page.locator("#startDate").fill(MARCH_START);
+        page.locator("#endDate").fill(MARCH_END);
+        page.locator("#categoryId").selectOption(f.category.getId().toString()); // applies the filters
         waitForPageLoad();
 
-        assertThat(page.locator("section p.text-gray-600")).hasText("Periode 01 Mar 2049 - 31 Mar 2049");
+        assertThat(page.locator("#report-period")).hasText("1 Mar 2049 to 31 Mar 2049");
         assertMarchCategoryMovements(f);
 
-        page.locator("#start-date").fill("2049-03-04");
-        page.locator("#end-date").fill("2049-03-06");
-        page.locator("button:text-is('Tampilkan')").click();
+        page.locator("#startDate").fill("2049-03-04");
+        page.locator("#endDate").fill("2049-03-06");
+        page.locator("#btn-generate").click();
         waitForPageLoad();
-        assertThat(page.locator("#report-table tbody td:nth-child(7)")).hasText(new String[]{"65,000", "48,000", "66,000"});
-        assertThat(summary("Total Keluar")).hasText("Rp 66,000");
+        assertThat(page.locator("#report-table tbody td:nth-child(7)")).hasText(new String[]{"65.000", "48.000", "66.000"});
+        assertThat(summary("Value out")).hasText("Rp 66.000");
 
         String query = "startDate=" + MARCH_START + "&endDate=" + MARCH_END + "&categoryId=" + f.category.getId()
                 + "&productId=" + f.fifo.getId();
@@ -211,8 +204,8 @@ class InventoryReportControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
         assertThat(page.locator("#productId")).hasValue(f.fifo.getId().toString());
         assertThat(page.locator("#report-table tbody td:nth-child(8)")).hasText(new String[]{"BELI-B1", "BELI-B2", "JUAL-B1"});
-        assertThat(summary("Total Masuk")).hasText("Rp 76,000");
-        assertThat(summary("Total Keluar")).hasText("Rp 36,000");
+        assertThat(summary("Value in")).hasText("Rp 76.000");
+        assertThat(summary("Value out")).hasText("Rp 36.000");
         assertThat(page.locator("a:text-is('PDF')")).hasAttribute("href", "/inventory/reports/stock-movement/export/pdf?" + query);
 
         String categoryQuery = "startDate=" + MARCH_START + "&endDate=" + MARCH_END + "&categoryId=" + f.category.getId();
@@ -227,24 +220,24 @@ class InventoryReportControllerFunctionalTest extends PlaywrightTestBase {
     private void assertMarchCategoryMovements(Fixture f) {
         Locator rows = page.locator("#report-table tbody tr");
         assertThat(rows).hasCount(10);
-        assertThat(rows.nth(0).locator("td")).hasText(new String[]{"02/03/2049", f.average.getCode(),
-                f.average.getName(), "Pembelian", "10.00", "10,000", "100,000", "BELI-A1", "10.00"});
-        assertThat(rows.nth(1).locator("td")).hasText(new String[]{"02/03/2049", f.inactive.getCode(),
-                f.inactive.getName(), "Pembelian", "3.00", "1,000", "3,000", "BELI-C1", "3.00"});
-        assertThat(rows.nth(5).locator("td")).hasText(new String[]{"05/03/2049", f.fifo.getCode(),
-                f.fifo.getName(), "Pembelian", "6.00", "8,000", "48,000", "BELI-B2", "10.00"});
-        assertThat(rows.nth(6).locator("td")).hasText(new String[]{"06/03/2049", f.average.getCode(),
-                f.average.getName(), "Penjualan", "6.00", "11,000", "66,000", "JUAL-A1", "9.00"});
-        assertThat(rows.nth(7).locator("td")).hasText(new String[]{"07/03/2049", f.fifo.getCode(),
-                f.fifo.getName(), "Penjualan", "5.00", "7,200", "36,000", "JUAL-B1", "5.00"});
-        assertThat(rows.nth(8).locator("td")).hasText(new String[]{"08/03/2049", f.average.getCode(),
-                f.average.getName(), "Penyesuaian Keluar", "1.00", "11,000", "11,000", "ADJ-A1", "8.00"});
-        assertThat(rows.nth(9).locator("td")).hasText(new String[]{"09/03/2049", f.soldOut.getCode(),
-                f.soldOut.getName(), "Penjualan", "2.00", "3,000", "6,000", "JUAL-D1", "0.00"});
-        assertThat(summary("Total Transaksi")).hasText("10");
-        assertThat(summary("Total Masuk")).hasText("Rp 250,000");
-        assertThat(summary("Total Keluar")).hasText("Rp 119,000");
-        assertThat(summary("Selisih")).hasText("Rp 131,000");
+        assertThat(rows.nth(0).locator("td")).hasText(new String[]{"2 Mar 2049", f.average.getCode(),
+                f.average.getName(), "Purchase", "10,00", "10.000", "100.000", "BELI-A1", "10,00"});
+        assertThat(rows.nth(1).locator("td")).hasText(new String[]{"2 Mar 2049", f.inactive.getCode(),
+                f.inactive.getName(), "Purchase", "3,00", "1.000", "3.000", "BELI-C1", "3,00"});
+        assertThat(rows.nth(5).locator("td")).hasText(new String[]{"5 Mar 2049", f.fifo.getCode(),
+                f.fifo.getName(), "Purchase", "6,00", "8.000", "48.000", "BELI-B2", "10,00"});
+        assertThat(rows.nth(6).locator("td")).hasText(new String[]{"6 Mar 2049", f.average.getCode(),
+                f.average.getName(), "Sale", "6,00", "11.000", "66.000", "JUAL-A1", "9,00"});
+        assertThat(rows.nth(7).locator("td")).hasText(new String[]{"7 Mar 2049", f.fifo.getCode(),
+                f.fifo.getName(), "Sale", "5,00", "7.200", "36.000", "JUAL-B1", "5,00"});
+        assertThat(rows.nth(8).locator("td")).hasText(new String[]{"8 Mar 2049", f.average.getCode(),
+                f.average.getName(), "Adjustment out", "1,00", "11.000", "11.000", "ADJ-A1", "8,00"});
+        assertThat(rows.nth(9).locator("td")).hasText(new String[]{"9 Mar 2049", f.soldOut.getCode(),
+                f.soldOut.getName(), "Sale", "2,00", "3.000", "6.000", "JUAL-D1", "0,00"});
+        assertThat(summary("Entries")).hasText("10");
+        assertThat(summary("Value in")).hasText("Rp 250.000");
+        assertThat(summary("Value out")).hasText("Rp 119.000");
+        assertThat(summary("In minus out")).hasText("Rp 131.000");
     }
 
     private void assertStockMovementExports(Fixture f, String categoryQuery) {
@@ -279,19 +272,18 @@ class InventoryReportControllerFunctionalTest extends PlaywrightTestBase {
 
         navigateTo("/inventory/reports/valuation");
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Laporan Penilaian Persediaan");
+        assertThat(page.locator("#page-title")).hasText("Stock value");
         page.locator("#categoryId").selectOption(f.category.getId().toString());
-        page.locator("button:text-is('Tampilkan')").click();
         waitForPageLoad();
 
         Locator rows = page.locator("#report-table tbody tr");
         assertThat(rows).hasCount(2);
         assertThat(rows.nth(0).locator("td")).hasText(new String[]{"1", f.average.getCode(), f.average.getName(),
-                f.category.getName(), "8.00", "kg", "Rata-rata", "11,000", "88,000"});
+                f.category.getName(), "8,00", "kg", "Average", "11.000", "88.000"});
         assertThat(rows.nth(1).locator("td")).hasText(new String[]{"2", f.fifo.getCode(), f.fifo.getName(),
-                f.category.getName(), "5.00", "pcs", "FIFO", "8,000", "40,000"});
+                f.category.getName(), "5,00", "pcs", "FIFO", "8.000", "40.000"});
         assertThat(page.locator("#total-product-count")).hasText("2");
-        assertThat(page.locator("#total-stock-value")).hasText("Rp 128,000");
+        assertThat(page.locator("#total-stock-value")).hasText("Rp 128.000");
 
         navigateTo("/inventory/reports/valuation/print?categoryId=" + f.category.getId());
         waitForPageLoad();
@@ -323,32 +315,32 @@ class InventoryReportControllerFunctionalTest extends PlaywrightTestBase {
         String query = "startDate=" + MARCH_START + "&endDate=" + MARCH_END + "&categoryId=" + f.category.getId();
         navigateTo("/inventory/reports/profitability?" + query);
         waitForPageLoad();
-        assertThat(page.locator("#page-title")).hasText("Laporan Profitabilitas Produk");
+        assertThat(page.locator("#page-title")).hasText("Product profit");
         assertThat(page.locator("#categoryId")).hasValue(f.category.getId().toString());
 
         Locator rows = page.locator("#report-table tbody tr");
         assertThat(rows).hasCount(3);
         assertThat(rows.nth(0).locator("td")).hasText(new String[]{f.fifo.getCode(), f.fifo.getName(),
-                f.category.getName(), "5.00 pcs", "Rp 65,000", "Rp 36,000", "Rp 29,000", "44.6%", "1"});
+                f.category.getName(), "5,00 pcs", "Rp 65.000", "Rp 36.000", "Rp 29.000", "44,6%", "1"});
         assertThat(rows.nth(1).locator("td")).hasText(new String[]{f.average.getCode(), f.average.getName(),
-                f.category.getName(), "6.00 kg", "Rp 90,000", "Rp 66,000", "Rp 24,000", "26.7%", "1"});
+                f.category.getName(), "6,00 kg", "Rp 90.000", "Rp 66.000", "Rp 24.000", "26,7%", "1"});
         assertThat(rows.nth(2).locator("td")).hasText(new String[]{f.soldOut.getCode(), f.soldOut.getName(),
-                f.category.getName(), "2.00 kg", "Rp 0", "Rp 6,000", "Rp -6,000", "0.0%", "1"});
-        assertThat(page.locator("#total-revenue")).hasText("Rp 155,000");
-        assertThat(page.locator("#total-cogs")).hasText("Rp 108,000");
-        assertThat(page.locator("#total-gross-profit")).hasText("Rp 47,000");
-        assertThat(page.locator("#gross-margin-percent")).hasText("30.3%");
+                f.category.getName(), "2,00 kg", "Rp 0", "Rp 6.000", "\u2212Rp 6.000", "0,0%", "1"});
+        assertThat(page.locator("#total-revenue")).hasText("Rp 155.000");
+        assertThat(page.locator("#total-cogs")).hasText("Rp 108.000");
+        assertThat(page.locator("#total-gross-profit")).hasText("Rp 47.000");
+        assertThat(page.locator("#gross-margin-percent")).hasText("30,3%");
 
         page.locator("#productId").selectOption(f.average.getId().toString());
-        page.locator("button:text-is('Tampilkan')").click();
         waitForPageLoad();
         assertThat(rows).hasCount(1);
-        assertThat(page.locator("#gross-margin-percent")).hasText("26.7%");
+        assertThat(page.locator("#gross-margin-percent")).hasText("26,7%");
 
         page.locator("#productId").selectOption("");
-        page.locator("#start-date").fill("2049-03-07");
-        page.locator("#end-date").fill("2049-03-08");
-        page.locator("button:text-is('Tampilkan')").click();
+        waitForPageLoad();
+        page.locator("#startDate").fill("2049-03-07");
+        page.locator("#endDate").fill("2049-03-08");
+        page.locator("#btn-generate").click();
         waitForPageLoad();
         assertThat(page.locator("#report-table tbody td:nth-child(1)")).hasText(new String[]{f.fifo.getCode()});
 
@@ -448,11 +440,11 @@ class InventoryReportControllerFunctionalTest extends PlaywrightTestBase {
     }
 
     private static String today() {
-        return LocalDate.now().format(DateTimeFormatter.ofPattern("dd MMMM yyyy", Locale.of("id", "ID")));
+        return LocalDate.now().format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH));
     }
 
     private Locator summary(String label) {
-        return page.locator("section div.text-gray-500:text-is('" + label + "') + div");
+        return page.locator(".n-stat > div:text-is('" + label + "') + div");
     }
 
     private byte[] export(String path, String contentType, String filename) {

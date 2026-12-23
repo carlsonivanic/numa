@@ -98,33 +98,30 @@ class TaxAuditFunctionalTest extends PlaywrightTestBase {
     void yearTraceLedger() {
         String number = postedExpense(LocalDate.of(YEAR, 4, 10), "Biaya lain tanpa bukti", "8000000");
 
-        navigateTo("/dashboard");
+        navigateTo("/tax-audit");
         waitForPageLoad();
-        page.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)");
-        page.locator("#nav-tax-audit").click();
-        waitForPageLoad();
-        page.getByTestId("tax-audit-year").fill(String.valueOf(YEAR));
-        page.getByTestId("btn-show-tax-audit").click();
+
+        page.locator("#year").selectOption(String.valueOf(YEAR));
         waitForPageLoad();
 
         Locator line = page.getByTestId("audit-line-UNITEMISED_OTHER_EXPENSE");
-        assertThat(line.getByTestId("audit-line-book")).hasText("8.000.000,00");
-        assertThat(line.getByTestId("audit-line-tax")).hasText("0,00");
-        assertThat(line.getByTestId("audit-line-status")).hasText("Ada selisih");
-        assertThat(page.getByTestId("tax-audit-gap-summary")).hasText("1 dari 1 transaksi terposting belum lengkap buktinya");
+        assertThat(line.getByTestId("audit-line-book")).hasText("Rp 8.000.000");
+        assertThat(line.getByTestId("audit-line-tax")).hasText("Rp 0");
+        assertThat(line.getByTestId("audit-line-status")).hasText("Difference");
+        assertThat(page.getByTestId("tax-audit-gap-summary")).hasText("1 of 1 posted entries are missing proof");
         assertThat(page.getByTestId("tax-audit-gap")).hasCount(1);
         assertThat(page.getByTestId("tax-audit-gap")).containsText(number);
-        assertThat(page.getByTestId("tax-audit-gap")).containsText("Kontrak");
+        assertThat(page.getByTestId("tax-audit-gap")).containsText("Contract");
         assertThat(page.getByTestId("close-checklist")).isVisible();
 
         line.getByTestId("audit-line-trace").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("trace-book")).hasText("8.000.000,00");
-        assertThat(page.getByTestId("trace-tax")).hasText("0,00");
+        assertThat(page.getByTestId("trace-book")).hasText("Rp 8.000.000");
+        assertThat(page.getByTestId("trace-tax")).hasText("Rp 0");
         assertThat(page.getByTestId("trace-gap-count")).hasText("1");
         Locator row = page.locator("[data-testid='trace-book-rows'] [data-testid='trace-row'][data-transaction='" + number + "']");
         assertThat(row).hasCount(1);
-        assertThat(row.getByTestId("trace-row-evidence")).hasText("Kurang: Kontrak");
+        assertThat(row.getByTestId("trace-row-evidence")).hasText("Missing: Contract");
         assertThat(page.locator("[data-testid='trace-tax-rows'] [data-testid='trace-row']")).hasCount(0);
 
         row.getByTestId("trace-row-link").click();
@@ -132,7 +129,7 @@ class TaxAuditFunctionalTest extends PlaywrightTestBase {
         Locator selected = page.locator("[data-testid='ledger-line'][data-selected='true']");
         assertThat(selected).hasCount(1);
         assertThat(selected).hasAttribute("data-account", OTHER_EXPENSE);
-        assertThat(page.getByTestId("ledger-evidence-gap")).hasText("Bukti belum ada: Kontrak");
+        assertThat(page.getByTestId("ledger-evidence-gap")).hasText("Missing proof: Contract");
         assertThat(page.getByTestId("ledger-evidence")).hasAttribute("data-complete", "false");
     }
 
@@ -158,7 +155,7 @@ class TaxAuditFunctionalTest extends PlaywrightTestBase {
         page.locator("#disclosedOn").fill("2026-01-16");
         page.locator("#btn-record-disclosure").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).hasText("Penyerahan 1 dokumen dicatat. Unduh file ZIP penyerahan di bawah.");
+        assertThat(page.getByTestId("flash-success")).hasText("Hand-over of 1 files recorded. Download the ZIP file below.");
         assertThat(page.getByTestId("disclosure-row")).hasCount(1);
         assertThat(page.getByTestId("disclosure-row")).hasAttribute("data-filename", "faktur-" + token + ".pdf");
         assertThat(disclosureRepository.findByCase(c.getId())).singleElement().satisfies(d -> {
@@ -183,16 +180,17 @@ class TaxAuditFunctionalTest extends PlaywrightTestBase {
         navigateTo("/tax-audit/transactions/" + trx);
         waitForPageLoad();
         assertThat(page.getByTestId("ledger-archive-document")).containsText("010-" + token);
-        assertThat(page.getByTestId("ledger-disclosure")).hasText("faktur-" + token + ".pdf ke SP2DK S-" + token + ", 2026-01-16, permintaan 1");
+        assertThat(page.getByTestId("ledger-disclosure")).hasText("faktur-" + token + ".pdf to SP2DK S-" + token + ", 16 Jan 2026, request 1");
 
         navigateTo("/tax-audit/cases/" + c.getId());
         waitForPageLoad();
         page.getByTestId("decision-date").fill("2026-02-10");
         page.getByTestId("decision-text").fill("LHP2DK: penjelasan diterima");
         page.getByTestId("btn-record-decision").click();
+        page.locator("#n-confirm [data-confirm-ok]").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("case-status")).hasText("Selesai");
-        assertThat(page.getByTestId("case-decision")).hasText("Keputusan 2026-02-10: LHP2DK: penjelasan diterima");
+        assertThat(page.getByTestId("case-status")).hasText("Closed");
+        assertThat(page.getByTestId("case-decision")).hasText("Decided 10 Feb 2026: LHP2DK: penjelasan diterima");
         assertThat(page.locator("#btn-prepare-disclosure")).hasCount(0);
         assertThat(caseRepository.findById(c.getId()).orElseThrow().getStatus()).isEqualTo(TaxInquiryStatus.CLOSED);
     }
@@ -207,7 +205,7 @@ class TaxAuditFunctionalTest extends PlaywrightTestBase {
         page.locator("#file").setInputFiles(new FilePayload("salah.zip", "application/zip", ArchiveTestFiles.zip(bad)));
         page.locator("#btn-import-archive").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-error")).containsText("Impor ditolak, tidak ada dokumen yang disimpan.");
+        assertThat(page.getByTestId("flash-error")).containsText("Import refused, no file was saved.");
         assertThat(page.getByTestId("import-error")).hasText(new String[]{
                 "Baris 2: type tidak dikenal: FAKTUR (pilihan: FAKTUR_PAJAK, BUPOT, SPT, BPE, BANK_STATEMENT, INVOICE, RECEIPT, CONTRACT, TAX_LETTER, OTHER)",
                 "File di ZIP tidak tercantum di manifest.csv: lain.pdf"});
@@ -220,7 +218,7 @@ class TaxAuditFunctionalTest extends PlaywrightTestBase {
         page.locator("#file").setInputFiles(new FilePayload("arsip.zip", "application/zip", ArchiveTestFiles.zip(good)));
         page.locator("#btn-import-archive").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).hasText("1 dokumen diimpor ke arsip");
+        assertThat(page.getByTestId("flash-success")).hasText("1 files imported into the archive");
 
         page.getByTestId("archive-query").fill(token);
         page.getByTestId("btn-archive-search").click();
@@ -231,9 +229,9 @@ class TaxAuditFunctionalTest extends PlaywrightTestBase {
         assertThat(hit.getByTestId("archive-excerpt")).containsText("[" + token + "]");
         hit.locator("a").first().click();
         waitForPageLoad();
-        assertThat(page.getByTestId("archive-source")).hasText("Portal pajak (Coretax/DJP Online), diunduh 2025-01-15");
-        assertThat(page.getByTestId("archive-link")).hasText(number + " baris " + OTHER_EXPENSE);
-        assertThat(page.getByTestId("archive-text-status")).hasText("Teks terbaca");
+        assertThat(page.getByTestId("archive-source")).hasText("Tax portal (Coretax/DJP Online), downloaded 15 Jan 2025");
+        assertThat(page.getByTestId("archive-link")).hasText(number + " line " + OTHER_EXPENSE);
+        assertThat(page.getByTestId("archive-text-status")).hasText("Text read");
         return archiveService.search(token, null, null, null).getFirst().document();
     }
 
@@ -250,8 +248,8 @@ class TaxAuditFunctionalTest extends PlaywrightTestBase {
         page.locator("#letterFile").setInputFiles(new FilePayload("sp2dk.pdf", "application/pdf", ArchiveTestFiles.pdf("SP2DK " + token)));
         page.locator("#btn-create-case").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).hasText("Kasus SP2DK S-" + token + " dibuat");
-        assertThat(page.getByTestId("case-status")).hasText("Terbuka");
+        assertThat(page.getByTestId("flash-success")).hasText("Case SP2DK S-" + token + " created");
+        assertThat(page.getByTestId("case-status")).hasText("Open");
         assertThat(page.getByTestId("case-letter")).hasText("sp2dk.pdf");
         TaxInquiryCase inquiryCase = caseRepository.findAll().stream().filter(x -> x.getLetterNumber().equals("S-" + token))
                 .findFirst().orElseThrow();
@@ -261,7 +259,7 @@ class TaxAuditFunctionalTest extends PlaywrightTestBase {
         page.getByTestId("item-month").fill("0");
         page.getByTestId("btn-add-item").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).hasText("Permintaan 1 dicatat");
+        assertThat(page.getByTestId("flash-success")).hasText("Request 1 recorded");
         assertThat(page.getByTestId("case-item")).hasCount(1);
         assertThat(page.getByTestId("case-item")).containsText("1. Rincian beban lain-lain");
 
@@ -272,10 +270,11 @@ class TaxAuditFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
         Locator reply = page.locator("[data-testid='case-entry'][data-type='REPLY']");
         assertThat(reply.getByTestId("case-entry-content")).hasText("Surat jawaban 01/2026");
+        reply.getByTestId("btn-open-correction").click();
         reply.getByTestId("correction-content").fill("Nomor yang benar 02/2026");
         reply.getByTestId("btn-correct").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).hasText("Koreksi dicatat");
+        assertThat(page.getByTestId("flash-success")).hasText("Correction recorded");
         Locator corrected = page.locator("[data-testid='case-entry'][data-type='REPLY']");
         assertThat(corrected.getByTestId("case-entry-content")).hasText("Surat jawaban 01/2026");
         assertThat(corrected.getByTestId("case-correction")).containsText("Nomor yang benar 02/2026");
@@ -290,22 +289,24 @@ class TaxAuditFunctionalTest extends PlaywrightTestBase {
         page.getByTestId("evidence-required-from").fill(POLICY_YEAR + "-06-01");
         page.getByTestId("btn-save-posting-policy").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).hasText("Posting transaksi bertanggal " + POLICY_YEAR + "-06-01 ke atas wajib berbukti lengkap");
+        assertThat(page.getByTestId("flash-success")).hasText("Entries dated from " + POLICY_YEAR + "-06-01 need all proof to be posted");
         assertThat(companyConfigRepository.findFirst().orElseThrow().getEvidenceRequiredFrom()).isEqualTo(LocalDate.of(POLICY_YEAR, 6, 1));
 
         UUID draft = expense(LocalDate.of(POLICY_YEAR, 6, 15), "Biaya lain Juni", "9500000");
         navigateTo("/transactions/" + draft);
         waitForPageLoad();
         assertThat(page.getByTestId("evidence-posting-policy"))
-                .hasText("Posting akan ditolak sampai bukti yang belum ada dilampirkan dan diklasifikasikan (berlaku sejak " + POLICY_YEAR + "-06-01).");
+                .hasText("Posting is refused until you add the missing proof and choose its type (from 1 Jun " + POLICY_YEAR + ").");
         List<String> dialogs = new ArrayList<>();
         page.onDialog(dialog -> {
             dialogs.add(dialog.message());
             dialog.accept();
         });
-        page.waitForResponse(r -> r.url().endsWith("/transactions/api/" + draft + "/post"), () -> page.locator("#btn-post").click());
-        page.waitForCondition(() -> dialogs.size() == 2);
-        assertThat(dialogs.get(1)).isEqualTo("Gagal posting: Attach the evidence first (Kontrak). Entries dated from " + POLICY_YEAR + "-06-01 need it, "
+        page.locator("#btn-post").click();
+        page.waitForResponse(r -> r.url().endsWith("/transactions/api/" + draft + "/post"),
+                () -> page.locator("#n-confirm [data-confirm-ok]").click());
+        page.waitForCondition(() -> dialogs.size() == 1);
+        assertThat(dialogs.getFirst()).isEqualTo("Could not post: Attach the evidence first (Kontrak). Entries dated from " + POLICY_YEAR + "-06-01 need it, "
                 + "and this one is dated " + POLICY_YEAR + "-06-15.");
         assertThat(transactionRepository.findById(draft).orElseThrow().isDraft()).isTrue();
 
@@ -314,7 +315,7 @@ class TaxAuditFunctionalTest extends PlaywrightTestBase {
         page.getByTestId("evidence-required-from").fill("");
         page.getByTestId("btn-save-posting-policy").click();
         waitForPageLoad();
-        assertThat(page.getByTestId("flash-success")).hasText("Pemeriksaan bukti saat posting dimatikan");
+        assertThat(page.getByTestId("flash-success")).hasText("Proof check at posting is off");
         assertThat(companyConfigRepository.findFirst().orElseThrow().getEvidenceRequiredFrom()).isNull();
     }
 
