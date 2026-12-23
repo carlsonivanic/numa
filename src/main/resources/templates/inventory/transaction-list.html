@@ -1,118 +1,42 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{layouts/main :: layout('Transaksi Persediaan', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
-<head>
-    <title>Transaksi Persediaan</title>
-</head>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout('Stock entries', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
+<head><title>Numa</title></head>
 <body>
-    <h1 id="page-title">Transaksi Persediaan</h1>
-
-    <section class="space-y-6">
-        <!-- Header -->
-        <div class="flex items-center justify-between flex-wrap gap-4">
-            <div id="transaction-filters" class="flex items-center gap-4 flex-wrap">
-                <!-- Filter Product -->
-                <label for="product-filter" class="sr-only">Filter produk</label>
-                <select id="product-filter"
-                        name="productId"
-                        class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                        hx-get="/inventory/transactions/table"
-                        hx-trigger="change"
-                        hx-target="#transaction-table"
-                        hx-sync="#transaction-filters:replace"
-                        hx-swap="outerHTML"
-                        hx-include="[name='transactionType'], [name='startDate'], [name='endDate']">
-                    <option value="" th:selected="${productId == null}">Semua Produk</option>
-                    <option th:each="p : ${products}"
-                            th:value="${p.id}"
-                            th:text="${p.code + ' - ' + p.name}"
-                            th:selected="${productId != null && productId.equals(p.id)}">Produk</option>
-                </select>
-
-                <!-- Filter Type -->
-                <label for="transaction-type-filter" class="sr-only">Filter tipe transaksi</label>
-                <select id="transaction-type-filter"
-                        name="transactionType"
-                        class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                        hx-get="/inventory/transactions/table"
-                        hx-trigger="change"
-                        hx-target="#transaction-table"
-                        hx-sync="#transaction-filters:replace"
-                        hx-swap="outerHTML"
-                        hx-include="[name='productId'], [name='startDate'], [name='endDate']">
-                    <option value="" th:selected="${transactionType == null}">Semua Tipe</option>
-                    <option th:each="t : ${transactionTypes}"
-                            th:value="${t.name()}"
-                            th:text="${t.displayName}"
-                            th:selected="${transactionType != null && transactionType.name().equals(t.name())}">Tipe</option>
-                </select>
-
-                <!-- Date Range -->
-                <label for="start-date" class="sr-only">Tanggal mulai</label>
-                <input type="date"
-                       id="start-date"
-                       name="startDate"
-                       th:value="${startDate}"
-                       class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                       hx-get="/inventory/transactions/table"
-                       hx-trigger="change"
-                       hx-target="#transaction-table"
-                        hx-sync="#transaction-filters:replace"
-                       hx-swap="outerHTML"
-                       hx-include="[name='productId'], [name='transactionType'], [name='endDate']">
-                <span class="text-gray-500">s/d</span>
-                <label for="end-date" class="sr-only">Tanggal akhir</label>
-                <input type="date"
-                       id="end-date"
-                       name="endDate"
-                       th:value="${endDate}"
-                       class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                       hx-get="/inventory/transactions/table"
-                       hx-trigger="change"
-                       hx-target="#transaction-table"
-                        hx-sync="#transaction-filters:replace"
-                       hx-swap="outerHTML"
-                       hx-include="[name='productId'], [name='transactionType'], [name='startDate']">
-            </div>
-
-            <div class="flex items-center gap-2">
-                <a th:href="@{/inventory/stock}" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50">
-                    Stok Barang
-                </a>
-                <div class="relative" x-data="toggleState" @click.outside="close" @keydown.escape="close"
-                     sec:authorize="hasAnyAuthority('INVENTORY_PURCHASE', 'INVENTORY_SALE', 'INVENTORY_ADJUST')">
-                    <button id="btn-new-transaction" type="button" @click="toggle" class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors flex items-center gap-2">
-                        <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                        </svg>
-                        Transaksi Baru
-                        <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                        </svg>
-                    </button>
-                    <div id="new-transaction-menu" :class="{ 'hidden': !open }"
-                         class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-10">
-                        <a sec:authorize="hasAuthority('INVENTORY_PURCHASE')" id="menu-purchase" th:href="@{/inventory/purchase}"
-                           class="block px-4 py-2 hover:bg-gray-50 text-gray-700">
-                            Pembelian
-                        </a>
-                        <a sec:authorize="hasAuthority('INVENTORY_SALE')" id="menu-sale" th:href="@{/inventory/sale}"
-                           class="block px-4 py-2 hover:bg-gray-50 text-gray-700">
-                            Penjualan
-                        </a>
-                        <a sec:authorize="hasAuthority('INVENTORY_ADJUST')" id="menu-adjustment" th:href="@{/inventory/adjustment}"
-                           class="block px-4 py-2 hover:bg-gray-50 text-gray-700">
-                            Penyesuaian
-                        </a>
-                    </div>
+    <div id="page-head" class="n-head">
+        <h1 id="page-title">Stock entries</h1>
+        <div class="n-actions">
+            <a th:href="@{/inventory/stock}" class="n-btn">Stock</a>
+            <details class="n-menu" sec:authorize="hasAnyAuthority('INVENTORY_PURCHASE', 'INVENTORY_SALE', 'INVENTORY_ADJUST')">
+                <summary id="btn-new-transaction" class="n-btn n-btn-primary"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#plus"/></svg>New entry</summary>
+                <div id="new-transaction-menu" class="n-menu-panel">
+                    <a sec:authorize="hasAuthority('INVENTORY_PURCHASE')" id="menu-purchase" th:href="@{/inventory/purchase}" class="n-menu-item">Buy stock</a>
+                    <a sec:authorize="hasAuthority('INVENTORY_SALE')" id="menu-sale" th:href="@{/inventory/sale}" class="n-menu-item">Sell stock</a>
+                    <a sec:authorize="hasAuthority('INVENTORY_ADJUST')" id="menu-adjustment" th:href="@{/inventory/adjustment}" class="n-menu-item">Adjust stock</a>
                 </div>
-            </div>
+            </details>
         </div>
+    </div>
 
-        <!-- Transaction Table -->
-        <div class="bg-white rounded-lg shadow">
+    <section class="n-stack">
+        <div id="transaction-filters" class="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <label class="n-field max-md:col-span-2"><span class="n-label">Product</span>
+                <select id="product-filter" name="productId" class="n-select w-full" hx-get="/inventory/transactions/table" hx-trigger="change" hx-target="#transaction-table" hx-sync="#transaction-filters:replace" hx-swap="outerHTML" hx-include="[name='transactionType'], [name='startDate'], [name='endDate']">
+                    <option value="" th:selected="${productId == null}">All products</option>
+                    <option th:each="p : ${products}" th:value="${p.id}" th:text="${p.code + ' - ' + p.name}" th:selected="${productId != null && productId.equals(p.id)}">Product</option>
+                </select></label>
+            <label class="n-field max-md:col-span-2"><span class="n-label">Type</span>
+                <select id="transaction-type-filter" name="transactionType" class="n-select w-full" hx-get="/inventory/transactions/table" hx-trigger="change" hx-target="#transaction-table" hx-sync="#transaction-filters:replace" hx-swap="outerHTML" hx-include="[name='productId'], [name='startDate'], [name='endDate']">
+                    <option value="" th:selected="${transactionType == null}">All types</option>
+                    <option th:each="t : ${transactionTypes}" th:value="${t.name()}" th:text="${@ui.label(t)}" th:selected="${transactionType != null && transactionType.name().equals(t.name())}">Type</option>
+                </select></label>
+            <label class="n-field min-w-0"><span class="n-label">From</span>
+                <input type="date" id="start-date" name="startDate" th:value="${startDate}" class="n-input w-full min-w-0" hx-get="/inventory/transactions/table" hx-trigger="change" hx-target="#transaction-table" hx-sync="#transaction-filters:replace" hx-swap="outerHTML" hx-include="[name='productId'], [name='transactionType'], [name='endDate']"></label>
+            <label class="n-field min-w-0"><span class="n-label">To</span>
+                <input type="date" id="end-date" name="endDate" th:value="${endDate}" class="n-input w-full min-w-0" hx-get="/inventory/transactions/table" hx-trigger="change" hx-target="#transaction-table" hx-sync="#transaction-filters:replace" hx-swap="outerHTML" hx-include="[name='productId'], [name='transactionType'], [name='startDate']"></label>
+        </div>
+        <div class="n-group">
             <th:block th:insert="~{inventory/fragments/transaction-table :: transactionTable}"/>
         </div>
     </section>

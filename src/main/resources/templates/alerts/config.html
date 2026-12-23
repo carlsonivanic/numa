@@ -1,74 +1,39 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{layouts/main :: layout('Konfigurasi Peringatan', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
-<head>
-    <title>Konfigurasi Peringatan</title>
-</head>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout('Alert rules', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
+<head><title>Numa</title></head>
 <body>
-    <h1 id="page-title">Konfigurasi Peringatan</h1>
+    <div id="page-head" class="n-head">
+        <h1 id="page-title">Alert rules</h1>
+        <nav class="n-tabs" aria-label="Alerts">
+            <a href="/alerts" >Active</a>
+            <a sec:authorize="hasAuthority('ALERT_CONFIG')" href="/alerts/config" aria-current="page">Rules</a>
+            <a href="/alerts/history" >History</a>
+        </nav>
+    </div>
 
-    <section>
-        <!-- Success message -->
-        <div th:if="${successMessage}" class="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm" th:text="${successMessage}"></div>
-
-        <!-- Tab navigation -->
-        <div class="flex gap-2 mb-6 border-b border-gray-200">
-            <a th:href="@{/alerts}" class="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700">Aktif</a>
-            <a th:href="@{/alerts/config}" class="px-4 py-2 text-sm font-medium text-primary-600 border-b-2 border-primary-600">Konfigurasi</a>
-            <a th:href="@{/alerts/history}" class="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700">Riwayat</a>
-        </div>
-
-        <!-- Rules as cards (avoids form-inside-table HTML issue) -->
-        <div class="space-y-3">
-            <div th:each="rule : ${rules}" class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
-                <form th:action="@{'/alerts/config/' + ${rule.id}}" method="post">
-                    <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-                        <!-- Type and description -->
-                        <div class="flex-1">
-                            <div class="text-sm font-medium text-gray-900" th:text="${rule.alertType.indonesianName}">Kas Rendah</div>
-                            <div class="text-xs text-gray-500" th:text="${rule.alertType.name()}">CASH_LOW</div>
-                            <div class="text-sm text-gray-600 mt-1" th:text="${rule.description}">Deskripsi</div>
-                        </div>
-
-                        <!-- Threshold -->
-                        <div class="flex items-center gap-2">
-                            <div th:if="${rule.alertType.name() == 'PROJECT_COST_OVERRUN'}" class="text-sm text-gray-500">
-                                -
-                                <input type="hidden" name="threshold" th:value="${rule.threshold}">
-                            </div>
-                            <div th:unless="${rule.alertType.name() == 'PROJECT_COST_OVERRUN'}" class="flex items-center gap-1">
-                                <span th:if="${rule.alertType.name() == 'CASH_LOW' or rule.alertType.name() == 'RECEIVABLE_OVERDUE'}" class="text-xs text-gray-500">Rp</span>
-                                <label th:for="${'threshold-' + rule.id}" class="sr-only">Ambang batas</label>
-                                <input type="number" name="threshold" step="0.01"
-                                       aria-label="Ambang batas"
-                                       th:id="${'threshold-' + rule.id}"
-                                       th:value="${rule.threshold}"
-                                       class="w-32 px-2 py-1 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-primary-500 focus:border-primary-500">
-                                <span th:if="${rule.alertType.name() == 'EXPENSE_SPIKE' or rule.alertType.name() == 'PROJECT_MARGIN_DROP' or rule.alertType.name() == 'CLIENT_CONCENTRATION'}" class="text-xs text-gray-500">%</span>
-                                <span th:if="${rule.alertType.name() == 'COLLECTION_SLOWDOWN' or rule.alertType.name() == 'PAYROLL_UNPOSTED'}" class="text-xs text-gray-500">hari</span>
-                                <span th:if="${rule.alertType.name() == 'LIABILITY_UNMOVED'}" class="text-xs text-gray-500">bulan</span>
-                            </div>
-                        </div>
-
-                        <!-- Enabled toggle -->
-                        <div class="flex items-center gap-2">
-                            <label th:for="${'enabled-' + rule.id}" class="text-xs text-gray-500">Aktif</label>
-                            <input type="checkbox" name="enabled" value="true"
-                                   aria-label="Aktif"
-                                   th:id="${'enabled-' + rule.id}"
-                                   th:checked="${rule.enabled}"
-                                   class="h-4 w-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500">
-                        </div>
-
-                        <!-- Save button -->
-                        <button type="submit" class="px-3 py-1.5 text-xs font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-lg transition-colors flex-shrink-0">
-                            Simpan
-                        </button>
-                    </div>
-                </form>
-            </div>
+    <section class="n-stack n-narrow">
+        <th:block th:replace="~{fragments/kit :: flash}"></th:block>
+        <div class="n-group divide-y divide-line">
+            <form th:each="rule : ${rules}" th:id="|rule-${rule.id}|" th:action="@{'/alerts/config/' + ${rule.id}}" method="post" class="flex flex-wrap items-center gap-3 px-4 py-3"
+                  th:with="type=${rule.alertType.name()}, ruleName=${@ui.label(rule.alertType)},
+                           unit=${type == 'CASH_LOW' or type == 'RECEIVABLE_OVERDUE' ? 'Rp' : (type == 'EXPENSE_SPIKE' or type == 'PROJECT_MARGIN_DROP' or type == 'CLIENT_CONCENTRATION' ? '%' : (type == 'LIABILITY_UNMOVED' ? 'months' : (type == 'COLLECTION_SLOWDOWN' or type == 'PAYROLL_UNPOSTED' or type == 'BANK_STATEMENT_MISSING' ? 'days' : '')))}">
+                <div class="min-w-0 flex-1 basis-60">
+                    <label class="font-medium" th:for="|enabled-${rule.id}|" th:text="${@ui.label(rule.alertType)}">Cash low</label>
+                    <p class="text-caption text-muted" th:text="${@ui.label('AlertRule.' + type)}">Description</p>
+                    <p class="n-status n-good" th:if="${savedId == rule.id}" data-testid="rule-saved" role="status">Saved</p>
+                </div>
+                <input th:if="${type == 'PROJECT_COST_OVERRUN'}" type="hidden" name="threshold" th:value="${rule.threshold}">
+                <div th:unless="${type == 'PROJECT_COST_OVERRUN'}" class="flex items-center gap-2">
+                    <span th:if="${unit == 'Rp'}" class="text-muted">Rp</span>
+                    <input th:if="${unit == 'Rp'}" type="text" name="threshold" data-money th:id="|threshold-${rule.id}|" th:value="${rule.threshold}" th:aria-label="|Limit for ${ruleName}|" class="n-input w-40" data-autosubmit>
+                    <input th:unless="${unit == 'Rp'}" type="number" name="threshold" step="0.01" th:id="|threshold-${rule.id}|" th:value="${rule.threshold.stripTrailingZeros().toPlainString()}" th:aria-label="|Limit for ${ruleName}|" class="n-input w-28" data-autosubmit>
+                    <span th:if="${unit != 'Rp'}" class="text-muted" th:text="${unit}">days</span>
+                </div>
+                <input type="checkbox" name="enabled" value="true" th:id="|enabled-${rule.id}|" th:checked="${rule.enabled}" class="n-switch" data-autosubmit>
+                <noscript><button type="submit" class="n-btn">Save</button></noscript>
+            </form>
         </div>
     </section>
 </body>

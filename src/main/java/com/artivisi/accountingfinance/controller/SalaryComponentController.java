@@ -55,18 +55,18 @@ public class SalaryComponentController {
     static class SalaryComponentForm {
         private UUID id;
 
-        @NotBlank(message = "Kode komponen wajib diisi")
-        @Size(max = 20, message = "Kode komponen maksimal 20 karakter")
+        @NotBlank(message = "Enter a code")
+        @Size(max = 20, message = "Code: at most 20 characters")
         private String code;
 
-        @NotBlank(message = "Nama komponen wajib diisi")
-        @Size(max = 100, message = "Nama komponen maksimal 100 karakter")
+        @NotBlank(message = "Enter a name")
+        @Size(max = 100, message = "Name: at most 100 characters")
         private String name;
 
-        @Size(max = 255, message = "Deskripsi maksimal 255 karakter")
+        @Size(max = 255, message = "Description: at most 255 characters")
         private String description;
 
-        @NotNull(message = "Tipe komponen wajib diisi")
+        @NotNull(message = "Choose a type")
         private SalaryComponentType componentType;
 
         private Boolean isPercentage;
@@ -79,7 +79,7 @@ public class SalaryComponentController {
 
         private Boolean isTaxable;
 
-        @Size(max = 50, message = "Kategori BPJS maksimal 50 karakter")
+        @Size(max = 50, message = "BPJS category: at most 50 characters")
         private String bpjsCategory;
     }
 
@@ -142,7 +142,7 @@ public class SalaryComponentController {
             component.setIsTaxable(FormUtils.checkboxValue(form.getIsTaxable()));
             component.setBpjsCategory(StringUtils.hasText(form.getBpjsCategory()) ? form.getBpjsCategory() : null);
             SalaryComponent saved = salaryComponentService.create(component);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Komponen gaji berhasil ditambahkan");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Salary component added");
             return REDIRECT_SALARY_COMPONENTS + "/" + saved.getId();
         } catch (IllegalArgumentException e) {
             if (e.getMessage().contains("Kode")) {
@@ -198,7 +198,7 @@ public class SalaryComponentController {
             component.setIsTaxable(FormUtils.checkboxValue(form.getIsTaxable()));
             component.setBpjsCategory(StringUtils.hasText(form.getBpjsCategory()) ? form.getBpjsCategory() : null);
             salaryComponentService.update(id, component);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Komponen gaji berhasil diperbarui");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Salary component saved");
             return REDIRECT_SALARY_COMPONENTS + "/" + id;
         } catch (IllegalArgumentException e) {
             if (e.getMessage().contains("Kode")) {
@@ -220,7 +220,7 @@ public class SalaryComponentController {
 
         try {
             salaryComponentService.deactivate(id);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Komponen gaji berhasil dinonaktifkan");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Salary component deactivated");
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         }
@@ -234,7 +234,7 @@ public class SalaryComponentController {
             RedirectAttributes redirectAttributes) {
 
         salaryComponentService.activate(id);
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Komponen gaji berhasil diaktifkan");
+        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Salary component activated");
         return REDIRECT_SALARY_COMPONENTS + "/" + id;
     }
 

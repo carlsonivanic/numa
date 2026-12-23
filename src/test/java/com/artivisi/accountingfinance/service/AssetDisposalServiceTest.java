@@ -332,7 +332,7 @@ class AssetDisposalServiceTest {
         assertThatThrownBy(() -> disposalService.create(command(asset, DisposalType.GIFTED, null, null, null, date)))
                 .hasMessageContaining("pembeli atau penerima wajib");
         assertThatThrownBy(() -> disposalService.create(command(asset, DisposalType.SOLD, null, bank, "Pembeli", date)))
-                .hasMessageContaining("Hasil penjualan wajib");
+                .hasMessageContaining("Enter the sale amount");
         assertThatThrownBy(() -> disposalService.create(command(asset, DisposalType.SOLD, "10", null, "Pembeli", date)))
                 .hasMessageContaining("Akun penerimaan wajib");
         assertThatThrownBy(() -> disposalService.create(command(asset, DisposalType.GIFTED, "10", null, "Penerima", date)))

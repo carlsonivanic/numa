@@ -35,6 +35,7 @@ import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -43,6 +44,9 @@ import java.util.UUID;
 @Slf4j
 @Transactional(readOnly = true)
 public class AlertService {
+
+    /** Rupiah amounts in messages: 1.234.567, as on the pages. */
+    private static final Locale ID = Locale.of("id", "ID");
 
     private final AlertRuleRepository alertRuleRepository;
     private final AlertEventRepository alertEventRepository;
@@ -138,7 +142,7 @@ public class AlertService {
         try {
             evaluated = evaluateRule(rule);
         } catch (RuntimeException e) {
-            throw new IllegalStateException("Aturan peringatan " + rule.getAlertType() + " gagal dievaluasi: " + e.getMessage(), e);
+            throw new IllegalStateException("Could not check the alert rule " + rule.getAlertType() + ": " + e.getMessage(), e);
         }
 
         LocalDateTime now = LocalDateTime.now(ZoneId.systemDefault());
@@ -198,7 +202,7 @@ public class AlertService {
             AlertEvent event = new AlertEvent();
             event.setAlertRule(rule);
             event.setSeverity(severity);
-            event.setMessage(String.format("Saldo kas + bank: Rp %,.0f (ambang batas: Rp %,.0f)",
+            event.setMessage(String.format(ID, "Cash and bank balance: Rp %,.0f (limit: Rp %,.0f)",
                     cashBalance, rule.getThreshold()));
             return event;
         }
@@ -223,7 +227,7 @@ public class AlertService {
             AlertEvent event = new AlertEvent();
             event.setAlertRule(rule);
             event.setSeverity(severity);
-            event.setMessage(String.format("%d piutang jatuh tempo, total: Rp %,.0f",
+            event.setMessage(String.format(ID, "%d invoices overdue, total: Rp %,.0f",
                     overdueInvoices.size(), totalOverdue));
             return event;
         }
@@ -260,7 +264,7 @@ public class AlertService {
             AlertEvent event = new AlertEvent();
             event.setAlertRule(rule);
             event.setSeverity(severity);
-            event.setMessage(String.format("Biaya bulan ini naik %.1f%% dari rata-rata 3 bulan sebelumnya (Rp %,.0f vs Rp %,.0f)",
+            event.setMessage(String.format(ID, "Cost this month is %.1f%% above the average of the last 3 months (Rp %,.0f, average Rp %,.0f)",
                     increasePercent, currentExpense, avgExpense));
             return event;
         }
@@ -290,7 +294,7 @@ public class AlertService {
             AlertEvent event = new AlertEvent();
             event.setAlertRule(rule);
             event.setSeverity(severity);
-            event.setMessage(String.format("%d proyek berisiko melebihi anggaran", highRiskCount));
+            event.setMessage(String.format("Projects that can go over budget: %d", highRiskCount));
             event.setDetails(details.toString());
             return event;
         }
@@ -330,7 +334,7 @@ public class AlertService {
             AlertEvent event = new AlertEvent();
             event.setAlertRule(rule);
             event.setSeverity(severity);
-            event.setMessage(String.format("%d proyek dengan margin di bawah %.0f%%", lowMarginCount, rule.getThreshold()));
+            event.setMessage(String.format("Projects with a margin below %.0f%%: %d", rule.getThreshold(), lowMarginCount));
             event.setDetails(details.toString());
             return event;
         }
@@ -360,7 +364,7 @@ public class AlertService {
             AlertEvent event = new AlertEvent();
             event.setAlertRule(rule);
             event.setSeverity(AlertSeverity.WARNING);
-            event.setMessage(String.format("Rata-rata penagihan: %.0f hari (ambang batas: %.0f hari)",
+            event.setMessage(String.format("Customers pay after %.0f days on average (limit: %.0f days)",
                     avgDays, rule.getThreshold()));
             return event;
         }
@@ -380,7 +384,7 @@ public class AlertService {
         AlertEvent event = new AlertEvent();
         event.setAlertRule(rule);
         event.setSeverity(AlertSeverity.WARNING);
-        event.setMessage(String.format("Payroll sudah disetujui tetapi belum diposting untuk periode: %s",
+        event.setMessage(String.format("Payroll is approved but not posted for: %s",
                 String.join(", ", periods)));
         return event;
     }
@@ -400,13 +404,13 @@ public class AlertService {
             BankStatementArchiveService.MissingStatement first = list.getFirst();
             String months = list.size() <= 6
                     ? String.join(", ", list.stream().map(m -> m.month().toString()).toList())
-                    : list.size() + " bulan, paling awal " + first.month() + ", paling akhir " + list.getLast().month();
+                    : list.size() + " months, from " + first.month() + " to " + list.getLast().month();
             return first.bankName() + " " + first.accountName() + ": " + months;
         }).toList();
         AlertEvent event = new AlertEvent();
         event.setAlertRule(rule);
         event.setSeverity(AlertSeverity.WARNING);
-        event.setMessage("Rekening koran belum diarsipkan. " + String.join("; ", parts));
+        event.setMessage("Bank statements not saved. " + String.join("; ", parts));
         return event;
     }
 
@@ -418,13 +422,12 @@ public class AlertService {
             return null;
         }
         List<String> parts = unmoved.stream()
-                .map(l -> l.accountCode() + " " + l.accountName() + " saldo " + l.balance().toPlainString()
-                        + ", mutasi terakhir " + l.lastMovement())
+                .map(l -> l.accountCode() + " " + l.accountName() + String.format(ID, " balance Rp %,.0f, last entry ", l.balance()) + l.lastMovement())
                 .toList();
         AlertEvent event = new AlertEvent();
         event.setAlertRule(rule);
         event.setSeverity(AlertSeverity.WARNING);
-        event.setMessage("Liabilitas tidak bergerak " + closeCheckService.configuredUnmovedMonths() + " bulan. "
+        event.setMessage("No entries on these debts for " + closeCheckService.configuredUnmovedMonths() + " months. "
                 + String.join("; ", parts));
         return event;
     }
@@ -441,7 +444,7 @@ public class AlertService {
                 AlertEvent event = new AlertEvent();
                 event.setAlertRule(rule);
                 event.setSeverity(AlertSeverity.WARNING);
-                event.setMessage(String.format("Klien %s menyumbang %.1f%% pendapatan (ambang batas: %.0f%%)",
+                event.setMessage(String.format(ID, "%s brings %.1f%% of income (limit: %.0f%%)",
                         item.client().getName(), item.revenuePercentage(), rule.getThreshold()));
                 return event;
             }

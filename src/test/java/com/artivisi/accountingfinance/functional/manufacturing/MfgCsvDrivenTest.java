@@ -30,8 +30,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 @Import(CoffeeTestDataInitializer.class)
 class MfgCsvDrivenTest extends PlaywrightTestBase {
 
-    private static final DateTimeFormatter LONG_DATE = DateTimeFormatter.ofPattern("dd MMMM yyyy", Locale.of("id", "ID"));
-    private static final DecimalFormatSymbols US = DecimalFormatSymbols.getInstance(Locale.US);
+    private static final DateTimeFormatter LONG_DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.US);
+    private static final DecimalFormatSymbols ID = DecimalFormatSymbols.getInstance(Locale.of("id", "ID"));
 
     @TestFactory
     @DisplayName("Seeded production orders match production-orders.csv")
@@ -55,12 +55,12 @@ class MfgCsvDrivenTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         assertThat(page.locator("[data-testid='order-number']")).hasText(orderNumber);
-        assertThat(page.locator("[data-testid='order-status-completed']")).hasText("Selesai");
+        assertThat(page.locator("[data-testid='order-status-completed']")).hasText("Done");
         assertThat(page.locator("[data-testid='bom-name']")).containsText(order.bomCode() + " - ");
-        assertThat(page.locator("[data-testid='order-quantity']")).hasText(order.quantity() + ".00 pcs");
+        assertThat(page.locator("[data-testid='order-quantity']")).hasText(order.quantity() + ",00 pcs");
         assertThat(page.locator("[data-testid='order-date']")).hasText(LocalDate.parse(order.orderDate()).format(LONG_DATE));
-        assertThat(info("Target Selesai")).hasText(LocalDate.parse(order.plannedCompletionDate()).format(LONG_DATE));
-        assertThat(info("Catatan")).hasText(order.notes());
+        assertThat(info("Target date")).hasText(LocalDate.parse(order.plannedCompletionDate()).format(LONG_DATE));
+        assertThat(info("Notes")).hasText(order.notes());
 
         if (order.screenshot()) {
             takeManualScreenshot("coffee/production-" + order.bomCode().toLowerCase());
@@ -99,6 +99,6 @@ class MfgCsvDrivenTest extends PlaywrightTestBase {
     }
 
     private static String format(BigDecimal value, String pattern) {
-        return new DecimalFormat(pattern, US).format(value);
+        return new DecimalFormat(pattern, ID).format(value);
     }
 }

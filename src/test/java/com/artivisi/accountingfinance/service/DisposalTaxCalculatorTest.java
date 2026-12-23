@@ -24,7 +24,7 @@ class DisposalTaxCalculatorTest {
         assertThat(effect.taxableIncomeEffect()).isEqualByComparingTo("1500000");
         assertThat(effect.fiscalCorrection()).isEqualByComparingTo("0");
         assertThat(effect.estimatedPpn()).isEqualByComparingTo("1430000");
-        assertThat(effect.note()).contains("belum diverifikasi");
+        assertThat(effect.note()).contains("not yet verified");
     }
 
     @Test
@@ -56,7 +56,7 @@ class DisposalTaxCalculatorTest {
         assertThat(effect.fiscalCorrection()).isEqualByComparingTo("11500000");
         assertThat(effect.taxableIncomeEffect()).isEqualByComparingTo("0");
         assertThat(effect.estimatedPpn()).isNull();
-        assertThat(effect.note()).contains("belum diverifikasi");
+        assertThat(effect.note()).contains("not yet verified");
     }
 
     @Test
@@ -83,12 +83,12 @@ class DisposalTaxCalculatorTest {
     @DisplayName("Sale needs positive proceeds; other types refuse proceeds; type and book value are required")
     void validation() {
         BigDecimal book = new BigDecimal("100");
-        assertThatThrownBy(() -> calculator.calculate(DisposalType.SOLD, null, book)).hasMessageContaining("Hasil penjualan wajib");
-        assertThatThrownBy(() -> calculator.calculate(DisposalType.SOLD, BigDecimal.ZERO, book)).hasMessageContaining("Hasil penjualan wajib");
+        assertThatThrownBy(() -> calculator.calculate(DisposalType.SOLD, null, book)).hasMessageContaining("Enter the sale amount");
+        assertThatThrownBy(() -> calculator.calculate(DisposalType.SOLD, BigDecimal.ZERO, book)).hasMessageContaining("Enter the sale amount");
         assertThatThrownBy(() -> calculator.calculate(DisposalType.GIFTED, BigDecimal.ONE, book)).hasMessageContaining("hanya untuk tipe SOLD");
         assertThatThrownBy(() -> calculator.calculate(DisposalType.WRITTEN_OFF, BigDecimal.ONE, book)).hasMessageContaining("hanya untuk tipe SOLD");
         assertThatThrownBy(() -> calculator.calculate(DisposalType.TRANSFERRED, BigDecimal.ONE, book)).hasMessageContaining("hanya untuk tipe SOLD");
-        assertThatThrownBy(() -> calculator.calculate(null, null, book)).hasMessageContaining("Tipe pelepasan wajib");
-        assertThatThrownBy(() -> calculator.calculate(DisposalType.GIFTED, null, null)).hasMessageContaining("Nilai buku wajib");
+        assertThatThrownBy(() -> calculator.calculate(null, null, book)).hasMessageContaining("Choose how the equipment left");
+        assertThatThrownBy(() -> calculator.calculate(DisposalType.GIFTED, null, null)).hasMessageContaining("The book value is required");
     }
 }

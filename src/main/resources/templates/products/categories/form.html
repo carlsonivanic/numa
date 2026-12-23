@@ -1,81 +1,39 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/main :: layout(${category.id != null ? 'Edit Kategori Produk' : 'Kategori Produk Baru'}, ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
-<head>
-    <title th:text="${category.id != null ? 'Edit Kategori Produk' : 'Kategori Produk Baru'}">Kategori Produk</title>
-</head>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout(${category.id != null} ? 'Edit product category' : 'New product category', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
+<head><title>Numa</title></head>
 <body>
-    <h1 id="page-title" th:text="${category.id != null ? 'Edit Kategori Produk' : 'Kategori Produk Baru'}">Kategori Produk</h1>
+    <div id="page-head" class="n-head">
+        <a data-back class="n-back" th:href="@{/products/categories}"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg>Product categories</a>
+        <h1 id="page-title" th:text="${category.id != null} ? 'Edit product category' : 'New product category'">Category</h1>
+    </div>
 
-    <section class="max-w-2xl">
-        <div class="bg-white rounded-lg shadow">
-            <form th:action="${category.id != null ? '/products/categories/' + category.id + '/edit' : '/products/categories/new'}"
-                  th:object="${category}" method="post" class="p-6 space-y-6">
-
-                <!-- Global Errors -->
-                <div th:if="${#fields.hasGlobalErrors()}" data-testid="form-global-errors" class="p-4 bg-red-50 border border-red-200 rounded-lg">
-                    <p th:each="err : ${#fields.globalErrors()}" th:text="${err}" class="text-sm text-red-600"></p>
-                </div>
-
-                <!-- Code -->
-                <div>
-                    <label for="code" class="block text-sm font-medium text-gray-700">Kode Kategori <span class="text-red-500">*</span></label>
-                    <input type="text" id="code" th:field="*{code}" maxlength="20"
-                           class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500"
-                           th:classappend="${#fields.hasErrors('code')} ? 'border-red-500'">
-                    <p th:if="${#fields.hasErrors('code')}" th:errors="*{code}" data-testid="error-code" class="mt-1 text-sm text-red-600"></p>
-                </div>
-
-                <!-- Name -->
-                <div>
-                    <label for="name" class="block text-sm font-medium text-gray-700">Nama Kategori <span class="text-red-500">*</span></label>
-                    <input type="text" id="name" th:field="*{name}" maxlength="100"
-                           class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500"
-                           th:classappend="${#fields.hasErrors('name')} ? 'border-red-500'">
-                    <p th:if="${#fields.hasErrors('name')}" th:errors="*{name}" data-testid="error-name" class="mt-1 text-sm text-red-600"></p>
-                </div>
-
-                <!-- Description -->
-                <div>
-                    <label for="description" class="block text-sm font-medium text-gray-700">Deskripsi</label>
-                    <textarea id="description" th:field="*{description}" rows="3" maxlength="255"
-                              class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500"></textarea>
-                </div>
-
-                <!-- Parent Category -->
-                <div>
-                    <label for="parent" class="block text-sm font-medium text-gray-700">Kategori Induk</label>
-                    <select id="parent" th:field="*{parent}"
-                            class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-primary-500 focus:border-primary-500">
-                        <option value="">-- Tidak Ada --</option>
-                        <option th:each="parent : ${parentCategories}"
-                                th:if="${category.id == null || !parent.id.equals(category.id)}"
-                                th:value="${parent.id}"
-                                th:text="${parent.code + ' - ' + parent.name}">Category</option>
-                    </select>
-                </div>
-
-                <!-- Active -->
-                <div class="flex items-center">
-                    <input type="checkbox" id="active" th:field="*{active}"
-                           class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded">
-                    <label for="active" class="ml-2 block text-sm text-gray-900">Aktif</label>
-                </div>
-
-                <!-- Actions -->
-                <div class="flex items-center gap-4 pt-4 border-t border-gray-200">
-                    <button type="submit" id="btn-save"
-                            class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
-                        Simpan
-                    </button>
-                    <a th:href="@{/products/categories}"
-                       class="px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50">
-                        Batal
-                    </a>
-                </div>
-            </form>
-        </div>
+    <section class="n-stack n-narrow">
+        <form th:action="${category.id != null ? '/products/categories/' + category.id + '/edit' : '/products/categories/new'}" th:object="${category}" method="post" class="n-group n-form">
+            <div class="n-notice n-bad" role="alert" th:if="${#fields.hasGlobalErrors()}" data-testid="form-global-errors"><p th:each="err : ${#fields.globalErrors()}" th:text="${err}">Error</p></div>
+            <div class="n-field">
+                <label class="n-label" for="code">Code</label>
+                <input type="text" id="code" th:field="*{code}" maxlength="20" class="n-input">
+                <p class="n-error" th:if="${#fields.hasErrors('code')}" th:errors="*{code}" data-testid="error-code"></p>
+            </div>
+            <div class="n-field">
+                <label class="n-label" for="name">Name</label>
+                <input type="text" id="name" th:field="*{name}" maxlength="100" class="n-input">
+                <p class="n-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}" data-testid="error-name"></p>
+            </div>
+            <label class="n-field"><span class="n-label">Description</span><textarea id="description" th:field="*{description}" rows="3" maxlength="255" class="n-textarea"></textarea></label>
+            <label class="n-field"><span class="n-label">Parent category</span>
+                <select id="parent" th:field="*{parent}" class="n-select">
+                    <option value="">None</option>
+                    <option th:each="parent : ${parentCategories}" th:if="${category.id == null || !parent.id.equals(category.id)}" th:value="${parent.id}" th:text="${parent.code + ' - ' + parent.name}">Category</option>
+                </select></label>
+            <label class="n-check"><input type="checkbox" id="active" th:field="*{active}"> Active</label>
+            <div class="n-form-foot">
+                <a th:href="@{/products/categories}" class="n-btn">Cancel</a>
+                <button type="submit" id="btn-save" class="n-btn n-btn-primary">Save category</button>
+            </div>
+        </form>
     </section>
 </body>
 </html>

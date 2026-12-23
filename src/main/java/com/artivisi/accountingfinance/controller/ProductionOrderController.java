@@ -36,7 +36,7 @@ public class ProductionOrderController {
     private static final String ATTR_SUCCESS = "success";
     private static final String REDIRECT_PRODUCTION_LIST = "redirect:/inventory/production";
     private static final String REDIRECT_PRODUCTION_DETAIL = "redirect:/inventory/production/";
-    private static final String MSG_ORDER_NOT_FOUND = "Production order tidak ditemukan";
+    private static final String MSG_ORDER_NOT_FOUND = "Production order not found";
     private static final String MSG_PRODUCTION_ORDER = "Production order ";
     private static final String HAS_ADJUST = "hasAuthority('" + Permission.INVENTORY_ADJUST + "')";
 
@@ -69,7 +69,7 @@ public class ProductionOrderController {
         return orderService.findById(id)
                 .map(order -> {
                     if (!order.isDraft()) {
-                        redirectAttributes.addFlashAttribute(ATTR_ERROR, "Hanya order dengan status DRAFT yang dapat diubah");
+                        redirectAttributes.addFlashAttribute(ATTR_ERROR, "You can edit only a draft order");
                         return REDIRECT_PRODUCTION_DETAIL + id;
                     }
                     model.addAttribute(ATTR_ORDER, order);
@@ -118,10 +118,10 @@ public class ProductionOrderController {
 
             if (id == null) {
                 ProductionOrder created = orderService.create(order);
-                redirectAttributes.addFlashAttribute(ATTR_SUCCESS, MSG_PRODUCTION_ORDER + created.getOrderNumber() + " berhasil dibuat");
+                redirectAttributes.addFlashAttribute(ATTR_SUCCESS, MSG_PRODUCTION_ORDER + created.getOrderNumber() + " created");
             } else {
                 orderService.update(id, order);
-                redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Production order berhasil diperbarui");
+                redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Production order saved");
             }
 
             return REDIRECT_PRODUCTION_LIST;
@@ -137,7 +137,7 @@ public class ProductionOrderController {
     public String start(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
         try {
             ProductionOrder order = orderService.start(id);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, MSG_PRODUCTION_ORDER + order.getOrderNumber() + " sedang diproses");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, MSG_PRODUCTION_ORDER + order.getOrderNumber() + " started");
         } catch (Exception e) {
             log.error("Error starting production order", e);
             redirectAttributes.addFlashAttribute(ATTR_ERROR, e.getMessage());
@@ -151,7 +151,7 @@ public class ProductionOrderController {
         try {
             ProductionOrder order = orderService.complete(id);
             redirectAttributes.addFlashAttribute(ATTR_SUCCESS,
-                    String.format(Locale.US, "Production order %s selesai. Total biaya: Rp %,.0f, Harga pokok per unit: Rp %,.2f",
+                    String.format(Locale.forLanguageTag("id-ID"), "Production order %s finished. Total cost: Rp %,.0f, cost per unit: Rp %,.2f",
                             order.getOrderNumber(), order.getTotalComponentCost(), order.getUnitCost()));
         } catch (Exception e) {
             log.error("Error completing production order", e);
@@ -165,7 +165,7 @@ public class ProductionOrderController {
     public String cancel(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
         try {
             ProductionOrder order = orderService.cancel(id);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, MSG_PRODUCTION_ORDER + order.getOrderNumber() + " dibatalkan");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, MSG_PRODUCTION_ORDER + order.getOrderNumber() + " cancelled");
         } catch (Exception e) {
             log.error("Error cancelling production order", e);
             redirectAttributes.addFlashAttribute(ATTR_ERROR, e.getMessage());
@@ -178,7 +178,7 @@ public class ProductionOrderController {
     public String delete(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
         try {
             orderService.delete(id);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Production order berhasil dihapus");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Production order deleted");
         } catch (Exception e) {
             log.error("Error deleting production order", e);
             redirectAttributes.addFlashAttribute(ATTR_ERROR, e.getMessage());

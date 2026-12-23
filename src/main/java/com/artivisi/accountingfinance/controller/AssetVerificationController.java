@@ -63,7 +63,7 @@ public class AssetVerificationController {
         try {
             verificationService.recordVerification(new AssetVerificationService.RecordVerification(assetId, year, verifiedDate, result,
                     condition, location, custodian, notes, authentication.getName()));
-            redirectAttributes.addFlashAttribute("successMessage", "Hasil verifikasi tersimpan");
+            redirectAttributes.addFlashAttribute("successMessage", "Check result saved");
         } catch (IllegalArgumentException | IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         }

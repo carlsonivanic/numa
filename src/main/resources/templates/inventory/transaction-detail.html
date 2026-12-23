@@ -1,132 +1,39 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/main :: layout('Detail Transaksi Persediaan', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
-<head>
-    <title>Detail Transaksi Persediaan</title>
-</head>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout('Stock entry', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
+<head><title>Numa</title></head>
 <body>
-    <h1 id="page-title">Detail Transaksi Persediaan</h1>
-
-    <section class="max-w-3xl space-y-6">
-        <!-- Success Message -->
-        <div th:if="${success}" data-testid="flash-success" class="bg-green-50 border border-green-200 rounded-lg p-4">
-            <div class="flex items-center gap-2 text-green-800">
-                <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                </svg>
-                <span th:text="${success}">Success message</span>
-            </div>
+    <div id="page-head" class="n-head">
+        <a data-back class="n-back" th:href="@{/inventory/transactions}"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg>Stock entries</a>
+        <h1 id="page-title">Stock entry</h1>
+        <div class="n-actions">
+            <a th:href="@{/inventory/stock/{id}(id=${transaction.product.id})}" class="n-btn">Stock card</a>
+            <a th:href="@{/stock/movements(movement=${transaction.id})}" class="n-btn n-btn-ghost">Open in Stock</a>
         </div>
+    </div>
 
-        <!-- Transaction Info Card -->
-        <div class="bg-white rounded-lg shadow p-6">
-            <div class="flex items-center justify-between mb-6">
-                <div>
-                    <span data-testid="transaction-type" class="px-3 py-1 text-sm rounded-full"
-                          th:classappend="${transaction.inbound} ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'"
-                          th:text="${transaction.transactionType.displayName}">Pembelian</span>
-                </div>
-                <div class="text-sm text-gray-500" th:text="${#temporals.format(transaction.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2024 10:00</div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-6">
-                <!-- Product Info -->
-                <div>
-                    <h3 class="text-sm font-medium text-gray-500 mb-1">Produk</h3>
-                    <a th:href="@{/inventory/stock/{id}(id=${transaction.product.id})}"
-                       class="text-lg font-semibold text-primary-600 hover:text-primary-800"
-                       th:text="${transaction.product.code + ' - ' + transaction.product.name}">PRD001 - Produk A</a>
-                </div>
-
-                <!-- Transaction Date -->
-                <div>
-                    <h3 class="text-sm font-medium text-gray-500 mb-1">Tanggal Transaksi</h3>
-                    <p class="text-lg" th:text="${#temporals.format(transaction.transactionDate, 'dd MMMM yyyy')}">01 Januari 2024</p>
-                </div>
-
-                <!-- Quantity -->
-                <div>
-                    <h3 class="text-sm font-medium text-gray-500 mb-1">Kuantitas</h3>
-                    <p class="text-lg">
-                        <span th:classappend="${transaction.inbound} ? 'text-green-600' : 'text-red-600'"
-                              th:text="${(transaction.inbound ? '+' : '-') + #numbers.formatDecimal(transaction.quantity, 1, 'COMMA', 2, 'POINT')}">+100</span>
-                        <span class="text-gray-500" th:text="${transaction.product.unit}">pcs</span>
-                    </p>
-                </div>
-
-                <!-- Unit Cost -->
-                <div>
-                    <h3 class="text-sm font-medium text-gray-500 mb-1">Harga Satuan</h3>
-                    <p class="text-lg" th:text="'Rp ' + ${#numbers.formatDecimal(transaction.unitCost, 1, 'COMMA', 2, 'POINT')}">Rp 10,000.00</p>
-                </div>
-
-                <!-- Total Cost -->
-                <div>
-                    <h3 class="text-sm font-medium text-gray-500 mb-1">Total Biaya</h3>
-                    <p class="text-xl font-bold" th:text="'Rp ' + ${#numbers.formatDecimal(transaction.totalCost, 1, 'COMMA', 0, 'POINT')}">Rp 1,000,000</p>
-                </div>
-
-                <!-- Unit Price (for sales) -->
-                <div th:if="${transaction.unitPrice != null}">
-                    <h3 class="text-sm font-medium text-gray-500 mb-1">Harga Jual</h3>
-                    <p class="text-lg" th:text="'Rp ' + ${#numbers.formatDecimal(transaction.unitPrice, 1, 'COMMA', 2, 'POINT')}">Rp 15,000.00</p>
-                </div>
-
-                <!-- Sales Revenue (for sales) -->
-                <div th:if="${transaction.unitPrice != null}">
-                    <h3 class="text-sm font-medium text-gray-500 mb-1">Total Pendapatan</h3>
-                    <p class="text-lg font-semibold text-green-600" th:text="'Rp ' + ${#numbers.formatDecimal(transaction.quantity * transaction.unitPrice, 1, 'COMMA', 0, 'POINT')}">Rp 1,500,000</p>
-                </div>
-
-                <!-- Margin (for sales) -->
-                <div th:if="${transaction.unitPrice != null}">
-                    <h3 class="text-sm font-medium text-gray-500 mb-1">Margin</h3>
-                    <th:block th:with="marginAmount=${(transaction.unitPrice - transaction.unitCost) * transaction.quantity}, marginPercent=${transaction.unitPrice > 0 ? ((transaction.unitPrice - transaction.unitCost) * 100 / transaction.unitPrice) : 0}">
-                        <p class="text-lg">
-                            <span class="font-semibold" th:classappend="${marginAmount >= 0} ? 'text-green-600' : 'text-red-600'"
-                                  th:text="'Rp ' + ${#numbers.formatDecimal(marginAmount, 1, 'COMMA', 0, 'POINT')}">Rp 500,000</span>
-                            <span class="text-sm text-gray-500" th:text="'(' + ${#numbers.formatDecimal(marginPercent, 1, 'COMMA', 1, 'POINT')} + '%)'"> (33.3%)</span>
-                        </p>
-                    </th:block>
-                </div>
-
-                <!-- Reference Number -->
-                <div>
-                    <h3 class="text-sm font-medium text-gray-500 mb-1">Nomor Referensi</h3>
-                    <p class="text-lg" th:text="${transaction.referenceNumber ?: '-'}">INV-001</p>
-                </div>
-
-                <!-- Balance After -->
-                <div>
-                    <h3 class="text-sm font-medium text-gray-500 mb-1">Saldo Setelah Transaksi</h3>
-                    <p class="text-lg">
-                        <span th:text="${#numbers.formatDecimal(transaction.balanceAfter, 1, 'COMMA', 2, 'POINT')}">200</span>
-                        <span class="text-gray-500" th:text="${transaction.product.unit}">pcs</span>
-                    </p>
-                </div>
-            </div>
-
-            <!-- Notes -->
-            <div th:if="${transaction.notes}" class="mt-6 pt-6 border-t">
-                <h3 class="text-sm font-medium text-gray-500 mb-1">Catatan</h3>
-                <p class="text-gray-700" th:text="${transaction.notes}">Notes</p>
-            </div>
-
-            <!-- Created By -->
-            <div class="mt-6 pt-6 border-t text-sm text-gray-500">
-                Dibuat oleh: <span th:text="${transaction.createdBy ?: 'system'}">admin</span>
-            </div>
-        </div>
-
-        <!-- Actions -->
-        <div class="flex items-center gap-4">
-            <a th:href="@{/inventory/transactions}" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50">
-                Kembali ke Daftar
-            </a>
-            <a th:href="@{/inventory/stock/{id}(id=${transaction.product.id})}" class="px-4 py-2 text-primary-600 border border-primary-300 rounded-lg hover:bg-primary-50">
-                Lihat Kartu Stok
-            </a>
+    <section class="n-stack n-narrow">
+        <div th:if="${success}" data-testid="flash-success" role="status" class="n-notice n-good"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#check-circle"/></svg><span th:text="${success}">Message</span></div>
+        <div class="n-group">
+            <dl class="n-kv">
+                <div><dt>Type</dt><dd data-testid="transaction-type" th:text="${@ui.label(transaction.transactionType)}">Purchase</dd></div>
+                <div><dt>Product</dt><dd><a class="text-primary" th:href="@{/inventory/stock/{id}(id=${transaction.product.id})}" th:text="${transaction.product.code + ' - ' + transaction.product.name}">Product</a></dd></div>
+                <div><dt>Date</dt><dd th:text="${@ui.date(transaction.transactionDate)}">-</dd></div>
+                <div><dt>Quantity</dt><dd><span th:classappend="${transaction.inbound} ? 'text-good' : 'text-bad'" th:text="${(transaction.inbound ? '+' : '-') + #numbers.formatDecimal(transaction.quantity, 1, 'POINT', 2, 'COMMA')}">+1</span> <span class="text-muted" th:text="${transaction.product.unit}">pcs</span></dd></div>
+                <div><dt>Unit cost</dt><dd th:text="|Rp ${#numbers.formatDecimal(transaction.unitCost, 1, 'POINT', 2, 'COMMA')}|">-</dd></div>
+                <div><dt>Total cost</dt><dd th:text="${@ui.money(transaction.totalCost)}">-</dd></div>
+                <th:block th:if="${transaction.unitPrice != null}" th:with="marginAmount=${(transaction.unitPrice - transaction.unitCost) * transaction.quantity}, marginPercent=${transaction.unitPrice > 0 ? ((transaction.unitPrice - transaction.unitCost) * 100 / transaction.unitPrice) : 0}">
+                <div><dt>Selling price</dt><dd th:text="|Rp ${#numbers.formatDecimal(transaction.unitPrice, 1, 'POINT', 2, 'COMMA')}|">-</dd></div>
+                <div><dt>Revenue</dt><dd th:text="${@ui.money(transaction.quantity * transaction.unitPrice)}">-</dd></div>
+                    <div><dt>Margin</dt><dd th:classappend="${marginAmount >= 0} ? 'text-good' : 'text-bad'" th:text="|${@ui.money(marginAmount)} (${#numbers.formatDecimal(marginPercent, 1, 'POINT', 1, 'COMMA')}%)|">-</dd></div>
+                </th:block>
+                <div><dt>Reference number</dt><dd th:text="${transaction.referenceNumber ?: '-'}">-</dd></div>
+                <div><dt>Balance after</dt><dd th:text="${#numbers.formatDecimal(transaction.balanceAfter, 1, 'POINT', 2, 'COMMA') + ' ' + transaction.product.unit}">0</dd></div>
+                <div th:if="${transaction.notes}"><dt>Notes</dt><dd th:text="${transaction.notes}">-</dd></div>
+                <div><dt>Created by</dt><dd th:text="${transaction.createdBy ?: 'system'}">admin</dd></div>
+                <div><dt>Created</dt><dd th:text="${@ui.date(transaction.createdAt)}">-</dd></div>
+            </dl>
         </div>
     </section>
 </body>

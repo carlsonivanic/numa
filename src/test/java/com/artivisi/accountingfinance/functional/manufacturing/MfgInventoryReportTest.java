@@ -33,17 +33,17 @@ class MfgInventoryReportTest extends PlaywrightTestBase {
         navigateTo("/inventory/reports/stock-balance?categoryId=" + categoryId);
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Laporan Saldo Stok");
+        assertThat(page.locator("#page-title")).hasText("Stock balance");
         assertThat(page.locator("#categoryId")).hasValue(categoryId.toString());
         assertThat(reportRows()).containsExactly(
-                "BUTTER | Butter | Bahan Baku Roti | 17.50 | kg | 35,000 | 612,500 | Normal",
-                "COKLAT | Coklat Blok | Bahan Baku Roti | 9.60 | kg | 85,000 | 816,000 | Normal",
-                "GARAM | Garam | Bahan Baku Roti | 19.00 | gram | 8,000 | 152,000 | Stok Rendah",
-                "RAGI | Ragi Instan | Bahan Baku Roti | 42.00 | gram | 3,000 | 126,000 | Stok Rendah",
-                "TELUR | Telur Ayam | Bahan Baku Roti | 98.00 | butir | 2,500 | 245,000 | Stok Rendah",
-                "TEPUNG-TERIGU | Tepung Terigu | Bahan Baku Roti | 34.50 | kg | 12,000 | 414,000 | Normal");
+                "BUTTER | Butter | Bahan Baku Roti | 17,50 | kg | 35.000 | 612.500 | Normal",
+                "COKLAT | Coklat Blok | Bahan Baku Roti | 9,60 | kg | 85.000 | 816.000 | Normal",
+                "GARAM | Garam | Bahan Baku Roti | 19,00 | gram | 8.000 | 152.000 | Low stock",
+                "RAGI | Ragi Instan | Bahan Baku Roti | 42,00 | gram | 3.000 | 126.000 | Low stock",
+                "TELUR | Telur Ayam | Bahan Baku Roti | 98,00 | butir | 2.500 | 245.000 | Low stock",
+                "TEPUNG-TERIGU | Tepung Terigu | Bahan Baku Roti | 34,50 | kg | 12.000 | 414.000 | Normal");
         assertThat(page.locator("#total-product-count")).hasText("6");
-        assertThat(page.locator("#total-stock-value")).hasText("Rp 2,365,500");
+        assertThat(page.locator("#total-stock-value")).hasText("Rp 2.365.500");
 
         takeManualScreenshot("coffee/report-stock-balance");
     }
@@ -56,16 +56,16 @@ class MfgInventoryReportTest extends PlaywrightTestBase {
         navigateTo("/inventory/reports/valuation?categoryId=" + categoryId);
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Laporan Penilaian Persediaan");
+        assertThat(page.locator("#page-title")).hasText("Stock value");
         assertThat(page.locator("#categoryId")).hasValue(categoryId.toString());
         assertThat(reportRows()).containsExactlyInAnyOrder(
-                "KOPI-ARABICA | Biji Kopi Arabica | Bahan Baku Kopi | 15.00 | kg | Rata-rata | 180,000 | 2,700,000",
-                "SUSU-SEGAR | Susu Segar | Bahan Baku Kopi | 59.40 | liter | Rata-rata | 18,000 | 1,069,200",
-                "GULA-AREN | Gula Aren Cair | Bahan Baku Kopi | 20.00 | liter | Rata-rata | 45,000 | 900,000",
-                "ES-BATU | Es Batu | Bahan Baku Kopi | 50.00 | kg | Rata-rata | 5,000 | 250,000");
+                "KOPI-ARABICA | Biji Kopi Arabica | Bahan Baku Kopi | 15,00 | kg | Average | 180.000 | 2.700.000",
+                "SUSU-SEGAR | Susu Segar | Bahan Baku Kopi | 59,40 | liter | Average | 18.000 | 1.069.200",
+                "GULA-AREN | Gula Aren Cair | Bahan Baku Kopi | 20,00 | liter | Average | 45.000 | 900.000",
+                "ES-BATU | Es Batu | Bahan Baku Kopi | 50,00 | kg | Average | 5.000 | 250.000");
         assertThat(page.locator("#total-product-count")).hasText("4");
-        assertThat(page.locator("#total-stock-value")).hasText("Rp 4,919,200");
-        assertThat(page.locator("#report-table tfoot td")).hasText(new String[]{"Total Nilai Persediaan:", "Rp 4,919,200"});
+        assertThat(page.locator("#total-stock-value")).hasText("Rp 4.919.200");
+        assertThat(page.locator("#report-table tfoot td")).hasText(new String[]{"Total stock value", "Rp 4.919.200"});
 
         takeManualScreenshot("coffee/report-inventory-valuation");
     }
@@ -78,19 +78,19 @@ class MfgInventoryReportTest extends PlaywrightTestBase {
         navigateTo("/inventory/reports/profitability?startDate=2024-01-01&endDate=2024-01-31&categoryId=" + categoryId);
         waitForPageLoad();
 
-        assertThat(page.locator("#page-title")).hasText("Laporan Profitabilitas Produk");
-        assertThat(page.locator("#start-date")).hasValue("2024-01-01");
-        assertThat(page.locator("#end-date")).hasValue("2024-01-31");
+        assertThat(page.locator("#page-title")).hasText("Product profit");
+        assertThat(page.locator("#startDate")).hasValue("2024-01-01");
+        assertThat(page.locator("#endDate")).hasValue("2024-01-31");
         assertThat(page.locator("#categoryId")).hasValue(categoryId.toString());
         assertThat(page.locator("#report-table tbody tr").nth(0).locator("td")).hasText(new String[]{
-                "CROISSANT", "Croissant", "Roti & Kue", "15.00 pcs", "Rp 375,000", "Rp 66,825", "Rp 308,175", "82.2%", "1"});
+                "CROISSANT", "Croissant", "Roti & Kue", "15,00 pcs", "Rp 375.000", "Rp 66.825", "Rp 308.175", "82,2%", "1"});
         assertThat(page.locator("#report-table tbody tr").nth(1).locator("td")).hasText(new String[]{
-                "ROTI-COKLAT", "Roti Bakar Coklat", "Roti & Kue", "12.00 pcs", "Rp 240,000", "Rp 52,656", "Rp 187,344", "78.1%", "1"});
+                "ROTI-COKLAT", "Roti Bakar Coklat", "Roti & Kue", "12,00 pcs", "Rp 240.000", "Rp 52.656", "Rp 187.344", "78,1%", "1"});
         assertThat(page.locator("#report-table tbody tr")).hasCount(2);
-        assertThat(page.locator("#total-revenue")).hasText("Rp 615,000");
-        assertThat(page.locator("#total-cogs")).hasText("Rp 119,481");
-        assertThat(page.locator("#total-gross-profit")).hasText("Rp 495,519");
-        assertThat(page.locator("#gross-margin-percent")).hasText("80.6%");
+        assertThat(page.locator("#total-revenue")).hasText("Rp 615.000");
+        assertThat(page.locator("#total-cogs")).hasText("Rp 119.481");
+        assertThat(page.locator("#total-gross-profit")).hasText("Rp 495.519");
+        assertThat(page.locator("#gross-margin-percent")).hasText("80,6%");
 
         takeManualScreenshot("coffee/report-product-profitability");
     }

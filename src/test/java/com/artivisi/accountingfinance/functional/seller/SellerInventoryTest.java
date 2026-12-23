@@ -1,5 +1,6 @@
 package com.artivisi.accountingfinance.functional.seller;
 
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.artivisi.accountingfinance.entity.CostingMethod;
 import com.artivisi.accountingfinance.entity.Product;
 import com.microsoft.playwright.Locator;
@@ -68,7 +69,7 @@ class SellerInventoryTest extends SellerTestBase {
             assertThat(page.getByTestId("category-code-" + category[0])).hasText(category[0]);
             assertThat(page.getByTestId("category-name-" + category[0])).hasText(category[1]);
             assertThat(page.getByTestId("category-parent-" + category[0])).hasText("-");
-            assertThat(page.getByTestId("category-status-" + category[0])).hasText("Aktif");
+            assertThat(page.getByTestId("category-status-" + category[0])).hasText("Active");
         }
         takeManualScreenshot("seller/product-categories");
     }
@@ -89,9 +90,9 @@ class SellerInventoryTest extends SellerTestBase {
         waitForPageLoad();
         takeManualScreenshot("seller/inventory-transactions");
         assertThat(page.locator("[data-testid^='transaction-row-']")).hasCount(3);
-        assertMovement(first, "01/03/" + YEAR, "Pembelian", code + " - " + name, "+10.00 pcs", "20,000.00", "200,000", "PO-" + code + "-1");
-        assertMovement(second, "05/03/" + YEAR, "Pembelian", code + " - " + name, "+10.00 pcs", "26,000.00", "260,000", "PO-" + code + "-2");
-        assertMovement(writeOff, "10/03/" + YEAR, "Penyesuaian Keluar", code + " - " + name, "-4.00 pcs", "23,000.00", "92,000", "ADJ-" + code);
+        assertMovement(first, "1 Mar " + YEAR, "Purchase", code + " - " + name, "+10,00 pcs", "20.000,00", "200.000", "PO-" + code + "-1");
+        assertMovement(second, "5 Mar " + YEAR, "Purchase", code + " - " + name, "+10,00 pcs", "26.000,00", "260.000", "PO-" + code + "-2");
+        assertMovement(writeOff, "10 Mar " + YEAR, "Adjustment out", code + " - " + name, "-4,00 pcs", "23.000,00", "92.000", "ADJ-" + code);
 
         navigateTo("/inventory/stock?search=" + code);
         waitForPageLoad();
@@ -100,15 +101,15 @@ class SellerInventoryTest extends SellerTestBase {
         assertThat(page.locator("[data-testid^='stock-row-']")).hasCount(1);
         assertThat(page.getByTestId("stock-product-name-" + code)).hasText(name);
         assertThat(stockRow.locator("td").nth(2)).hasText("Accessories");
-        assertThat(page.getByTestId("stock-quantity-" + code)).hasText("16.00");
-        assertThat(stockRow.locator("td").nth(4)).hasText("23,000.00");
-        assertThat(stockRow.locator("td").nth(5)).hasText("368,000");
+        assertThat(page.getByTestId("stock-quantity-" + code)).hasText("16,00");
+        assertThat(stockRow.locator("td").nth(4)).hasText("23.000,00");
+        assertThat(stockRow.locator("td").nth(5)).hasText("368.000");
     }
 
     private void assertMovement(UUID id, String... cells) {
         Locator tds = page.getByTestId("transaction-row-" + id).locator("td");
         for (int i = 0; i < cells.length; i++) {
-            assertThat(tds.nth(i)).hasText(cells[i]);
+            assertThat(tds.nth(i)).hasText(cells[i], new LocatorAssertions.HasTextOptions().setUseInnerText(true));
         }
     }
 }

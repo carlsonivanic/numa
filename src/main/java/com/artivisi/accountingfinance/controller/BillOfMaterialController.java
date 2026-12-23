@@ -71,7 +71,7 @@ public class BillOfMaterialController {
                     return "inventory/bom/form";
                 })
                 .orElseGet(() -> {
-                    redirectAttributes.addFlashAttribute(ATTR_ERROR, "BOM tidak ditemukan");
+                    redirectAttributes.addFlashAttribute(ATTR_ERROR, "Recipe not found");
                     return REDIRECT_BOM_LIST;
                 });
     }
@@ -84,7 +84,7 @@ public class BillOfMaterialController {
                     return "inventory/bom/detail";
                 })
                 .orElseGet(() -> {
-                    redirectAttributes.addFlashAttribute(ATTR_ERROR, "BOM tidak ditemukan");
+                    redirectAttributes.addFlashAttribute(ATTR_ERROR, "Recipe not found");
                     return REDIRECT_BOM_LIST;
                 });
     }
@@ -139,10 +139,10 @@ public class BillOfMaterialController {
 
             if (id == null) {
                 bomService.create(bom);
-                redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "BOM berhasil dibuat");
+                redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Recipe created");
             } else {
                 bomService.update(id, bom);
-                redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "BOM berhasil diperbarui");
+                redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Recipe saved");
             }
 
             return REDIRECT_BOM_LIST;
@@ -158,7 +158,7 @@ public class BillOfMaterialController {
     public String delete(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
         try {
             bomService.delete(id);
-            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "BOM berhasil dinonaktifkan");
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS, "Recipe deactivated");
         } catch (Exception e) {
             log.error("Error deleting BOM", e);
             redirectAttributes.addFlashAttribute(ATTR_ERROR, e.getMessage());

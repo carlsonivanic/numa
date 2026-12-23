@@ -1,43 +1,20 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="id">
-<head><title>disposal effect Fragment</title></head>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+<head><title>Fragment</title></head>
 <body>
 <div th:fragment="preview" id="disposal-effect-body">
-    <p th:if="${prompt}" id="disposal-prompt" class="text-sm text-gray-500" th:text="${prompt}">Pilih tipe pelepasan.</p>
+    <p th:if="${prompt}" id="disposal-prompt" class="px-4 text-muted" th:text="${prompt}">Choose a disposal type.</p>
     <th:block th:if="${effect}" th:insert="~{assets/fragments/disposal-effect :: effect}"></th:block>
 </div>
 
-<dl th:fragment="effect" id="disposal-effect" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-    <div>
-        <dt class="text-gray-500">Hasil Penjualan</dt>
-        <dd id="effect-proceeds" class="font-medium text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(effect.proceeds, 1, 'COMMA', 0, 'POINT')}">Rp 0</dd>
-    </div>
-    <div>
-        <dt class="text-gray-500">Nilai Buku</dt>
-        <dd id="effect-book-value" class="font-medium text-gray-900" th:text="'Rp ' + ${#numbers.formatDecimal(effect.bookValue, 1, 'COMMA', 0, 'POINT')}">Rp 0</dd>
-    </div>
-    <div>
-        <dt class="text-gray-500">Laba/Rugi (Hasil Penjualan - Nilai Buku)</dt>
-        <dd id="effect-gain-loss" class="font-bold"
-            th:classappend="${effect.gainLoss.signum() >= 0} ? 'text-green-600' : 'text-red-600'"
-            th:text="'Rp ' + ${#numbers.formatDecimal(effect.gainLoss, 1, 'COMMA', 0, 'POINT')}">Rp 0</dd>
-    </div>
-    <div>
-        <dt class="text-gray-500">Pengaruh ke Penghasilan Kena Pajak</dt>
-        <dd id="effect-taxable" class="font-medium text-gray-900"
-            th:text="${effect.taxableIncomeEffect != null} ? 'Rp ' + ${#numbers.formatDecimal(effect.taxableIncomeEffect, 1, 'COMMA', 0, 'POINT')} : 'Perlu ditinjau'">Rp 0</dd>
-    </div>
-    <div>
-        <dt class="text-gray-500">Koreksi Fiskal Positif</dt>
-        <dd id="effect-correction" class="font-medium text-gray-900"
-            th:text="${effect.fiscalCorrection != null} ? 'Rp ' + ${#numbers.formatDecimal(effect.fiscalCorrection, 1, 'COMMA', 0, 'POINT')} : 'Perlu ditinjau'">Rp 0</dd>
-    </div>
-    <div>
-        <dt class="text-gray-500">PPN Indikatif</dt>
-        <dd id="effect-ppn" class="font-medium text-gray-900"
-            th:text="${effect.estimatedPpn != null} ? 'Rp ' + ${#numbers.formatDecimal(effect.estimatedPpn, 1, 'COMMA', 0, 'POINT')} : 'Tidak dihitung'">Rp 0</dd>
-    </div>
-    <p id="effect-note" class="sm:col-span-2 text-xs text-gray-500" th:text="${effect.note}">Catatan</p>
+<dl th:fragment="effect" id="disposal-effect" class="n-kv">
+    <div><dt>Proceeds</dt><dd id="effect-proceeds" th:text="${@ui.money(effect.proceeds)}">Rp 0</dd></div>
+    <div><dt>Book value</dt><dd id="effect-book-value" th:text="${@ui.money(effect.bookValue)}">Rp 0</dd></div>
+    <div><dt>Gain or loss (proceeds minus book value)</dt><dd id="effect-gain-loss" th:classappend="${effect.gainLoss.signum() >= 0} ? 'text-good' : 'text-bad'" th:text="${@ui.money(effect.gainLoss)}">Rp 0</dd></div>
+    <div><dt>Effect on taxable income</dt><dd id="effect-taxable" th:text="${effect.taxableIncomeEffect != null} ? ${@ui.money(effect.taxableIncomeEffect)} : 'Needs review'">Rp 0</dd></div>
+    <div><dt>Positive fiscal correction</dt><dd id="effect-correction" th:text="${effect.fiscalCorrection != null} ? ${@ui.money(effect.fiscalCorrection)} : 'Needs review'">Rp 0</dd></div>
+    <div><dt>Estimated PPN</dt><dd id="effect-ppn" th:text="${effect.estimatedPpn != null} ? ${@ui.money(effect.estimatedPpn)} : 'Not calculated'">Rp 0</dd></div>
+    <p id="effect-note" class="border-t border-line px-4 py-3 text-caption text-muted" th:text="${effect.note}">Note</p>
 </dl>
 </body>
 </html>

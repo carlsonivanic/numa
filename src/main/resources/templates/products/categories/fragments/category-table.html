@@ -1,70 +1,36 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      lang="id">
-<head><title>Product Category Table Fragment</title></head>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+<head><title>Fragment</title></head>
 <body>
-    <div th:fragment="table" id="category-table">
-        <table class="min-w-full divide-y divide-gray-200">
-            <thead class="bg-gray-50">
-                <tr>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kode</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Induk</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                    <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
-                </tr>
-            </thead>
-            <tbody class="bg-white divide-y divide-gray-200">
-                <tr th:each="category : ${categories}" class="hover:bg-gray-50" th:data-testid="'category-row-' + ${category.code}">
-                    <td class="px-6 py-4 whitespace-nowrap">
-                        <span class="text-sm font-medium text-gray-900" th:text="${category.code}" th:data-testid="'category-code-' + ${category.code}">CAT001</span>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                        <span class="text-sm text-gray-900" th:text="${category.name}" th:data-testid="'category-name-' + ${category.code}">Kategori</span>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                        <span class="text-sm text-gray-500" th:text="${category.parent?.name ?: '-'}" th:data-testid="'category-parent-' + ${category.code}">-</span>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap" th:data-testid="'category-status-' + ${category.code}">
-                        <span th:if="${category.active}" class="px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800">Aktif</span>
-                        <span th:unless="${category.active}" class="px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-800">Nonaktif</span>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                        <a sec:authorize="hasAuthority('PRODUCT_EDIT')" th:href="@{/products/categories/{id}/edit(id=${category.id})}"
-                           class="text-primary-600 hover:text-primary-900">Edit</a>
-                        <form sec:authorize="hasAuthority('PRODUCT_DELETE')" th:action="@{/products/categories/{id}/delete(id=${category.id})}" method="post" class="inline ml-3 form-delete-category">
-                            <button type="submit"
-                                    class="text-red-600 hover:text-red-900">Hapus</button>
+<div th:fragment="table" id="category-table">
+    <table class="n-table" aria-label="Product categories">
+        <thead><tr><th scope="col">Code</th><th scope="col">Name</th><th scope="col">Parent</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+            <tr th:each="category : ${categories}" th:data-testid="'category-row-' + ${category.code}">
+                <td data-slot="sub"><span th:text="${category.code}" th:data-testid="'category-code-' + ${category.code}">CAT</span><span class="n-phone-only" th:if="${category.parent != null}" th:text="| · in ${category.parent.name}|"></span></td>
+                <td data-slot="title"><span th:text="${category.name}" th:data-testid="'category-name-' + ${category.code}">Category</span></td>
+                <td><span th:text="${category.parent?.name ?: '-'}" th:data-testid="'category-parent-' + ${category.code}">-</span></td>
+                <td data-slot="value" th:data-testid="'category-status-' + ${category.code}"><span class="n-status" th:classappend="${category.active} ? 'n-good'" th:text="${category.active} ? 'Active' : 'Inactive'">Active</span></td>
+                <td data-slot="actions">
+                    <div class="flex justify-end gap-4">
+                        <a sec:authorize="hasAuthority('PRODUCT_EDIT')" th:href="@{/products/categories/{id}/edit(id=${category.id})}" class="n-btn n-btn-link n-sm">Edit</a>
+                        <form sec:authorize="hasAuthority('PRODUCT_DELETE')" th:action="@{/products/categories/{id}/delete(id=${category.id})}" method="post"
+                              data-confirm="Delete this category?" th:data-confirm-text="|${category.name} is removed.|" data-confirm-label="Delete">
+                            <button type="submit" class="n-btn n-btn-link n-sm n-bad-text">Delete</button>
                         </form>
-                    </td>
-                </tr>
-                <tr th:if="${categories.empty}">
-                    <td colspan="5" class="px-6 py-12 text-center text-gray-500">
-                        Tidak ada kategori produk
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-
-        <!-- Pagination -->
-        <div th:if="${!categories.empty}" class="px-6 py-4 border-t border-gray-200">
-            <div class="flex items-center justify-between">
-                <p class="text-sm text-gray-700" data-testid="category-page-info">
-                    Menampilkan <span th:text="${categories.number * categories.size + 1}">1</span> -
-                    <span th:text="${categories.number * categories.size + categories.numberOfElements}">10</span>
-                    dari <span th:text="${categories.totalElements}">100</span> kategori
-                </p>
-                <nav th:if="${categories.totalPages > 1}" class="flex items-center gap-2">
-                    <a th:href="@{/products/categories(page=${categories.number - 1}, search=${search})}"
-                       th:classappend="${!categories.hasPrevious()} ? 'pointer-events-none opacity-50'"
-                       class="px-3 py-1 rounded border border-gray-300 text-sm hover:bg-gray-50">Sebelumnya</a>
-                    <a th:href="@{/products/categories(page=${categories.number + 1}, search=${search})}"
-                       th:classappend="${!categories.hasNext()} ? 'pointer-events-none opacity-50'"
-                       class="px-3 py-1 rounded border border-gray-300 text-sm hover:bg-gray-50">Selanjutnya</a>
-                </nav>
-            </div>
+                    </div>
+                </td>
+            </tr>
+            <tr th:if="${categories.empty}"><td colspan="5">No product categories</td></tr>
+        </tbody>
+    </table>
+    <nav class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3" aria-label="Pages" th:if="${!categories.empty}">
+        <p class="num text-caption text-muted" data-testid="category-page-info" th:text="|Showing ${categories.number * categories.size + 1} - ${categories.number * categories.size + categories.numberOfElements} of ${categories.totalElements} categories|">Showing</p>
+        <div class="flex gap-2">
+            <a th:if="${categories.hasPrevious()}" th:href="@{/products/categories(page=${categories.number - 1}, search=${search})}" class="n-btn n-sm" rel="prev">Previous</a>
+            <a th:if="${categories.hasNext()}" th:href="@{/products/categories(page=${categories.number + 1}, search=${search})}" class="n-btn n-sm" rel="next">Next</a>
         </div>
-    </div>
+    </nav>
+</div>
 </body>
 </html>

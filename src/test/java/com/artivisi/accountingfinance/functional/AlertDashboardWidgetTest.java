@@ -74,10 +74,10 @@ class AlertDashboardWidgetTest extends PlaywrightTestBase {
         takeManualScreenshot("alerts/active");
 
         // Acknowledge it
-        page.locator("button:has-text('Konfirmasi')").first().click();
+        page.locator("button:has-text('Acknowledge')").first().click();
         waitForPageLoad();
 
         // Verify success
-        assertThat(page.locator("body")).containsText("telah dikonfirmasi");
+        assertThat(page.locator("body")).containsText("Alert acknowledged");
     }
 }

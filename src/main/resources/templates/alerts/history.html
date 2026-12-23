@@ -1,55 +1,38 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{layouts/main :: layout('Riwayat Peringatan', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
-<head>
-    <title>Riwayat Peringatan</title>
-</head>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout('Alert history', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
+<head><title>Numa</title></head>
 <body>
-    <h1 id="page-title">Riwayat Peringatan</h1>
+    <div id="page-head" class="n-head">
+        <h1 id="page-title">Alert history</h1>
+        <nav class="n-tabs" aria-label="Alerts">
+            <a href="/alerts" >Active</a>
+            <a sec:authorize="hasAuthority('ALERT_CONFIG')" href="/alerts/config" >Rules</a>
+            <a href="/alerts/history" aria-current="page">History</a>
+        </nav>
+    </div>
 
-    <section>
-        <!-- Tab navigation -->
-        <div class="flex gap-2 mb-6 border-b border-gray-200">
-            <a th:href="@{/alerts}" class="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700">Aktif</a>
-            <a sec:authorize="hasAuthority('ALERT_CONFIG')" th:href="@{/alerts/config}" class="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700">Konfigurasi</a>
-            <a th:href="@{/alerts/history}" class="px-4 py-2 text-sm font-medium text-primary-600 border-b-2 border-primary-600">Riwayat</a>
-        </div>
-
-        <!-- Filters -->
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-4">
-            <form th:action="@{/alerts/history}" method="get" class="flex flex-wrap gap-3 items-end"
-                  hx-get="/alerts/history" hx-target="#alert-history-content" hx-swap="innerHTML"
-                  hx-push-url="true" hx-trigger="change from:select">
-                <div>
-                    <label for="filterAlertType" class="block text-xs font-medium text-gray-500 mb-1">Tipe</label>
-                    <select id="filterAlertType" name="alertType" class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-primary-500">
-                        <option value="">Semua</option>
-                        <option th:each="type : ${alertTypes}" th:value="${type.name()}" th:text="${type.indonesianName}"
-                                th:selected="${selectedAlertType != null and selectedAlertType.name() == type.name()}">Type</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="filterSeverity" class="block text-xs font-medium text-gray-500 mb-1">Severity</label>
-                    <select id="filterSeverity" name="severity" class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-primary-500">
-                        <option value="">Semua</option>
-                        <option th:each="sev : ${severities}" th:value="${sev.name()}" th:text="${sev.indonesianName}"
-                                th:selected="${selectedSeverity != null and selectedSeverity.name() == sev.name()}">Sev</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="filterAcknowledged" class="block text-xs font-medium text-gray-500 mb-1">Status</label>
-                    <select id="filterAcknowledged" name="acknowledged" class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-primary-500">
-                        <option value="">Semua</option>
-                        <option value="false" th:selected="${selectedAcknowledged != null and !selectedAcknowledged}">Belum Dikonfirmasi</option>
-                        <option value="true" th:selected="${selectedAcknowledged != null and selectedAcknowledged}">Sudah Dikonfirmasi</option>
-                    </select>
-                </div>
-            </form>
-        </div>
-
-        <!-- Table content -->
+    <section class="n-stack">
+        <form th:action="@{/alerts/history}" method="get" class="grid grid-cols-1 gap-3 sm:grid-cols-3"
+              hx-get="/alerts/history" hx-target="#alert-history-content" hx-swap="innerHTML" hx-push-url="true" hx-trigger="change from:select">
+            <label class="n-field"><span class="n-label">Type</span>
+                <select id="filterAlertType" name="alertType" class="n-select">
+                    <option value="">All types</option>
+                    <option th:each="type : ${alertTypes}" th:value="${type.name()}" th:text="${@ui.label(type)}" th:selected="${selectedAlertType != null and selectedAlertType.name() == type.name()}">Type</option>
+                </select></label>
+            <label class="n-field"><span class="n-label">Severity</span>
+                <select id="filterSeverity" name="severity" class="n-select">
+                    <option value="">All severities</option>
+                    <option th:each="sev : ${severities}" th:value="${sev.name()}" th:text="${@ui.label(sev)}" th:selected="${selectedSeverity != null and selectedSeverity.name() == sev.name()}">Severity</option>
+                </select></label>
+            <label class="n-field"><span class="n-label">Status</span>
+                <select id="filterAcknowledged" name="acknowledged" class="n-select">
+                    <option value="">All statuses</option>
+                    <option value="false" th:selected="${selectedAcknowledged != null and !selectedAcknowledged}">Not acknowledged</option>
+                    <option value="true" th:selected="${selectedAcknowledged != null and selectedAcknowledged}">Acknowledged</option>
+                </select></label>
+        </form>
         <div id="alert-history-content">
             <div th:replace="~{alerts/fragments/alert-history-table :: table}"></div>
         </div>

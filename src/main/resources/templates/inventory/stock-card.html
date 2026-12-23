@@ -1,169 +1,75 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{layouts/main :: layout('Kartu Stok', ~{::#page-title}, ~{::section}, ~{})}"
-      lang="id">
-<head>
-    <title>Kartu Stok</title>
-</head>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout('Stock card', ~{::#page-head}, ~{::section}, ~{})}"
+      lang="en">
+<head><title>Numa</title></head>
 <body>
-    <h1 id="page-title">Kartu Stok</h1>
+    <div id="page-head" class="n-head">
+        <a data-back class="n-back" th:href="@{/inventory/stock}"><svg class="n-icon" aria-hidden="true"><use href="/img/icons.svg#caret-left"/></svg>Stock</a>
+        <h1 id="page-title">Stock card</h1>
+        <div class="n-actions">
+            <a sec:authorize="hasAuthority('INVENTORY_PURCHASE')" id="btn-buy" th:href="@{/inventory/purchase}" class="n-btn">Buy</a>
+            <a sec:authorize="hasAuthority('INVENTORY_SALE')" id="btn-sell" th:href="@{/inventory/sale}" class="n-btn">Sell</a>
+            <a sec:authorize="hasAuthority('INVENTORY_ADJUST')" id="btn-adjust" th:href="@{/inventory/adjustment}" class="n-btn">Adjust</a>
+        </div>
+    </div>
 
-    <section class="space-y-6">
-        <!-- Product Header -->
-        <div class="bg-white rounded-lg shadow p-6">
-            <div class="flex items-start justify-between">
-                <div>
-                    <h2 data-testid="stock-card-product-name" class="text-2xl font-bold" th:text="${product.name}">Produk A</h2>
-                    <p class="text-gray-500" th:text="${product.code}">PRD001</p>
-                </div>
-                <div class="text-right">
-                    <span class="px-3 py-1 text-sm rounded-full"
-                          th:classappend="${product.active} ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'"
-                          th:text="${product.active} ? 'Aktif' : 'Nonaktif'">Aktif</span>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-                <div>
-                    <div class="text-sm text-gray-500">Satuan</div>
-                    <div class="font-medium" th:text="${product.unit}">pcs</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-500">Metode Perhitungan</div>
-                    <div class="font-medium" th:text="${product.costingMethod.displayName}">Rata-rata Tertimbang</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-500">Kategori</div>
-                    <div class="font-medium" th:text="${product.category?.name ?: '-'}">Kategori</div>
-                </div>
-                <div>
-                    <div class="text-sm text-gray-500">Stok Minimum</div>
-                    <div class="font-medium" th:text="${product.minimumStock != null ? #numbers.formatDecimal(product.minimumStock, 1, 'COMMA', 2, 'POINT') : '-'}">10</div>
-                </div>
+    <section class="n-stack">
+        <div class="n-section">
+            <h2 data-testid="stock-card-product-name" th:text="${product.name}">Product</h2>
+            <div class="n-group n-stats max-sm:grid-flow-row max-sm:grid-cols-2 max-sm:[&>:nth-child(odd)]:border-l-0 max-sm:[&>:nth-child(n+3)]:border-t max-sm:[&>*]:border-line">
+                <div class="n-stat"><div>In stock</div><div th:text="${(balance != null ? #numbers.formatDecimal(balance.quantity, 1, 'POINT', 2, 'COMMA') : '0') + ' ' + product.unit}">0</div></div>
+                <div class="n-stat"><div>Average cost</div><div th:text="${balance != null} ? |Rp ${#numbers.formatDecimal(balance.averageCost, 1, 'POINT', 2, 'COMMA')}| : ${@ui.money(0)}">Rp 0</div></div>
+                <div class="n-stat"><div>Value</div><div th:text="${@ui.money(balance != null ? balance.totalCost : 0)}">Rp 0</div></div>
             </div>
         </div>
-
-        <!-- Current Balance -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div class="bg-white rounded-lg shadow p-4">
-                <div class="text-sm text-gray-500">Stok Saat Ini</div>
-                <div class="text-2xl font-bold text-primary-600">
-                    <span th:text="${balance != null ? #numbers.formatDecimal(balance.quantity, 1, 'COMMA', 2, 'POINT') : '0'}">100</span>
-                    <span class="text-base font-normal text-gray-500" th:text="${product.unit}">pcs</span>
-                </div>
-            </div>
-            <div class="bg-white rounded-lg shadow p-4">
-                <div class="text-sm text-gray-500">Biaya Rata-rata</div>
-                <div class="text-2xl font-bold text-gray-600" th:text="'Rp ' + ${balance != null ? #numbers.formatDecimal(balance.averageCost, 1, 'COMMA', 2, 'POINT') : '0'}">Rp 10,000</div>
-            </div>
-            <div class="bg-white rounded-lg shadow p-4">
-                <div class="text-sm text-gray-500">Total Nilai</div>
-                <div class="text-2xl font-bold text-green-600" th:text="'Rp ' + ${balance != null ? #numbers.formatDecimal(balance.totalCost, 1, 'COMMA', 0, 'POINT') : '0'}">Rp 1,000,000</div>
-            </div>
+        <div class="n-group">
+            <dl class="n-kv">
+                <div><dt>Code</dt><dd th:text="${product.code}">PRD</dd></div>
+                <div><dt>Status</dt><dd><span class="n-status" th:classappend="${product.active} ? 'n-good'" th:text="${product.active} ? 'Active' : 'Inactive'">Active</span></dd></div>
+                <div><dt>Unit</dt><dd th:text="${product.unit}">pcs</dd></div>
+                <div><dt>Costing method</dt><dd th:text="${@ui.label(product.costingMethod)}">Average</dd></div>
+                <div><dt>Category</dt><dd th:text="${product.category?.name ?: '-'}">-</dd></div>
+                <div><dt>Minimum stock</dt><dd th:text="${product.minimumStock != null ? #numbers.formatDecimal(product.minimumStock, 1, 'POINT', 2, 'COMMA') : '-'}">-</dd></div>
+            </dl>
+            <a th:href="@{/stock(product=${product.id})}" class="n-row border-t border-line"><span class="n-row-main">Open product in Stock</span><svg class="n-icon n-chevron" aria-hidden="true"><use href="/img/icons.svg#caret-right"/></svg></a>
         </div>
-
-        <!-- Quick Actions -->
-        <div class="flex items-center gap-2">
-            <a sec:authorize="hasAuthority('INVENTORY_PURCHASE')" th:href="@{/inventory/purchase}" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
-                Pembelian
-            </a>
-            <a sec:authorize="hasAuthority('INVENTORY_SALE')" th:href="@{/inventory/sale}" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
-                Penjualan
-            </a>
-            <a sec:authorize="hasAuthority('INVENTORY_ADJUST')" th:href="@{/inventory/adjustment}" class="px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700">
-                Penyesuaian
-            </a>
+        <div class="n-section" th:if="${product.costingMethod.name() == 'FIFO' && !#lists.isEmpty(fifoLayers)}">
+            <h2>FIFO layers</h2>
+            <div class="n-group"><div class="n-scroll">
+                <table class="n-table" aria-label="FIFO layers">
+                    <thead><tr><th scope="col">Date</th><th scope="col" class="n-num">Quantity in</th><th scope="col" class="n-num">Quantity left</th><th scope="col" class="n-num">Unit cost</th><th scope="col" class="n-num">Value left</th><th scope="col">Status</th></tr></thead>
+                    <tbody>
+                        <tr th:each="layer : ${fifoLayers}">
+                            <td th:text="${@ui.date(layer.layerDate)}">1 Jan 2026</td>
+                            <td class="n-num" th:text="${#numbers.formatDecimal(layer.originalQuantity, 1, 'POINT', 2, 'COMMA')}">0</td>
+                            <td class="n-num" th:text="${#numbers.formatDecimal(layer.remainingQuantity, 1, 'POINT', 2, 'COMMA')}">0</td>
+                            <td class="n-num" th:text="${#numbers.formatDecimal(layer.unitCost, 1, 'POINT', 2, 'COMMA')}">0</td>
+                            <td class="n-num" th:text="${@ui.number(layer.remainingQuantity * layer.unitCost)}">0</td>
+                            <td><span class="n-status" th:classappend="${layer.fullyConsumed} ? '' : 'n-good'" th:text="${layer.fullyConsumed} ? 'Used up' : 'Available'">Available</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div></div>
         </div>
-
-        <!-- FIFO Layers (if FIFO method) -->
-        <div th:if="${product.costingMethod.name() == 'FIFO' && !#lists.isEmpty(fifoLayers)}" class="bg-white rounded-lg shadow">
-            <div class="px-6 py-4 border-b">
-                <h3 class="font-semibold">Layer FIFO</h3>
-            </div>
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tanggal</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Qty Awal</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Qty Sisa</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Harga Satuan</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Nilai Sisa</th>
-                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Status</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-200">
-                    <tr th:each="layer : ${fifoLayers}" class="hover:bg-gray-50">
-                        <td class="px-6 py-4" th:text="${#temporals.format(layer.layerDate, 'dd/MM/yyyy')}">01/01/2024</td>
-                        <td class="px-6 py-4 text-right" th:text="${#numbers.formatDecimal(layer.originalQuantity, 1, 'COMMA', 2, 'POINT')}">100</td>
-                        <td class="px-6 py-4 text-right" th:text="${#numbers.formatDecimal(layer.remainingQuantity, 1, 'COMMA', 2, 'POINT')}">50</td>
-                        <td class="px-6 py-4 text-right" th:text="${#numbers.formatDecimal(layer.unitCost, 1, 'COMMA', 2, 'POINT')}">10,000</td>
-                        <td class="px-6 py-4 text-right font-medium" th:text="${#numbers.formatDecimal(layer.remainingQuantity * layer.unitCost, 1, 'COMMA', 0, 'POINT')}">500,000</td>
-                        <td class="px-6 py-4 text-center">
-                            <span th:if="${layer.fullyConsumed}" class="px-2 py-1 text-xs rounded-full bg-gray-100 text-gray-800">Habis</span>
-                            <span th:unless="${layer.fullyConsumed}" class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">Tersedia</span>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Transaction History -->
-        <div class="bg-white rounded-lg shadow">
-            <div class="px-6 py-4 border-b flex items-center justify-between">
-                <h3 class="font-semibold">Riwayat Transaksi</h3>
-                <a th:href="@{/inventory/transactions(productId=${product.id})}" class="text-sm text-primary-600 hover:text-primary-800">
-                    Lihat Semua
-                </a>
-            </div>
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tanggal</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tipe</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Kuantitas</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Harga Satuan</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Total</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Saldo</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-200">
-                    <tr th:if="${#lists.isEmpty(transactions)}" class="hover:bg-gray-50">
-                        <td colspan="6" class="px-6 py-8 text-center text-gray-500">
-                            Belum ada transaksi
-                        </td>
-                    </tr>
-                    <tr th:each="tx : ${transactions}" class="hover:bg-gray-50">
-                        <td class="px-6 py-4">
-                            <a th:href="@{/inventory/transactions/{id}(id=${tx.id})}"
-                               class="text-primary-600 hover:text-primary-800"
-                               th:text="${#temporals.format(tx.transactionDate, 'dd/MM/yyyy')}">01/01/2024</a>
-                        </td>
-                        <td class="px-6 py-4">
-                            <span class="px-2 py-1 text-xs rounded-full"
-                                  th:classappend="${tx.inbound} ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'"
-                                  th:text="${tx.transactionType.displayName}">Pembelian</span>
-                        </td>
-                        <td class="px-6 py-4 text-right">
-                            <span th:classappend="${tx.inbound} ? 'text-green-600' : 'text-red-600'"
-                                  th:text="${(tx.inbound ? '+' : '-') + #numbers.formatDecimal(tx.quantity, 1, 'COMMA', 2, 'POINT')}">+100</span>
-                        </td>
-                        <td class="px-6 py-4 text-right" th:text="${#numbers.formatDecimal(tx.unitCost, 1, 'COMMA', 2, 'POINT')}">10,000</td>
-                        <td class="px-6 py-4 text-right font-medium" th:text="${#numbers.formatDecimal(tx.totalCost, 1, 'COMMA', 0, 'POINT')}">1,000,000</td>
-                        <td class="px-6 py-4 text-right" th:text="${#numbers.formatDecimal(tx.balanceAfter, 1, 'COMMA', 2, 'POINT')}">200</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Back Button -->
-        <div class="flex items-center gap-4">
-            <a th:href="@{/inventory/stock}" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50">
-                Kembali ke Stok Barang
-            </a>
-            <a th:href="@{/products/{id}(id=${product.id})}" class="px-4 py-2 text-primary-600 border border-primary-300 rounded-lg hover:bg-primary-50">
-                Lihat Detail Produk
-            </a>
+        <div class="n-section">
+            <div class="n-section-head"><h2>Entries</h2><a th:href="@{/inventory/transactions(productId=${product.id})}" class="n-btn n-btn-link n-sm">View all</a></div>
+            <div class="n-group"><div class="n-scroll">
+                <table class="n-table" aria-label="Entries">
+                    <thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col" class="n-num">Quantity</th><th scope="col" class="n-num">Unit cost</th><th scope="col" class="n-num">Total</th><th scope="col" class="n-num">Balance</th></tr></thead>
+                    <tbody>
+                        <tr th:if="${#lists.isEmpty(transactions)}"><td colspan="6">No entries yet</td></tr>
+                        <tr th:each="tx : ${transactions}">
+                            <td><a class="text-primary" th:href="@{/inventory/transactions/{id}(id=${tx.id})}" th:text="${@ui.date(tx.transactionDate)}">1 Jan 2026</a></td>
+                            <td th:text="${@ui.label(tx.transactionType)}">Purchase</td>
+                            <td class="n-num"><span th:classappend="${tx.inbound} ? 'text-good' : 'text-bad'" th:text="${(tx.inbound ? '+' : '-') + #numbers.formatDecimal(tx.quantity, 1, 'POINT', 2, 'COMMA')}">+1</span></td>
+                            <td class="n-num" th:text="${#numbers.formatDecimal(tx.unitCost, 1, 'POINT', 2, 'COMMA')}">0</td>
+                            <td class="n-num" th:text="${@ui.number(tx.totalCost)}">0</td>
+                            <td class="n-num" th:text="${#numbers.formatDecimal(tx.balanceAfter, 1, 'POINT', 2, 'COMMA')}">0</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div></div>
         </div>
     </section>
 </body>
