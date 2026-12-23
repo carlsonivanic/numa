@@ -387,7 +387,7 @@ class DocumentControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/transactions/" + transactionId + "/edit");
         waitForPageLoad();
 
-        assertThat(page.locator("#document-section h2")).hasText("Lampiran Dokumen");
+        assertThat(page.locator("#document-section h2")).hasText("Files");
         assertThat(page.locator("#document-placeholder")).hasCount(0);
         // Fragment is swapped in by hx-trigger="load"
         assertThat(page.locator("[data-testid='document-upload-form']"))

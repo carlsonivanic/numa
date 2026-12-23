@@ -129,7 +129,7 @@ class FixedAssetControllerFunctionalTest extends PlaywrightTestBase {
         Locator depreciatedCells = assetRow(depreciated).locator("td");
         assertThat(depreciatedCells.nth(3)).hasText("3,000,000");
         assertThat(depreciatedCells.nth(4)).hasText("0");
-        assertThat(depreciatedCells.nth(5)).hasText("Fully depreciated");
+        assertThat(depreciatedCells.nth(5)).hasText("Habis Penyusutan");
         takeManualScreenshot("assets-list");
 
         UUID komputer = category("KOMPUTER").getId();

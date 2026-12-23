@@ -77,7 +77,7 @@ class CloseCheckFunctionalTest extends PlaywrightTestBase {
         Locator cutOff = page.getByTestId("close-check-CUT_OFF");
         assertThat(cutOff.getByTestId("close-check-status")).hasText("Needs action");
         Locator finding = cutOff.getByTestId("close-check-finding").filter(new Locator.FilterOptions().setHasText(number));
-        assertThat(finding.getByTestId("finding-description")).hasText("Faktur 010.000-16.00000030 dated 30 Mar 2016");
+        assertThat(finding.getByTestId("finding-description")).hasText("Faktur Pajak 010.000-16.00000030 dated 30 Mar 2016");
         assertThat(finding.getByTestId("finding-amount")).hasText("Rp 110.000");
         assertThat(finding.locator("a")).hasAttribute("href", "/money?tx=" + trx);
 
